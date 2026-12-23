@@ -77,6 +77,12 @@ small.warn{background:#fff0cb;color:#804600}small.done{background:#d9f1e9;color:
 #deckReview .total{border-top:1px solid #a3cac3;padding-top:10px}
 #deckReview a{color:#07685c}
 @media(max-width:360px){header{font-size:20px}nav button,#installApp{padding-inline:6px;font-size:13px}}
+#general{background:#293C42;color:#F1E1C4;border:1px solid #789B9E;text-align:left;padding:16px;filter:none}
+#general strong{font-size:17px}
+#general span{margin-left:auto;white-space:nowrap}
+@media(hover:hover){#general:hover{border-color:#C39B58}#general:hover span{text-decoration:underline;text-underline-offset:3px}}
+#general:active{box-shadow:inset 0 0 0 2px #C39B58}
+#general:focus-visible{outline:3px solid #E0BD7B;outline-offset:-5px}
 </style>
 <header><span class="brand"><img src="./poke-assets/mark.svg" alt="">PokéCabinet</span><button id="installApp" aria-label="Instalar app PokéCabinet">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -241,7 +247,7 @@ function render(){
  <img class="deckArt" alt="" src="./poke-assets/banner-cards-480.webp" srcset="./poke-assets/banner-cards-480.webp 480w, ./poke-assets/banner-cards-960.webp 960w" sizes="(max-width: 690px) calc(33.3vw - 8px), 220px" width="480" height="338" draggable="false">
  <div><h1 id="collectionTitle">Mi colección</h1><b>${total(state.rows)}</b> ${total(state.rows)===1?"carta":"cartas"}<br><span>${new Set(state.rows.map(r=>r.key)).size} distintas · ${state.groups.length} grupos</span></div></section>
  <div class="stack">${estimate(state.rows)}<div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
- <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>Ver todo →</span></button>
+ <button id="general" class="row wrap"><strong>Inventario general</strong><span>Ver todo →</span></button>
 
  ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}<details class="backup"><summary>Respaldo del inventario</summary> <div class="pair"><button id="download">↓ Exportar JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile"></details></div>`
  $('general').onclick=()=>go('inventory')
