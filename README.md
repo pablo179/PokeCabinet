@@ -25,7 +25,7 @@ PokéCabinet es una aplicación web instalable para organizar cartas físicas de
 
 Si tienes tres Riolu en una caja y cuatro en un mazo, **Inventario general** muestra siete y te indica dónde están. Si pasas dos del mazo a la caja, el reparto cambia a cinco y dos. El total sigue siendo siete.
 
-El tema sigue la configuración del sistema. En modo claro, los botones principales son de color petróleo sobre marfil. En modo oscuro, son de bronce sobre grafito. El álbum distingue las colecciones, las cartas alineadas con estrella identifican los mazos oficiales y las cartas en abanico los informales.
+Pulsa la luna o el sol en la cabecera para alternar entre modo oscuro y claro. Hasta que elijas, se usa el tema del sistema. Tu elección se guarda en este navegador y es independiente de los demás dispositivos. En modo claro, los botones principales son de color petróleo sobre marfil. En modo oscuro, son de bronce sobre grafito. El álbum distingue las colecciones, las cartas alineadas con estrella identifican los mazos oficiales y las cartas en abanico los informales.
 
 ## Primeros pasos
 

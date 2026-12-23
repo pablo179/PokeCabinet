@@ -1,7 +1,23 @@
 <!doctype html>
 <html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#202827">
-<meta name="theme-color" media="(prefers-color-scheme:light)" content="#F3F2ED">
+<meta name="theme-color" content="#F3F2ED">
+<script>
+const themeKey='pokecabinet.theme'
+const systemTheme=matchMedia('(prefers-color-scheme: dark)')
+let chosenTheme
+try{chosenTheme=localStorage.getItem(themeKey)}catch{}
+function applyTheme(){
+ const dark=chosenTheme==='dark'||(chosenTheme!=='light'&&systemTheme.matches)
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ document.querySelector('meta[name="theme-color"]').content=dark?'#202827':'#F3F2ED'
+ const button=document.getElementById('themeToggle')
+ if(button){
+  button.title=dark?'Cambiar a modo claro':'Cambiar a modo oscuro'
+  button.setAttribute('aria-label',button.title)
+ }
+}
+applyTheme()
+</script>
 <meta name="description" content="Organiza tus cartas físicas de Pokémon con PokéCabinet y consulta tus colecciones, mazos e inventario.">
 <meta name="application-name" content="PokéCabinet">
 <meta name="apple-mobile-web-app-title" content="PokéCabinet">
@@ -37,8 +53,7 @@
   --info:#2D6170;
   --wordmark:#302018;
 }
-@media(prefers-color-scheme:dark){
- :root{
+:root[data-theme="dark"]{
   color-scheme:dark;
   --background:#202827;
   --surface:#2B3535;
@@ -62,7 +77,6 @@
   --info:#9CC4CE;
   --wordmark:#F1E1C4;
  }
-}
 
 *{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--textPrimary);font:16px/1.45 system-ui,sans-serif}main,header,nav{width:min(940px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:21px 0;font-size:22px;letter-spacing:-1px;font-weight:850}header small,small{font-size:13px;color:var(--textSecondary);letter-spacing:0;font-weight:500}button,input,select{font:inherit;color:var(--textPrimary);border:1px solid var(--borderControl);border-radius:12px;padding:11px;background:var(--surface);min-width:0;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:700;min-height:44px}button:focus-visible,input:focus,select:focus{outline:3px solid var(--focus);outline-offset:3px}button:disabled{cursor:default}.primary{background:var(--primary);color:var(--onPrimary);border-color:transparent}.danger{color:var(--danger)}.plain{background:transparent;border:0}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px}h2{font-size:20px}.hero{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,min(37%,220px));align-items:center;column-gap:6px;background:var(--collectionBanner);color:var(--onCollectionBanner);border-radius:24px;padding:21px clamp(6px,2vw,24px) 21px 21px;overflow:hidden;margin-bottom:18px}.hero .deckArt{grid-area:1/2;width:100%;min-width:0;height:auto;pointer-events:none;user-select:none}.hero b{font-size:34px}.hero span{color:inherit;font-size:14px}.hero div{grid-area:1/1;overflow-wrap:break-word;max-width:100%}.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile,.box{border:1px solid var(--border);background:var(--surface);border-radius:18px;padding:16px;text-align:left}.tile{display:grid;gap:5px;font-size:17px}.groupIcon{width:46px;height:46px}.tile .groupFormat{display:block;font-weight:650}.tile .groupType{text-wrap:balance}.empty{text-align:center;padding:36px 16px;border:2px dashed var(--border);border-radius:20px}.empty p,p{color:var(--textSecondary)}main{padding-bottom:125px;overflow-wrap:anywhere}nav{position:fixed;bottom:14px;left:0;right:0;width:min(92%,460px);padding:7px;background:var(--surface);border-radius:20px;box-shadow:0 7px 20px #16333d33}nav button{flex:1;background:none;border:none;color:var(--textPrimary)}nav .active{background:var(--surfaceElevated)}nav .add{background:var(--primary);color:var(--onPrimary)}label{display:grid;gap:6px;font-size:14px;font-weight:650;min-width:0}input,select{width:100%;font-size:16px;font-weight:400}form,.stack{display:grid;gap:15px}form{max-width:620px;margin:auto}dialog{width:min(92%,420px);border:0;border-radius:20px;color:inherit;padding:22px}dialog::backdrop{background:#102e36aa}.notice{background:var(--surfaceElevated);border-radius:12px;padding:13px;font-size:14px}.wrap{flex-wrap:wrap}#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 17px;border-radius:14px;z-index:5}#toast:empty{display:none}.box strong{font-size:18px}.box .row{margin-top:10px}.qty{font-size:20px;color:var(--info)} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}.box{padding:24px}}
 .openCard{width:100%;text-align:left;cursor:pointer;padding:0;font-weight:400}.openCard strong:after{content:" ⤢";color:var(--info)}#viewer{width:min(96%,610px);padding:14px}#viewer .row{overflow-wrap:anywhere}#viewer p{margin:12px 0 0}#viewer button{cursor:pointer}#viewer .wrap{margin-top:10px;gap:6px}#viewer .wrap button{padding:8px}#viewer .qty{white-space:nowrap}main:has(>.stack>.cardList){width:92%}
@@ -178,8 +192,33 @@ button:disabled,button.primary:disabled,nav #add:disabled,#batch .primary:disabl
  #destinationPanel h2{margin:0}
  #destinationPanel .pair{grid-template-columns:minmax(0,1fr) minmax(155px,1fr)}
 }
+.headerActions{display:flex;gap:8px;align-items:center}
+#themeToggle{width:44px;height:44px;display:grid;place-items:center;padding:0;color:var(--textPrimary)}
+[data-theme="light"] .sun,[data-theme="dark"] .moon,#installApp svg{display:none}
+@media(max-width:405px){
+ #installApp span{display:none}
+ #installApp svg{display:block;margin:auto}
+ #installApp{width:44px;padding:0}
+ header{gap:4px;flex-wrap:wrap}
+ .headerActions{gap:5px}
+}
 </style>
-<header><span class="brand"><img src="./poke-assets/mark.svg" alt="">PokéCabinet</span><button id="installApp" aria-label="Instalar app PokéCabinet">Instalar app</button></header>
+<header><span class="brand"><img src="./poke-assets/mark.svg" alt="">PokéCabinet</span><div class="headerActions">
+<button type="button" id="themeToggle" aria-label="Cambiar tema">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+</svg></button>
+<button id="installApp" title="Instalar app" aria-label="Instalar app PokéCabinet"><span>Instalar app</span><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button></div></header>
+<script>
+applyTheme()
+systemTheme.addEventListener('change',applyTheme)
+document.getElementById('themeToggle').onclick=()=>{
+ chosenTheme=document.documentElement.dataset.theme==='dark'?'light':'dark'
+ applyTheme()
+ try{localStorage.setItem(themeKey,chosenTheme)}catch{}
+}
+</script>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ PokéCabinet</button><button class="add" id="add">＋ Agregar carta</button></nav>
 <dialog id="viewer" aria-labelledby="cardTitle"></dialog><dialog id="modal"></dialog><div role="status" id="toast"></div>
