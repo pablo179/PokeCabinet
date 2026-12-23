@@ -7,9 +7,14 @@
 <title>Cartadex · Mis cartas</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#172e35;font:16px/1.45 system-ui,sans-serif}main,header,nav{width:min(940px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:21px 0;font-size:22px;letter-spacing:-1px;font-weight:850}header small,small{font-size:13px;color:#54686a;letter-spacing:0;font-weight:500}button,input,select{font:inherit;color:inherit;border:1px solid #d5dfdb;border-radius:12px;padding:11px;background:white;min-width:0;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:700;min-height:44px}button:hover{filter:brightness(.95)}button:focus-visible,input:focus,select:focus{outline:3px solid #48b59b}button:disabled{opacity:.48;cursor:default}.primary{background:#07685c;color:white;border-color:transparent}.danger{color:#af3026}.plain{background:transparent;border:0}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px}h2{font-size:20px}.hero{background:#123c41;color:white;border-radius:24px;position:relative;padding:24px;overflow:hidden;margin-bottom:24px}.hero svg{position:absolute;right:-8px;bottom:-22px;width:clamp(132px,31%,210px);transform:rotate(12deg)}.hero b{font-size:34px}.hero span{color:#b4e5d8;font-size:14px}.hero div{position:relative;max-width:65%}.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile,.box{border:1px solid #dce3df;background:white;border-radius:18px;padding:16px;text-align:left}.tile{display:grid;gap:5px;font-size:17px}.tile i{display:block;width:45px;height:34px;background:var(--color);border-radius:5px 8px 8px 8px;margin:12px 0;box-shadow:inset 0 6px #ffffff44}.tile i:before{content:"";display:block;width:23px;height:7px;position:relative;top:-5px;background:inherit;border-radius:5px 6px 0 0}.empty{text-align:center;padding:36px 16px;border:2px dashed #cbd7d2;border-radius:20px}.empty p,p{color:#516769}main{padding-bottom:125px;overflow-wrap:anywhere}nav{position:fixed;bottom:14px;left:0;right:0;width:min(92%,460px);padding:7px;background:#172e35;border-radius:20px;box-shadow:0 7px 20px #16333d33}nav button{flex:1;background:none;border:none;color:white}nav .active{background:#315358}nav .add{background:#ffca70;color:#182f33}label{display:grid;gap:6px;font-size:14px;font-weight:650;min-width:0}input,select{width:100%;font-size:16px;font-weight:400}form,.stack{display:grid;gap:15px}form{max-width:620px;margin:auto}dialog{width:min(92%,420px);border:0;border-radius:20px;color:inherit;padding:22px}dialog::backdrop{background:#102e36aa}.notice{background:#fff1cc;border-radius:12px;padding:13px;font-size:14px}.wrap{flex-wrap:wrap}#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 17px;background:#173c40;color:white;border-radius:14px;z-index:5}#toast:empty{display:none}.box strong{font-size:18px}.box .row{margin-top:10px}.qty{font-size:20px;color:#07685c} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}.hero{padding:32px}.box{padding:24px}}
-.openCard{width:100%;text-align:left;cursor:pointer;padding:0;font-weight:400}.openCard strong:after{content:" ⤢";color:#07685c}#viewer{width:min(96%,610px);padding:14px}#viewer img{width:100%;max-height:clamp(160px,calc(100dvh - 255px),70dvh);object-fit:contain}#viewer .row{overflow-wrap:anywhere}#viewer p{margin:12px 0 0}#viewer button{cursor:pointer}#viewer .wrap{margin-top:10px;gap:6px}#viewer .wrap button{padding:8px}#viewer .qty{white-space:nowrap}#list .box{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start}#list .box>.row{grid-column:1/-1}.pick{width:21px;height:21px;accent-color:#07685c;cursor:pointer;margin:13px 0 0}.chosen{background:#e1f6ed;border-color:#07685c}.openCard{grid-column:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.holdHint{display:none}#batch:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;position:sticky;top:6px;background:#123c41;color:white;border-radius:16px;padding:10px;z-index:2}#batch button{color:#123c41}#batch .primary{background:#ffca70}#batchRows{max-height:40dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}.batchRow{border-bottom:1px solid #dde4df;padding-bottom:10px}#modal form:has(#batchRows){min-width:0;grid-template-columns:minmax(0,1fr)}@media(pointer:coarse){#list:not(.selecting) .pick{display:none}.holdHint{display:block}#list:not(.selecting) .openCard{grid-column:1/-1}}</style>
-<header><span>◈ Cartadex</span><button id="installApp">Instalar app</button></header>
-<aside style="width:min(940px,92%);margin:0 auto 15px"><div class="row wrap"><small id="account" style="overflow-wrap:anywhere"></small><button hidden id="logout">Cerrar sesión</button></div><small id="offline" role="status">Conectando…</small></aside><main id="app">Abriendo inventario…</main>
+.openCard{width:100%;text-align:left;cursor:pointer;padding:0;font-weight:400}.openCard strong:after{content:" ⤢";color:#07685c}#viewer{width:min(96%,610px);padding:14px}#viewer img{width:100%;max-height:clamp(160px,calc(100dvh - 255px),70dvh);object-fit:contain}#viewer .row{overflow-wrap:anywhere}#viewer p{margin:12px 0 0}#viewer button{cursor:pointer}#viewer .wrap{margin-top:10px;gap:6px}#viewer .wrap button{padding:8px}#viewer .qty{white-space:nowrap}#list .box{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start}#list .box>.row{grid-column:1/-1}.pick{width:21px;height:21px;accent-color:#07685c;cursor:pointer;margin:13px 0 0}.chosen{background:#e1f6ed;border-color:#07685c}.openCard{grid-column:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.holdHint{display:none}#batch:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;position:sticky;top:6px;background:#123c41;color:white;border-radius:16px;padding:10px;z-index:2}#batch button{color:#123c41}#batch .primary{background:#ffca70}#batchRows{max-height:40dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}.batchRow{border-bottom:1px solid #dde4df;padding-bottom:10px}#modal form:has(#batchRows){min-width:0;grid-template-columns:minmax(0,1fr)}@media(pointer:coarse){#list:not(.selecting) .pick{display:none}.holdHint{display:block}#list:not(.selecting) .openCard{grid-column:1/-1}}
+body{background:#f4f6f5;color:#15383a}header{padding:16px 0 10px}.brand,aside,#signin{display:flex;gap:10px;align-items:center}.brand img{width:36px;border-radius:11px}aside{margin:0 auto 12px;width:min(940px,92%);justify-content:space-between;position:relative;z-index:3}#offline{color:#13675d}summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:650}#profile>div{position:absolute;right:0;background:white;border:1px solid #dee6e4;box-shadow:0 10px 30px #15383a21;padding:16px;border-radius:15px;width:min(310px,92vw);overflow-wrap:anywhere}#account{font-size:14px}
+.welcome{overflow:hidden;max-width:455px;margin:5vh auto 0;background:white;border-radius:26px;box-shadow:0 16px 45px #123c4110}.welcomeBody{padding:clamp(22px,5vw,36px)}.welcomeBody small{display:block;line-height:1.55}.welcome h1{line-height:1.12;font-size:30px}.cover{background:radial-gradient(circle at 50% 70%,#226360,#10383d 75%);height:clamp(155px,29vh,260px);display:flex;justify-content:center;overflow:hidden}.cover svg{height:100%;transform:rotate(9deg) translateY(10%)}#signin{background:white;width:100%;justify-content:center;border-color:#91a6a5;font-size:16px;margin:22px 0;padding:14px}
+#installApp{color:#07685c}.hero{padding:21px;margin-bottom:18px}.hero h1{margin:0;font-size:19px;letter-spacing:-.4px;font-weight:550}.hero b{font-size:38px}.hero span{font-size:13px}.tile{align-content:start;min-width:0;overflow-wrap:anywhere}.tile i{margin:7px 0}.backup{border-top:1px solid #d0dbd7;margin-top:8px}.backup summary{color:#526966}.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin-top:-10px}.stepper button{color:#07685c;background:#e4f4ee;font-size:21px;padding:6px}.stepper input{text-align:center;font-weight:bold}#warning:empty,#lookup:empty{display:none}#submit{min-height:50px}nav{bottom:calc(12px + env(safe-area-inset-bottom))}main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}#entry .row label{min-width:0}#entry select{max-width:100%}#entry input{min-height:46px}
+@media(max-width:480px){.stack{gap:12px}.box{padding:14px}#list .box>.wrap>button[data-move]{flex:1}#list .box>.wrap button{padding:8px}.row.wrap{gap:6px}.welcome{margin-top:2vh}.hero svg{width:35%}.hero div{max-width:70%}#entry{gap:13px}.tile{padding:14px}}
+#toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));pointer-events:none;overflow-wrap:anywhere}</style>
+<header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
+<aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
 <dialog id="viewer" aria-labelledby="cardTitle"></dialog><dialog id="modal"></dialog><div role="status" id="toast"></div>
 <script src="./firebase.js"></script><script>
@@ -41,8 +46,14 @@ db=FB.initializeFirestore(firebaseApp,{localCache:FB.persistentLocalCache({tabMa
 let unsubscribe,inventoryRef,latest,session=0,pending=false,fromCache=true,problem='',prefs={}
 const nav=document.querySelector('nav')
 nav.style.display='none'
+const deckArt=`<svg viewBox="0 0 180 172" aria-hidden="true"><rect x="5" y="30" width="105" height="145" rx="12" fill="#62c5ae" transform="rotate(-22 65 90)"/><rect x="34" y="12" width="108" height="152" rx="12" fill="#f8fcdf" transform="rotate(-10 80 85)"/><rect x="56" y="5" width="112" height="155" rx="12" fill="#ffca70"/><rect x="64" y="13" width="96" height="139" rx="8" fill="none" stroke="#a65532"/><circle cx="112" cy="83" r="32" fill="#f19754"/><path d="M112 40 Q116 79 150 83 Q116 88 112 125 Q108 88 74 83 Q108 79 112 40" fill="#fff5cf"/></svg>`
 function loginScreen(){
- app.innerHTML='<section class="hero"><h1>Mi Cartadex</h1><span>Consulta y organiza tus cartas desde cualquier dispositivo.</span></section><div class="stack"><button id="signin" class="primary">Continuar con Google</button><small>Usa la misma cuenta en tu celular y computadora. Inicia sesión solo en dispositivos de confianza. El inventario se guarda en caché para usarlo sin conexión.</small></div>'
+ app.innerHTML=`<section class="welcome">
+ <div class="cover">${deckArt}</div>
+ <div class="welcomeBody"><h1>Tu colección de cartas</h1>
+ <p>Organiza tus grupos y consulta dónde está cada copia, desde el celular o la computadora.</p>
+ <button id="signin"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12h-9" stroke="#4285f4" stroke-width="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="#4285f4" stroke-width="4" stroke-dasharray="8 50"/><circle cx="12" cy="12" r="9" fill="none" stroke="#34a853" stroke-width="4" stroke-dasharray="15 45" transform="rotate(49 12 12)"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fbbc05" stroke-width="4" stroke-dasharray="9 51" transform="rotate(143 12 12)"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ea4335" stroke-width="4" stroke-dasharray="17 43" transform="rotate(200 12 12)"/></svg>Continuar con Google</button>
+ <small>Usa un dispositivo de confianza. Cartadex conserva una copia local para consultar tus cartas sin conexión.</small></div></section>`
  $('signin').onclick=async()=>{
   try{
    const provider=new FB.GoogleAuthProvider()
@@ -81,7 +92,7 @@ FB.onAuthStateChanged(auth,user=>{
  current='';screen='home';viewOptions={}
  modal.close();$('viewer').close();nav.style.display='none'
  $('account').textContent=user?.email||''
- $('logout').hidden=!user
+ $('profile').hidden=!user;$('profile').open=false
  statusPWA()
  if(!user)return loginScreen()
  app.textContent='Abriendo inventario…'
@@ -162,12 +173,12 @@ function render(){
  if(screen==='inventory')return inventory()
  if(screen==='group')return detail()
  app.innerHTML=`<section class="hero">
- <svg viewBox="0 0 180 172" aria-hidden="true"><rect x="5" y="30" width="105" height="145" rx="12" fill="#62c5ae" transform="rotate(-22 65 90)"/><rect x="34" y="12" width="108" height="152" rx="12" fill="#f8fcdf" transform="rotate(-10 80 85)"/><rect x="56" y="5" width="112" height="155" rx="12" fill="#ffca70"/><rect x="64" y="13" width="96" height="139" rx="8" fill="none" stroke="#a65532"/><circle cx="112" cy="83" r="32" fill="#f19754"/><path d="M112 40 Q116 79 150 83 Q116 88 112 125 Q108 88 74 83 Q108 79 112 40" fill="#fff5cf"/></svg>
- <div><h1>Mi Cartadex</h1><b>${total(state.rows)}</b> cartas<br><span>${state.groups.length} grupos · ${new Set(state.rows.map(r=>r.key)).size} cartas distintas</span></div></section>
+ ${deckArt}
+ <div><h1>Mi colección</h1><b>${total(state.rows)}</b> ${total(state.rows)===1?"carta":"cartas"}<br><span>${new Set(state.rows.map(r=>r.key)).size} distintas · ${state.groups.length} grupos</span></div></section>
  <div class="stack"><div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
- <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>${count(total(state.rows))} · Todos los grupos →</span></button>
- <div class="pair"><button id="download">↓ Exportar todo en JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile">
- ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}</div>`
+ <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>Ver todo →</span></button>
+
+ ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}<details class="backup"><summary>Respaldo del inventario</summary> <div class="pair"><button id="download">↓ Exportar JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile"></details></div>`
  $('general').onclick=()=>go('inventory')
  $('download').onclick=()=>exportJSON()
  $('restore').onclick=()=>$('jsonFile').click()
@@ -179,7 +190,7 @@ function render(){
  $('new').onclick=()=>edit()
  if($('start')){$('start').onclick=()=>edit();return}
  function list(){
- $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id)))} · Ver grupo →</small></button>`:'').join('')||'Sin coincidencias'
+ $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id)))}</small></button>`:'').join('')||'Sin coincidencias'
  }
  $('find').oninput=list;list()
  $('list').onclick=e=>{const b=e.target.closest('button');if(b)go('group',b.dataset.id)}
@@ -559,20 +570,22 @@ function enableLookup(){
  }
 }
 function register(){
- app.innerHTML=`<form class="box" id="entry"><h1>Agregar carta</h1>
+ app.innerHTML=`<form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" class="plain" id="return">Volver</button></div>
  <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(current||state.prefs.group)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
  <div class="pair"><label>Expansión<input required id="code" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
  <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
- <small>Escribe 076132 para obtener 076/132. Usa tres dígitos antes de la barra automática. El total es opcional.</small>
+ <small>Escribe 076 o 076132. La barra se añade sola.</small>
  <small id="lookup" role="status" style="color:#07685c"></small>
  <label>Nombre (opcional)<input id="name" maxlength="100" placeholder="Riolu"></label>
 
 
- <label>Cantidad<input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"></label>
+ <label for="qty">Cantidad</label><div class="stepper"><button type="button" id="less" aria-label="Restar una copia">−</button><input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"><button type="button" id="more" aria-label="Sumar una copia">+</button></div>
  <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
- <button type="button" id="return">Volver</button></form>`
+ </form>`
  $('new').onclick=()=>edit(null,true)
  $('return').onclick=()=>current?go('group',current):go('home')
+ $('less').onclick=()=>{$('qty').stepDown();preview()}
+ $('more').onclick=()=>{$('qty').stepUp();preview()}
  $('number').oninput=e=>{
  const field=e.target
  if(/^\d{4,6}$/.test(field.value)&&!e.inputType?.startsWith('delete')){
@@ -718,6 +731,7 @@ installButton.onclick=async()=>{
  modal.showModal()
 }
 </script></html>
+
 
 
 
