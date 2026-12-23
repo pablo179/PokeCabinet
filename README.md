@@ -43,7 +43,7 @@ Pulsa la luna o el sol en la cabecera para alternar entre modo oscuro y claro. H
 | --- | --- |
 | Buscar y ordenar | Filtra por expansión y ordena por nombre, número, cantidad o última modificación en ambos sentidos. |
 | Consultar una carta | Pulsa su nombre para abrir la imagen ampliada, consultar el precio y ver las acciones disponibles. |
-| Corregir existencias | En el grupo, usa **−**, **+** o **Ajustar cantidad**. Estos controles cambian el total físico. |
+| Corregir existencias | En la esquina superior derecha de la tarjeta, pulsa **−** o **+** para cambiar una copia. Pulsa el número central para introducir una cantidad exacta. Estos controles cambian el total físico. |
 | Trasladar copias | Pulsa **Mover**, elige el destino e indica cuántas copias pasan de un grupo a otro. |
 | Mover varias cartas | En móvil, mantén pulsada la primera carta y toca las demás. En escritorio, marca las casillas. Selecciona **Mover** y revisa las cantidades por origen. Usa cero para omitir una ubicación. |
 | Eliminar un grupo | Abre **Editar grupo** y pulsa **Eliminar grupo**. Si contiene cartas, selecciona otro grupo que las reciba. Si es el único, crea primero un destino. |
@@ -88,7 +88,7 @@ En los grupos y el inventario general, las cartas se distribuyen en columnas de 
 
 ## Energías del mazo
 
-Dentro de un grupo, pulsa **Agregar energía**, elige uno de los ocho tipos básicos e indica cuántas copias quieres sumar. Toca el tipo registrado para ajustar su cantidad o usa cero para quitarlo. Al eliminar el grupo se eliminan también sus cantidades de energía básica.
+Abre **Administrar energías básicas** o toca una energía del grupo. Ajusta los ocho tipos con **−**, **+** o escribiendo las cantidades finales. Usa cero para retirar un tipo. Revisa el total proyectado y pulsa **Guardar** para aplicar todos los cambios juntos o **Cancelar** para descartarlos. Al eliminar el grupo se eliminan también sus cantidades de energía básica.
 
 Con 48 cartas registradas y 12 energías básicas, el grupo muestra 60 cartas. Solo las 48 registradas participan en el inventario general y la valoración. Usa **Agregar carta** para registrar energías especiales con su expansión y número. Para modificar las energías básicas se requiere conexión.
 
