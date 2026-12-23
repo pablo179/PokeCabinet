@@ -1,14 +1,176 @@
-# Cartadex
+<div align="center">
+  <img src="public/icon-192.png" width="88" alt="">
+  <h1>Cartadex</h1>
+  <p>Organiza tu colección física de Pokémon TCG y encuentra cada copia en su caja, carpeta o mazo.</p>
 
-PWA con acceso mediante Google y datos privados por UID en Firestore. La aplicación escucha users/{uid}/inventory. Cada documento registra una impresión en un grupo. El documento meta guarda los grupos y la revisión del inventario.
+  <a href="https://coucat-c1433.web.app/"><strong>Abrir Cartadex</strong></a> ·
+  <a href="#primeros-pasos">Primeros pasos</a> ·
+  <a href="#desarrollo-local">Desarrollo local</a> ·
+  <a href="#despliegue">Despliegue</a>
+</div>
 
-Las altas usan incrementos atómicos. Los traslados y ajustes requieren conexión y verifican la revisión en una transacción. La caché de Firestore permanece en el navegador. Usa dispositivos de confianza.
+<p align="center">
+  <img src="docs/grupos.png" width="31%" alt="Grupos de la colección">
+  <img src="docs/inventario.png" width="31%" alt="Inventario general con las ubicaciones de Riolu">
+  <img src="docs/grupo.png" width="31%" alt="Grupo Caja azul con controles de cantidad y traslado">
+</p>
 
-## Publicación
+Si tienes tres Riolu en una caja y cuatro en un mazo, **Inventario general** muestra siete y te indica dónde están. Si pasas dos del mazo a la caja, el reparto cambia a cinco y dos. El total sigue siendo siete.
 
-Publica firestore.rules en la base (default) antes de desplegar la web. GitHub Actions solo publica public/ en Firebase Hosting. Incrementa la versión en public/sw.js cuando cambie la aplicación.
+Cartadex es una aplicación web instalable (PWA) para móvil y escritorio. Este repositorio conserva el nombre histórico `Pokedex`.
 
-El SDK ya se incluye en public/firebase.js. Para regenerarlo con Node instalado, desde la raíz:
+## Primeros pasos
 
-    npm install --no-save firebase@13.5.1 esbuild@0.28.2
-    npx esbuild sdk.js --bundle --minify --global-name=FB --outfile=public/firebase.js
+1. Abre [Cartadex](https://coucat-c1433.web.app/) e inicia sesión con Google. Usa la misma cuenta en todos tus dispositivos.
+2. Pulsa **Crear grupo** y ponle el nombre de una ubicación física, por ejemplo, *Caja azul*.
+3. En **Agregar carta**, selecciona el grupo y escribe la expansión y el número impresos. Para Riolu puedes introducir `MEG` y `076`. Si escribes `076132`, la app inserta la barra y muestra `076/132`.
+4. Comprueba el nombre y la imagen cuando estén disponibles. La cantidad inicial es una copia. Si la carta ya existe, revisa el reparto y pulsa **Sumar** para añadir las nuevas copias.
+5. Abre **Inventario general** para buscar por nombre, código, número o grupo. Pulsa una ubicación para ir al registro correspondiente.
+
+**Cómo se identifica una carta.** La clave combina expansión y número de colección. `MEG 76`, `MEG 076` y `MEG 076/132` representan la misma carta. El nombre es opcional. Las copias en distintos idiomas o acabados se cuentan juntas.
+
+### Organizar y mover cartas
+
+| Acción | Cómo hacerlo |
+| --- | --- |
+| Buscar y ordenar | Filtra por expansión y ordena por nombre, número o cantidad en ambos sentidos. |
+| Consultar una carta | Pulsa su nombre para abrir la imagen ampliada, consultar el precio y ver las acciones disponibles. |
+| Corregir existencias | En el grupo, usa **−**, **+** o **Ajustar cantidad**. Estos controles cambian el total físico. |
+| Trasladar copias | Pulsa **Mover**, elige el destino e indica cuántas copias pasan de un grupo a otro. |
+| Mover varias cartas | En móvil, mantén pulsada la primera carta y toca las demás. En escritorio, marca las casillas. Selecciona **Mover** y revisa las cantidades por origen. Usa cero para omitir una ubicación. |
+| Eliminar un grupo | Si contiene cartas, selecciona otro grupo que las reciba. Si es el único, crea primero un destino. |
+
+El inventario general se calcula a partir de los grupos. No se puede eliminar ni seleccionar como destino.
+
+### Instalar en el celular
+
+- **Android:** abre la web en Chrome y pulsa **Instalar app** o usa la opción de instalación del menú del navegador.
+- **iPhone o iPad:** abre la web en Safari y elige **Compartir → Agregar a inicio**. Activa **Abrir como app web** si aparece.
+
+Abre la aplicación instalada con conexión al menos una vez e inicia sesión. Espera a que aparezca **Sincronizado** antes de desconectarte.
+
+## Sincronización y uso sin conexión
+
+| Información | Dónde se guarda | Disponibilidad sin conexión |
+| --- | --- | --- |
+| Grupos, cartas y cantidades | Cloud Firestore, por cuenta de Google | Puedes consultar los datos ya cargados y registrar cartas en grupos existentes. Las altas pendientes se envían al recuperar la conexión. |
+| Sugerencias de expansión | Catálogo incluido en la aplicación | Busca por código o nombre, incluso sin tildes. |
+| Datos e imágenes de TCGdex | Caché del navegador | Pueden reutilizarse las consultas e imágenes guardadas. Una carta nueva puede requerir captura manual. |
+| Precios de referencia | Almacenamiento local del navegador | Los precios guardados siguen disponibles en ese dispositivo. |
+| Respaldos JSON | Archivo descargado por el usuario | Puedes conservar el archivo fuera de la aplicación. La restauración requiere conexión. |
+
+Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y que terminen las escrituras pendientes. Si otro dispositivo modificó el inventario durante una operación, revisa las cantidades y vuelve a intentarlo.
+
+> Usa dispositivos de confianza. La caché puede permanecer en el navegador después de cerrar sesión. Antes de borrar datos del navegador, comprueba que no haya cambios pendientes y descarga un respaldo.
+
+## Precios en pesos mexicanos
+
+Cartadex obtiene una referencia de [TCGdex](https://tcgdex.dev/markets-prices) al consultar una carta. Prioriza el precio de mercado de TCGplayer en USD, empezando por la versión normal si existe. Si faltan datos, puede usar otra impresión disponible o Cardmarket en EUR.
+
+- **Actualizar precio** solicita una cotización nueva para esa carta desde la vista ampliada. Si la consulta falla, se conserva el valor anterior.
+- El precio se guarda por dispositivo, sin actualización periódica ni historial. Por eso dos dispositivos pueden mostrar importes diferentes para el mismo inventario.
+- La conversión usa tasas fijas aproximadas de 2025. **1 USD = 19.21 MXN** y **1 EUR ≈ 21.71 MXN**, a partir de las series [MXN por USD](https://fred.stlouisfed.org/series/AEXMXUS) y [USD por EUR](https://fred.stlouisfed.org/series/AEXUSEU).
+- Cada estimación indica cuántas copias tienen precio. Suma todas las copias con precio en la vista, aunque se haya aplicado un filtro. No considera el estado físico, idioma ni acabado de cada copia.
+
+## Respaldos JSON
+
+En la pantalla principal, abre **Respaldo del inventario** para exportar o importar. Dentro de cada grupo puedes exportar solo sus cartas. El JSON incluye cantidades y ubicaciones, sin imágenes, precios ni credenciales.
+
+| Alcance | Efecto al importar |
+| --- | --- |
+| `inventory` | Reemplaza todos los grupos y cartas de la cuenta tras la confirmación. Exporta primero el inventario actual. |
+| `group` | Agrega un grupo. Si ya existe otro con el mismo nombre, la aplicación rechaza la importación para evitar duplicados. |
+
+[Ver ejemplo completo de JSON v2](docs/ejemplo.json) · Contiene siete copias de Riolu en dos grupos. **Usa una cuenta de prueba** si quieres importarlo, porque es un respaldo completo.
+
+Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma de las cantidades de `locations`. El campo `totalQuantity` reúne las copias de todas las cartas. Al analizar el archivo, suma las cantidades de las cartas o las de sus ubicaciones una sola vez.
+
+## Desarrollo local
+
+La interfaz utiliza HTML, CSS y JavaScript. El SDK de Firebase ya está empaquetado en el repositorio. Para servir la aplicación basta con Git y Python 3, o con otro servidor HTTP estático.
+
+```sh
+git clone https://github.com/pablo179/Pokedex.git
+cd Pokedex
+python -m http.server 8000 --bind 127.0.0.1 --directory public
+```
+
+Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `python` por `py`. El acceso directo por `file://` no permite probar la PWA completa.
+
+> **Atención:** la configuración incluida apunta al proyecto real `coucat-c1433`. Servir los archivos en localhost no aísla Firestore. Para desarrollar con datos ficticios, configura primero un proyecto independiente.
+
+### Configurar un proyecto propio
+
+1. Crea un proyecto de Firebase y registra una aplicación web.
+2. En Authentication, habilita [Google](https://firebase.google.com/docs/auth/web/google-signin) y autoriza `localhost` y el dominio de tu aplicación.
+3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
+4. En [public/index.html](public/index.html), reemplaza el objeto de `FB.initializeApp(...)` por la configuración web de tu proyecto. Revisa también [.firebaserc](.firebaserc) y el flujo de despliegue antes de publicar un fork.
+5. Reinicia la página y verifica el acceso con una cuenta de prueba.
+
+### Estructura del repositorio
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| [public/index.html](public/index.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
+| [public/sw.js](public/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
+| [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
+| [sdk.js](sdk.js) | Exportaciones del SDK utilizadas para generar `public/firebase.js`. |
+| [firestore.rules](firestore.rules) | Autorización por usuario y validación de escrituras. |
+| [firebase.json](firebase.json) | Directorio público y configuración de Firebase Hosting. |
+| [Flujo de GitHub Actions](.github/workflows/firebase-hosting-merge.yml) | Publicación de Hosting al actualizar `main`. |
+
+### Modelo de datos y permisos
+
+La aplicación escucha la colección `users/{uid}/inventory` de la cuenta activa.
+
+- El documento `meta` contiene los grupos con su nombre y orden, además de la revisión `rev`.
+- Cada documento de existencias representa una carta en un grupo y almacena `code`, `number`, `name`, `group` y `qty`.
+- Las altas usan incrementos atómicos. Los movimientos y ajustes comprueban la revisión dentro de una transacción. El total general se calcula a partir de las ubicaciones.
+
+Las reglas exigen acceso mediante Google y coincidencia del UID con la ruta. Cada cuenta puede gestionar su propio inventario. La configuración web de Firebase es visible en el navegador. Nunca incluyas claves privadas de cuentas de servicio, tokens ni respaldos personales en el repositorio.
+
+### Regenerar el SDK
+
+Solo hace falta al cambiar las dependencias o las exportaciones de `sdk.js`. Desde la raíz, con Node.js y npm disponibles, ejecuta:
+
+```sh
+npm install --no-save --package-lock=false firebase@13.5.1 esbuild@0.28.2
+npx esbuild sdk.js --bundle --minify --global-name=FB --outfile=public/firebase.js
+```
+
+## Comprobaciones antes de publicar
+
+- [ ] Registra tres copias de `MEG 076` y añade una con el número `76`. Debe quedar una entrada con cuatro copias.
+- [ ] Mueve dos copias a otro grupo. Comprueba que el inventario general siga mostrando cuatro.
+- [ ] Inicia sesión en dos navegadores con la misma cuenta y comprueba la sincronización. Verifica que una segunda cuenta tenga su propio inventario.
+- [ ] Abre la aplicación sin red después de haberla usado con conexión. Registra una copia, recupera la conexión y comprueba el resultado en el segundo navegador.
+- [ ] Actualiza un precio. Después, sin conexión, comprueba que el valor guardado siga disponible.
+- [ ] En una cuenta de prueba, exporta y restaura un JSON. Compara grupos, ubicaciones y totales.
+
+## Despliegue
+
+Un envío a `main` ejecuta [Publicar Cartadex](https://github.com/pablo179/Pokedex/actions/workflows/firebase-hosting-merge.yml). El flujo publica el contenido de `public/` en el canal `live` de Firebase Hosting sin compilar la aplicación.
+
+1. Si cambiaste recursos de la PWA, incrementa la versión de caché en [public/sw.js](public/sw.js).
+2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.
+3. Si cambiaste las reglas, publícalas por separado en Firestore. El flujo actual solo despliega Hosting.
+4. Comprueba el resultado en [GitHub Actions](https://github.com/pablo179/Pokedex/actions) y abre el [sitio publicado](https://coucat-c1433.web.app/).
+
+## Solución de problemas
+
+| Síntoma | Qué revisar |
+| --- | --- |
+| Google no abre la ventana de acceso | Permite las ventanas emergentes y revisa los dominios autorizados de Firebase Authentication. |
+| Aparece `permission-denied` | Comprueba el proyecto, la cuenta de Google y las reglas publicadas en la base `(default)`. |
+| Sigue visible una versión anterior | Cierra todas las pestañas y ventanas de Cartadex, incluida la PWA instalada, y vuelve a abrirla con conexión. Revisa la versión del service worker. |
+| Faltan imágenes o precios | Comprueba la conexión y la expansión. TCGdex puede carecer de datos para una carta. El registro manual sigue disponible. |
+
+## Contribuciones
+
+Para [reportar un problema](https://github.com/pablo179/Pokedex/issues), indica navegador, dispositivo, pasos para reproducirlo y resultado esperado. Usa datos ficticios y oculta el correo electrónico en las capturas. Para proponer cambios, abre una rama y describe en el pull request cómo verificaste el comportamiento en móvil y escritorio.
+
+## Créditos y licencia
+
+Cartadex es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
+
+Este repositorio no incluye actualmente una licencia de distribución del código.
