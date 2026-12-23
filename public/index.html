@@ -224,10 +224,12 @@ function receive(snap){
 
  const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order,energy:g.energy||{},...groupSettings(g)})).sort((a,b)=>a.order-b.order)
  const records=snap.docs.filter(d=>d.id!=='meta').map(d=>d.data())
- const changed=!state||state.rev!==(meta?.rev||0)||snap.docChanges().length>0
- if(!changed)return
+ const changed=!state||state.rev!==(meta?.rev||0)||snap.docChanges().some(c=>c.doc.id!=='meta')
+ sharedValue=readValue(meta)
+ if(!changed){showValue();syncValue();return}
  const previous=state
  state={groups,rows:consolidate(records),rev:meta?.rev||0,prefs}
+ syncValue()
  nav.style.display=''
  if(previous&&modal.open){modal.close();notify('El inventario cambió. Revisa las cantidades.')}
  if($('viewer').open)$('viewer').close()
@@ -238,6 +240,7 @@ function receive(snap){
 }
 FB.onAuthStateChanged(auth,user=>{
  const token=++session
+ clearTimeout(valueTimer);refreshPending=false;sharedValue=null
  unsubscribe?.();latest=null;state=null;busy=false;pending=false;fromCache=true;problem='';prefs={}
  current='';screen='home';viewOptions={}
  modal.close();$('viewer').close();nav.style.display='none'
@@ -261,14 +264,24 @@ $('logout').onclick=()=>{
 }
 function rowId(r){return r.group+'_'+encodeURIComponent(r.key)}
 function fields(r){return {group:r.group,code:r.code,number:r.number,name:r.name,qty:r.qty}}
-async function save(next,msg,after,addition=null){
+async function save(next,msg,after,addition=null,replaceAll=false){
  if(busy||!state)return
  if(!addition&&(pending||!navigator.onLine||fromCache))return alert('Espera a tener conexión y terminar la sincronización. Puedes seguir registrando cartas en tus grupos.')
  const token=session,ref=inventoryRef,meta=FB.doc(ref,'meta')
  const previous=state
  if(addition){
   const batch=FB.writeBatch(db)
-  batch.update(meta,{rev:FB.increment(1)})
+  const patch={rev:FB.increment(1)}
+  const unit=unitForChange(sharedValue,previous,addition.key)
+  if(sharedValue?.rev===previous.rev&&(unit||!previous.rows.some(r=>r.key===addition.key))){
+   patch['groups._valuation.rev']=FB.increment(1)
+   patch['groups._valuation.total']=FB.increment(addition.qty)
+   if(unit){
+    patch['groups._valuation.cents']=FB.increment(unit*addition.qty)
+    patch['groups._valuation.priced']=FB.increment(addition.qty)
+   }
+  }
+  batch.update(meta,patch)
   const data=fields(addition)
   if(!data.name&&previous.rows.some(r=>r.key===addition.key&&r.group===addition.group))delete data.name
   batch.set(FB.doc(ref,rowId(addition)),{...data,qty:FB.increment(addition.qty)},{merge:true})
@@ -283,6 +296,7 @@ async function save(next,msg,after,addition=null){
  }
  busy=true
  statusPWA()
+ let sharedAfterSave
  const before=new Map(previous.rows.map(r=>[rowId(r),fields(r)]))
  const changes=[]
  for(const r of next.rows){
@@ -295,12 +309,14 @@ async function save(next,msg,after,addition=null){
    const snapshot=await tx.get(meta)
    if((snapshot.data()?.rev||0)!==next.rev)throw Error('stale')
    const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{},...groupSettings(g)}]))
+   groups._valuation=revisedValue(replaceAll?null:readValue(snapshot.data()),previous,next)
    tx.set(meta,{groups,rev:next.rev+1})
+   sharedAfterSave=groups._valuation
    for(const id of before.keys())tx.delete(FB.doc(ref,id))
    for(const [id,data] of changes)tx.set(FB.doc(ref,id),data)
   },{maxAttempts:2})
   if(token!==session)return
-  busy=false;next.rev++;prefs=next.prefs;state=next;modal.close();after();notify(msg)
+  busy=false;sharedValue=sharedAfterSave;next.rev++;prefs=next.prefs;state=next;syncValue();modal.close();after();notify(msg)
   if(latest?.docs.find(d=>d.id==='meta')?.data().rev>state.rev)receive(latest)
  }catch(err){
   if(token!==session)return
@@ -892,6 +908,7 @@ function savePrice(key,pricing,refresh=false){
   const p={cents:Math.round(amount*rates[unit]*100),amount,unit}
   priceCache.set(key,p)
   try{localStorage.setItem('cartadex.price.'+key,JSON.stringify(p))}catch{notify('Precio disponible solo en esta sesión.')}
+  if(state?.rows.some(r=>r.key===key))syncValue(refresh)
   return p
  }
 }
@@ -901,16 +918,88 @@ function priceLine(key,full=false){
  const label='≈ '+money(p.cents)+' por copia'
  return !full?label:label+' · '+(p.unit==='USD'?'TCGplayer':'Cardmarket')+' '+p.amount+' '+p.unit+' × '+rates[p.unit]+' MXN (tasa fija de referencia 2025)'
 }
-function estimate(items){
+// La clave reservada no es un UUID y queda fuera de los grupos del inventario.
+let sharedValue=null,valueTimer,refreshPending=false
+function readValue(meta){
+ const v=meta?.groups?._valuation
+ return v&&[v.cents,v.priced,v.total,v.rev].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.priced<=v.total?v:null
+}
+function valuation(items,rev){
  let cents=0,priced=0
  for(const r of items){
   const p=priceFor(r.key)
   if(p){cents+=p.cents*r.qty;priced+=r.qty}
  }
- const n=total(items)
- if(!n)return ''
- return `<details class="estimate"><summary>${priced?'≈ '+money(cents):'Sin precios guardados'} · ${priced} de ${count(n)}</summary><small>Valor de referencia de las copias con precio en este dispositivo, sin filtros. Abre una carta para guardar su precio si está disponible. Se prioriza TCGplayer y se usa Cardmarket como alternativa. Tasas fijas basadas en promedios de 2025: 1 USD = 19.21 MXN y 1 EUR ≈ 21.71 MXN. Sin actualización automática.</small></details>`
+ return {cents,priced,total:total(items),rev}
 }
+function unitForChange(old,previous,key){
+ // Si solo existe una impresión valorada, el total determina su precio exacto.
+ if(old?.rev===previous.rev&&old.priced>0&&old.priced===old.total&&previous.rows.every(r=>r.key===key)&&old.cents%old.total===0)return old.cents/old.total
+ return priceFor(key)?.cents
+}
+function revisedValue(old,previous,next){
+ const value=valuation(next.rows,next.rev+1)
+ if(!old||!value.total)return value
+ const delta=new Map()
+ for(const r of previous.rows)delta.set(r.key,(delta.get(r.key)||0)-r.qty)
+ for(const r of next.rows)delta.set(r.key,(delta.get(r.key)||0)+r.qty)
+ const changes=[...delta].filter(([,qty])=>qty)
+ if(!changes.length)return old.rev===previous.rev?{...old,rev:value.rev}:old
+ if(old.rev===previous.rev&&old.priced===old.total){
+  let cents=old.cents
+  for(const [key,qty] of changes){
+   const unit=unitForChange(old,previous,key)
+   if(!unit)return value.priced===value.total?value:old
+   cents+=unit*qty
+  }
+  if(cents>0)return {...value,cents,priced:value.total}
+ }
+ return value.priced>=Math.min(old.priced,value.total)?value:old
+}
+function showValue(){
+ const el=document.querySelector('.estimate')
+ if(!el||!state||current)return
+ const open=el.open
+ el.outerHTML=estimate(state.rows)
+ const updated=document.querySelector('.estimate')
+ if(updated)updated.open=open
+}
+function syncValue(refresh=false){
+ if(refresh)refreshPending=true
+ if(!state||busy||pending||fromCache||!navigator.onLine)return
+ const value=valuation(state.rows,state.rev)
+ const old=sharedValue
+ if(!value.total||!value.priced){refreshPending=false;return}
+ if(old){
+  if(value.priced<Math.min(old.priced,value.total)){refreshPending=false;return}
+  if(old.rev===value.rev&&value.priced===old.priced&&(!refreshPending||old.cents===value.cents)){refreshPending=false;return}
+ }
+ clearTimeout(valueTimer)
+ const token=session,ref=FB.doc(inventoryRef,'meta')
+ valueTimer=setTimeout(async()=>{
+  if(token!==session||state?.rev!==value.rev||busy||pending||fromCache)return
+  refreshPending=false
+  try{
+   await FB.runTransaction(db,async tx=>{
+    const meta=(await tx.get(ref)).data()
+    const remote=readValue(meta)
+    if(token!==session||meta?.rev!==value.rev||remote?.cents!==old?.cents||remote?.priced!==old?.priced||remote?.rev!==old?.rev)return
+    tx.update(ref,{'groups._valuation':value})
+   })
+  }catch{if(token===session)notify('No se pudo sincronizar la valoración. Se conservan los precios locales.')}
+ },250)
+}
+function estimate(items){
+ const global=items===state.rows
+ const v=global&&sharedValue||valuation(items,state.rev)
+ const {cents,priced,total:n}=v
+ if(!items.length)return ''
+ const stale=global&&sharedValue&&v.rev!==state.rev
+ const label=stale?'Última valoración · ':''
+ const source=global?(sharedValue?'Total compartido entre tus dispositivos.':'Estimación local.'):'Estimación de este grupo con precios de este dispositivo.'
+ return `<details class="estimate"><summary>${label}${priced?'≈ '+money(cents):'Sin precios guardados'} · ${priced} de ${count(n)}${stale?' · Pendiente de recalcular':''}</summary><small>${source} ${stale?'Abre la app con conexión en el dispositivo que conserva los precios. ':''}Incluye las copias con precio, sin filtros. Los precios individuales se guardan localmente. Se prioriza TCGplayer y se usa Cardmarket como alternativa. Tasas fijas de referencia de 2025: 1 USD = 19.21 MXN y 1 EUR ≈ 21.71 MXN.</small></details>`
+}
+
 
 // Comparte las respuestas de TCGdex entre el formulario y la vista ampliada.
 const catalogCache=new Map()
@@ -1185,7 +1274,7 @@ async function importJSON(file){
    'Se reemplazarán los '+state.groups.length+' grupos actuales y sus '+count(total(state.rows))+'. Exporta una copia antes de continuar si deseas conservarlos.'
   popup(single?'Importar grupo':'Restaurar inventario',
    '<p>'+esc(file.name)+'</p><strong>'+restored.groups.length+' grupo(s) · '+count(data.totalQuantity)+'</strong><div class="notice">'+summary+'</div>',
-   single?'Añadir grupo':'Reemplazar inventario',()=>save(next,'Importación completada',()=>go('home')))
+   single?'Añadir grupo':'Reemplazar inventario',()=>save(next,'Importación completada',()=>go('home'),null,!single))
   $('cancel').focus()
  }catch{alert('No se pudo leer el respaldo de PokéCabinet. Revisa el formato, los grupos y las cantidades. No se modificó el inventario.')}
 }

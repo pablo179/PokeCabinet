@@ -96,7 +96,9 @@ Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y 
 PokéCabinet obtiene una referencia de [TCGdex](https://tcgdex.dev/markets-prices) al consultar una carta. Prioriza el precio de mercado de TCGplayer en USD, empezando por la versión normal si existe. Si faltan datos, puede usar otra impresión disponible o Cardmarket en EUR.
 
 - **Actualizar precio** solicita una cotización nueva para esa carta desde la vista ampliada. Si la consulta falla, se conserva el valor anterior.
-- El precio se guarda por dispositivo, sin actualización periódica ni historial. Por eso dos dispositivos pueden mostrar importes diferentes para el mismo inventario.
+- Inicio e Inventario general comparten una valoración por cuenta. Para iniciar el cálculo, abre la app con conexión en el dispositivo que ya tiene precios. La app usa los precios locales sin consultar en masa a TCGdex. Los precios por carta y el cálculo de cada grupo siguen siendo locales.
+- Firestore guarda el total en centavos de MXN, las cantidades valorada y total y la revisión del inventario en `users/{uid}/inventory/meta`, bajo `groups._valuation`. Esta clave reservada no es un UUID de grupo. Se comparte mediante la suscripción existente y queda fuera de los respaldos.
+- Si una modificación requiere un precio que falta, se indica que la valoración anterior está pendiente de recalcular. Abre la app en el dispositivo con los precios para completar el cálculo. Una caché parcial no sustituye una estimación con mayor cobertura. No hay historial ni actualización periódica.
 - La conversión usa tasas fijas aproximadas de 2025. **1 USD = 19.21 MXN** y **1 EUR ≈ 21.71 MXN**, a partir de las series [MXN por USD](https://fred.stlouisfed.org/series/AEXMXUS) y [USD por EUR](https://fred.stlouisfed.org/series/AEXUSEU).
 - Cada estimación indica cuántas copias tienen precio. Suma todas las copias con precio en la vista, aunque se haya aplicado un filtro. No considera el estado físico, idioma ni acabado de cada copia.
 
