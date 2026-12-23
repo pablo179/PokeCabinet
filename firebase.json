@@ -1,16 +1,1 @@
-{
-  "hosting": {
-    "public": "build",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
-  }
-}
+{"hosting":{"public":"public","headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}}

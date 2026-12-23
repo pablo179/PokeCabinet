@@ -1,42 +1,620 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Web site created using create-react-app"
-    />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300;1,400;1,500;1,900&display=swap" rel="stylesheet">
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123c41">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<title>Cartadex · Mis cartas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#172e35;font:16px/1.45 system-ui,sans-serif}main,header,nav{width:min(940px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:21px 0;font-size:22px;letter-spacing:-1px;font-weight:850}header small,small{font-size:13px;color:#54686a;letter-spacing:0;font-weight:500}button,input,select{font:inherit;color:inherit;border:1px solid #d5dfdb;border-radius:12px;padding:11px;background:white;min-width:0;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:700;min-height:44px}button:hover{filter:brightness(.95)}button:focus-visible,input:focus,select:focus{outline:3px solid #48b59b}button:disabled{opacity:.48;cursor:default}.primary{background:#07685c;color:white;border-color:transparent}.danger{color:#af3026}.plain{background:transparent;border:0}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px}h2{font-size:20px}.hero{background:#123c41;color:white;border-radius:24px;position:relative;padding:24px;overflow:hidden;margin-bottom:24px}.hero svg{position:absolute;right:-8px;bottom:-22px;width:clamp(132px,31%,210px);transform:rotate(12deg)}.hero b{font-size:34px}.hero span{color:#b4e5d8;font-size:14px}.hero div{position:relative;max-width:65%}.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile,.box{border:1px solid #dce3df;background:white;border-radius:18px;padding:16px;text-align:left}.tile{display:grid;gap:5px;font-size:17px}.tile i{display:block;width:45px;height:34px;background:var(--color);border-radius:5px 8px 8px 8px;margin:12px 0;box-shadow:inset 0 6px #ffffff44}.tile i:before{content:"";display:block;width:23px;height:7px;position:relative;top:-5px;background:inherit;border-radius:5px 6px 0 0}.empty{text-align:center;padding:36px 16px;border:2px dashed #cbd7d2;border-radius:20px}.empty p,p{color:#516769}main{padding-bottom:125px;overflow-wrap:anywhere}nav{position:fixed;bottom:14px;left:0;right:0;width:min(92%,460px);padding:7px;background:#172e35;border-radius:20px;box-shadow:0 7px 20px #16333d33}nav button{flex:1;background:none;border:none;color:white}nav .active{background:#315358}nav .add{background:#ffca70;color:#182f33}label{display:grid;gap:6px;font-size:14px;font-weight:650;min-width:0}input,select{width:100%;font-size:16px;font-weight:400}form,.stack{display:grid;gap:15px}form{max-width:620px;margin:auto}dialog{width:min(92%,420px);border:0;border-radius:20px;color:inherit;padding:22px}dialog::backdrop{background:#102e36aa}.notice{background:#fff1cc;border-radius:12px;padding:13px;font-size:14px}.wrap{flex-wrap:wrap}#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 17px;background:#173c40;color:white;border-radius:14px;z-index:5}#toast:empty{display:none}.box strong{font-size:18px}.box .row{margin-top:10px}.qty{font-size:20px;color:#07685c} @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}.hero{padding:32px}.box{padding:24px}}
+.openCard{width:100%;text-align:left;cursor:pointer;padding:0;font-weight:400}.openCard strong:after{content:" ⤢";color:#07685c}#viewer{width:min(96%,610px);padding:14px}#viewer img{width:100%;max-height:clamp(160px,calc(100dvh - 255px),70dvh);object-fit:contain}#viewer .row{overflow-wrap:anywhere}#viewer p{margin:12px 0 0}#viewer button{cursor:pointer}#viewer .wrap{margin-top:10px;gap:6px}#viewer .wrap button{padding:8px}#viewer .qty{white-space:nowrap}#list .box{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:start}#list .box>.row{grid-column:1/-1}.pick{width:21px;height:21px;accent-color:#07685c;cursor:pointer;margin:13px 0 0}.chosen{background:#e1f6ed;border-color:#07685c}.openCard{grid-column:2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.holdHint{display:none}#batch:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;position:sticky;top:6px;background:#123c41;color:white;border-radius:16px;padding:10px;z-index:2}#batch button{color:#123c41}#batch .primary{background:#ffca70}#batchRows{max-height:40dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}.batchRow{border-bottom:1px solid #dde4df;padding-bottom:10px}#modal form:has(#batchRows){min-width:0;grid-template-columns:minmax(0,1fr)}@media(pointer:coarse){#list:not(.selecting) .pick{display:none}.holdHint{display:block}#list:not(.selecting) .openCard{grid-column:1/-1}}</style>
+<header><span>◈ Cartadex</span><button id="installApp">Instalar app</button></header>
+<aside style="width:min(940px,92%);margin:0 auto 15px"><small id="offline" role="status">Datos locales · Preparando modo sin conexión…</small></aside><main id="app">Abriendo inventario…</main>
+<nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
+<dialog id="viewer" aria-labelledby="cardTitle"></dialog><dialog id="modal"></dialog><div role="status" id="toast"></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
+const norm=x=>x.trim().replace(/\s+/g,' ').toUpperCase()
+const count=n=>n+' carta'+(n===1?'':'s')
+const total=rows=>rows.reduce((s,r)=>s+r.qty,0)
+let db,state,screen='home',current='',timer,busy=false
+function notify(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3600)}
+const openDB=indexedDB.open('cartadex-local',1)
+openDB.onupgradeneeded=()=>openDB.result.createObjectStore('inventory')
+openDB.onerror=()=>app.textContent='No se pudo abrir IndexedDB. Permite el almacenamiento local y recarga.'
+openDB.onsuccess=()=>{
+ db=openDB.result
+ const read=db.transaction('inventory').objectStore('inventory').get(1)
+ read.onsuccess=()=>{state=read.result||{groups:[],rows:[],prefs:{},rev:0};render()}
+ read.onerror=()=>app.textContent='No se pudo leer el inventario.'
+}
+function save(next,msg,after){
+ if(busy)return
+ busy=true
+ const tx=db.transaction('inventory','readwrite'),store=tx.objectStore('inventory'),read=store.get(1)
+ let stale=false
+ read.onsuccess=()=>{
+ if((read.result?.rev||0)!==next.rev){stale=true;tx.abort();return}
+ next.rev++;store.put(next,1)
+ }
+ tx.onabort=()=>{busy=false;alert(stale?'Hay cambios en otra pestaña. Recarga antes de continuar.':'No se guardó el cambio. Revisa el espacio disponible.')}
+ tx.oncomplete=()=>{busy=false;state=next;modal.close();after();notify(msg)}
+}
+const group=id=>state.groups.find(g=>g.id===id)
+const rows=id=>state.rows.filter(r=>r.group===id)
+const options=(selected,omit)=>state.groups.filter(g=>g.id!==omit).map(g=>`<option value="${g.id}" ${selected===g.id?'selected':''}>${esc(g.name)}</option>`).join('')
+function go(page,id=''){if(!state||busy)return;viewOptions={};screen=page;current=id;render();window.scrollTo(0,0)}
+$('home').onclick=()=>go('home')
+$('add').onclick=()=>go('add',current)
+function render(){
+ $('home').className=screen==='add'?'':'active'
+ if(screen==='add'&&state.groups.length)return register()
+ if(screen==='inventory')return inventory()
+ if(screen==='group')return detail()
+ app.innerHTML=`<section class="hero">
+ <svg viewBox="0 0 180 172" aria-hidden="true"><rect x="5" y="30" width="105" height="145" rx="12" fill="#62c5ae" transform="rotate(-22 65 90)"/><rect x="34" y="12" width="108" height="152" rx="12" fill="#f8fcdf" transform="rotate(-10 80 85)"/><rect x="56" y="5" width="112" height="155" rx="12" fill="#ffca70"/><rect x="64" y="13" width="96" height="139" rx="8" fill="none" stroke="#a65532"/><circle cx="112" cy="83" r="32" fill="#f19754"/><path d="M112 40 Q116 79 150 83 Q116 88 112 125 Q108 88 74 83 Q108 79 112 40" fill="#fff5cf"/></svg>
+ <div><h1>Mi Cartadex</h1><b>${total(state.rows)}</b> cartas<br><span>${state.groups.length} grupos · ${new Set(state.rows.map(r=>r.key)).size} variantes</span></div></section>
+ <div class="stack"><div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
+ <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>${count(total(state.rows))} · Todos los grupos →</span></button>
+ <div class="pair"><button id="download">↓ Exportar todo en JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile">
+ ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}</div>`
+ $('general').onclick=()=>go('inventory')
+ $('download').onclick=()=>exportJSON()
+ $('restore').onclick=()=>$('jsonFile').click()
+ $('jsonFile').onchange=e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(file)importJSON(file)
+ }
+ $('new').onclick=()=>edit()
+ if($('start')){$('start').onclick=()=>edit();return}
+ function list(){
+ $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id)))} · Ver grupo →</small></button>`:'').join('')||'Sin coincidencias'
+ }
+ $('find').oninput=list;list()
+ $('list').onclick=e=>{const b=e.target.closest('button');if(b)go('group',b.dataset.id)}
+}
+function popup(title,body,label,submit){
+ modal.innerHTML=`<form><h2>${title}</h2>${body}<div class="row"><button type="button" id="cancel">Cancelar</button><button class="primary">${label}</button></div></form>`
+ $('cancel').onclick=()=>modal.close()
+ modal.querySelector('form').onsubmit=e=>{e.preventDefault();submit()}
+ modal.showModal()
+}
+function edit(id,inline=false){
+ popup(id?'Renombrar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>`,id?'Guardar':'Crear',()=>{
+ const name=$('title').value.trim()
+ if(norm(name)==='INVENTARIO GENERAL'&&group(id)?.name!==name)return alert('Inventario general es el nombre reservado para todos los grupos.')
+ if(!name||state.groups.some(g=>g.id!==id&&norm(g.name)===norm(name)))return alert('Escribe un nombre único.')
+ const next=structuredClone(state),gid=id||crypto.randomUUID()
+ if(id)next.groups.find(g=>g.id===id).name=name
+ else next.groups.push({id:gid,name})
+ save(next,id?'Nombre actualizado':'Grupo creado',()=>{
+ if(inline){$('dest').innerHTML=options(gid);preview()}
+ else if(screen==='add')go('add',gid)
+ else render()
+ })
+ })
+}
+function merge(data,row){
+ const old=data.rows.find(r=>r.group===row.group&&r.key===row.key)
+ if(old)old.qty+=row.qty
+ else data.rows.push({...row})
+}
+let viewOptions={}
+const compareText=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare
+function setupFilters(data,list){
+ const fields=[['code','Expansión','Todas'],['lang','Idioma','Todos']]
+ const fieldsHTML=fields.map(([key,label,all])=>{
+  const values=[...new Set(data.map(r=>r[key]))].sort(compareText)
+  if(!values.includes(viewOptions[key]))viewOptions[key]=''
+  return `<label>${label}<select id="filter-${key}"><option value="">${all}</option>${values.map(v=>`<option ${viewOptions[key]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
+ }).join('')
+ $('find').insertAdjacentHTML('afterend',`<section class="stack" style="gap:8px">
+ <div class="pair">${fieldsHTML}<label style="grid-column:1/-1">Ordenar por<select id="order">
+ <option value="name">Nombre A–Z</option><option value="-name">Nombre Z–A</option>
+ <option value="number">Número ↑</option><option value="-number">Número ↓</option>
+ <option value="-qty">Cantidad ↓</option><option value="qty">Cantidad ↑</option>
+ </select></label></div>
+ <div class="row"><small id="matches" role="status"></small><button id="resetView" class="plain">Limpiar filtros</button></div></section>`)
+ $('order').value=viewOptions.order||'name'
+ $('find').value=viewOptions.query||''
+ $('find').oninput=()=>{viewOptions.query=$('find').value;list()}
+ for(const [key] of fields)$('filter-'+key).onchange=e=>{viewOptions[key]=e.target.value;list()}
+ $('order').onchange=e=>{viewOptions.order=e.target.value;list()}
+ $('resetView').onclick=()=>{
+  for(const [key] of fields)$('filter-'+key).value=''
+  $('find').value=''
+  viewOptions={order:$('order').value}
+  list()
+ }
+ list()
+}
+function visibleCards(data){
+ const {code,lang,order='name',query=''}=viewOptions
+ const search=norm(query)
+ const result=data.map((r,i)=>({r,i})).filter(({r})=>
+  (!code||r.code===code)&&(!lang||r.lang===lang)&&
+  norm([r.name,r.code,r.number,r.lang,r.finish,r.variant,...(r.locations||[]).map(l=>l.name)].join(' ')).includes(search))
+ const direction=order.startsWith('-')?-1:1
+ const byNumber=(a,b)=>compareText(a.number.split('/')[0],b.number.split('/')[0])
+ const byName=(a,b)=>compareText(a.name||a.code,b.name||b.code)
+ result.sort(({r:a},{r:b})=>{
+  const diff=order.endsWith('qty')?a.qty-b.qty:order.endsWith('number')?byNumber(a,b):byName(a,b)
+  return direction*diff||byName(a,b)||byNumber(a,b)||compareText(a.code,b.code)
+ })
+ $('matches').textContent=count(result.reduce((n,x)=>n+x.r.qty,0))+' de '+total(data)
+ return result
+}
+function selectionControls(data){
+ const list=$('list'),selected=new Set()
+ list.insertAdjacentHTML('beforebegin','<small class="holdHint">Mantén pulsada una carta para seleccionar varias.</small><section id="batch" hidden><b id="picked"></b><button id="clearBatch">Cancelar</button><button class="primary" id="moveBatch">Mover</button></section>')
+ const bar=$('batch')
+ function paint(){
+  bar.hidden=!selected.size
+  $('picked').textContent=selected.size+' selec.'
+  list.classList.toggle('selecting',selected.size>0)
+  for(const b of list.querySelectorAll('.openCard')){
+   const i=Number(b.dataset.index),box=b.parentElement
+   let input=box.querySelector('.pick')
+   if(!input){
+    input=document.createElement('input')
+    input.type='checkbox';input.className='pick'
+    input.setAttribute('aria-label','Seleccionar '+[data[i].name,data[i].code,data[i].number].join(' '))
+    input.onchange=()=>toggle(i)
+    b.before(input)
+   }
+   input.checked=selected.has(i)
+   box.classList.toggle('chosen',input.checked)
+  }
+ }
+ function toggle(i){
+  if(selected.has(i))selected.delete(i)
+  else selected.add(i)
+  paint()
+ }
+ $('clearBatch').onclick=()=>{selected.clear();paint()}
+ $('moveBatch').onclick=()=>moveSelection([...selected].map(i=>data[i]))
+ let hold,origin,held
+ function clearHold(){clearTimeout(hold);origin=null}
+ list.onpointerdown=e=>{
+  clearHold();held=null
+  const b=e.target.closest('.openCard')
+  if(!b||!e.isPrimary||e.pointerType==='mouse')return
+  origin=[e.clientX,e.clientY]
+  hold=setTimeout(()=>{
+   if(!b.isConnected)return
+   held=b;toggle(Number(b.dataset.index))
+  },500)
+ }
+ list.onpointermove=e=>{if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>10)clearHold()}
+ list.onpointercancel=list.onpointerup=clearHold
+ list.oncontextmenu=e=>{if(e.target.closest('.openCard')&&(origin||held))e.preventDefault()}
+ list.addEventListener('click',e=>{
+  const b=e.target.closest('.openCard')
+  if(!b||(!selected.size&&held!==b))return
+  e.stopPropagation()
+  if(held!==b)toggle(Number(b.dataset.index))
+  held=null
+ },true)
+ return paint
+}
+function moveSelection(cards){
+ if(state.groups.length<2)return alert('Crea otro grupo para recibir las cartas.')
+ const keys=new Set(cards.map(c=>c.key))
+ const sources=state.rows.filter(r=>keys.has(r.key)&&(!current||r.group===current))
+ const body=sources.map((r,i)=>`<div class="batchRow"><label><span>${esc(r.name||r.code)} · ${esc(r.code+' '+r.number)}</span>
+ <small>${esc([r.lang,r.finish,r.variant].filter(Boolean).join(' · '))}</small>
+ <small>Desde ${esc(group(r.group).name)} · ${count(r.qty)}</small>
+ <input type="number" inputmode="numeric" min="0" max="${r.qty}" value="1" required id="units${i}"></label></div>`).join('')
+ popup('Mover selección',`<label>Grupo de destino<select id="target">${options('',current)}</select></label>
+ <small>Indica cuántas copias mover de cada ubicación. Usa 0 para omitirla.</small>
+ <button type="button" id="allCopies">Todas las copias</button><div id="batchRows" class="stack">${body}</div><strong id="batchCount" role="status"></strong>`, 'Mover',()=>{
+  const dest=$('target').value
+  const next=structuredClone(state),amounts=new Map()
+  sources.forEach((r,i)=>{if(r.group!==dest)amounts.set(r,$('units'+i).valueAsNumber)})
+  const moves=[]
+  state.rows.forEach((r,i)=>{
+   const n=amounts.get(r)
+   if(!n)return
+   next.rows[i].qty-=n
+   moves.push({...r,group:dest,qty:n})
+  })
+  if(!moves.length||next.rows.some(r=>!Number.isSafeInteger(r.qty)||r.qty<0))return
+  next.rows=next.rows.filter(r=>r.qty)
+  for(const r of moves)merge(next,r)
+  save(next,count(total(moves))+' → '+group(dest).name,render)
+ })
+ function update(all=false){
+  let sum=0
+  sources.forEach((r,i)=>{
+   const input=$('units'+i)
+   input.disabled=r.group===$('target').value
+   input.closest('.batchRow').hidden=input.disabled
+   if(input.disabled)return
+   if(all)input.value=r.qty
+   sum+=input.valueAsNumber
+  })
+  $('batchCount').textContent=sum>0?'A mover: '+count(sum):'Elige otro destino o indica una cantidad.'
+  modal.querySelector('.primary').disabled=!(sum>0)
+ }
+ $('target').onchange=()=>update()
+ $('batchRows').oninput=()=>update()
+ $('allCopies').onclick=()=>update(true)
+ update()
+}
+function detail(){
+ const g=group(current),items=rows(current)
+ app.innerHTML=`<div class="stack"><div class="row wrap"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
+ <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} variantes</div>
+ <button id="here" class="primary">＋ Agregar carta a este grupo</button>
+ <button id="download">↓ Exportar grupo en JSON</button>
+ <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
+ <div id="list" class="stack"></div></div>`
+ $('back').onclick=()=>go('home');$('here').onclick=()=>go('add',current)
+ $('download').onclick=()=>exportJSON(current)
+ $('rename').onclick=()=>edit(current)
+ $('delete').onclick=()=>{
+ if(items.length&&state.groups.length===1)return alert('Crea otro grupo para recibir las cartas antes de eliminar este.')
+ popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',current)}</select></label>`:''}`,'Eliminar',()=>{
+ const next=structuredClone(state)
+ next.groups=next.groups.filter(g=>g.id!==current)
+ next.rows=next.rows.filter(r=>r.group!==current)
+ items.forEach(r=>merge(next,{...r,group:$('target').value}))
+ save(next,'Grupo eliminado',()=>go('home'))
+ })
+ }
+ function list(){
+ $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br><small>${esc(r.lang+' · '+r.finish+(r.variant?' · '+r.variant:''))}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
+ }
+ const paintSelection=selectionControls(items)
+ setupFilters(items,()=>{list();paintSelection()})
+ $('list').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return
+ const r=items[b.dataset.index]
+ if(b.classList.contains('openCard'))return showCard(r,b.nextElementSibling)
+ cardAction(r,b)}
+}
+function cardAction(r,b){
+ if(!r||busy)return
+ if(!b.dataset.step)return adjust(r,!!b.dataset.move)
+ const qty=r.qty+Number(b.dataset.step)
+ if(!qty&&!confirm('¿Retirar la última copia de '+(r.name||r.code+' '+r.number)+' de este grupo?'))return
+ const next=structuredClone(state)
+ next.rows[state.rows.indexOf(r)].qty=qty
+ next.rows=next.rows.filter(x=>x.qty>0)
+ const filter=$('find').value
+ save(next,qty?'Cantidad actualizada: '+qty:'Última copia retirada',()=>{
+  refreshCard(r,filter)
+ })
+}
+function refreshCard(r,filter=$('find').value){
+ render();$('find').value=filter;$('find').oninput()
+ const viewer=$('viewer')
+ if(!viewer.open)return
+ const updated=rows(r.group).find(item=>item.key===r.key)
+ if(!updated)viewer.close()
+ else viewer.querySelector('.qty').textContent='×'+updated.qty
+}
+function inventory(){
+ const groups=new Map(state.groups.map(g=>[g.id,g.name]))
+ const entries=new Map()
+ for(const row of state.rows){
+  if(!entries.has(row.key))entries.set(row.key,{...row,qty:0,locations:[]})
+  const card=entries.get(row.key)
+  card.qty+=row.qty
+  card.locations.push({id:row.group,name:groups.get(row.group),qty:row.qty})
+ }
+ const cards=[...entries.values()].sort((a,b)=>(a.name||a.code).localeCompare(b.name||b.code,'es',{numeric:true}))
+ app.innerHTML=`<div class="stack"><div><button id="back">‹ Cartadex</button></div>
+ <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} variantes</div>
+ <input id="find" type="search" aria-label="Buscar en el inventario" placeholder="Nombre, expansión, número o grupo">
+ <small>Selecciona una ubicación para gestionar sus copias.</small>
+ <div id="list" class="stack"></div></div>`
+ $('back').onclick=()=>go('home')
+ function list(){
+  $('list').innerHTML=visibleCards(cards).map(({r,i})=>{
+   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br><small>${esc([r.lang,r.finish,r.variant].filter(Boolean).join(' · '))}</small></button>
+   <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:#e4f4ee">${esc(l.name)} ×${l.qty} →</button>`).join('')}</div></article>`
+  }).join('')||(cards.length?'Sin coincidencias':'<div class="empty">Las cartas que registres en tus grupos aparecerán aquí.</div>')
+ }
+ const paintSelection=selectionControls(cards)
+ setupFilters(cards,()=>{list();paintSelection()})
+ function openLocation(b){
+  const card=cards[b.dataset.card]
+  if($('viewer').open)$('viewer').close()
+  go('group',b.dataset.group)
+  const index=rows(b.dataset.group).findIndex(row=>row.key===card.key)
+  const target=$('list').querySelector('.openCard[data-index="'+index+'"]')
+  target?.scrollIntoView({block:'center'})
+  target?.focus({preventScroll:true})
+ }
+ $('list').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.dataset.group)return openLocation(b)
+  showCard(cards[b.dataset.index],b.nextElementSibling,openLocation)
+ }
+}
+async function showCard(r,controls,openLocation){
+ const viewer=$('viewer')
+ viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number,r.lang,r.finish].join(' · '))}</small>`
+ const actions=controls.cloneNode(true)
+ viewer.append(actions)
+ actions.onclick=e=>{
+  const button=e.target.closest('button')
+  if(button&&openLocation)return openLocation(button)
+  if(button)cardAction(rows(r.group).find(item=>item.key===r.key),button)
+ }
+ const image=viewer.querySelector('img'),status=viewer.querySelector('p')
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),12000)
+ viewer.querySelector('button').onclick=()=>viewer.close()
+ viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
+ viewer.addEventListener('close',()=>{clearTimeout(timer);controller.abort();image.removeAttribute('src')},{once:true})
+ viewer.showModal()
+ try{
+  const lang=languages[languageLabels.indexOf(r.lang)]
+  const query='sets?abbreviation.official='+encodeURIComponent('eq:'+r.code)
+  let sets=await catalog(lang+'/'+query,controller.signal)
+  if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,controller.signal)
+  const [local,denom]=r.number.split('/')
+  if(denom)sets=sets?.filter(s=>Number(denom)===s.cardCount?.official)
+  if(sets?.length!==1)throw Error()
+  const card=await catalog(lang+'/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local),controller.signal)
+  if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
+  image.alt=card.name
+  image.src=card.image+'/high.webp'
+  await image.decode()
+  status.hidden=true;image.hidden=false
+ }catch{status.textContent='No se pudo cargar la imagen. Revisa tu conexión o la disponibilidad de esta carta en TCGdex.'}
+ finally{clearTimeout(timer)}
+}
+function adjust(r,move){
+ if(move&&state.groups.length<2)return alert('Crea otro grupo en Cartadex para mover copias.')
+ popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number,r.lang,r.finish].join(' '))} · ×${r.qty}</p>
+ ${move?`<label>Destino<select id="target">${options('',current)}</select></label>`:''}
+ <label>${move?'Copias a mover':'Cantidad final en este grupo (0 para retirar)'}<input required type="number" inputmode="numeric" id="amount" min="${move?1:0}" max="${move?r.qty:999999999}" value="${move?1:r.qty}"></label>`,move?'Mover':'Guardar',()=>{
+ const n=$('amount').valueAsNumber,next=structuredClone(state),item=next.rows[state.rows.indexOf(r)]
+ if(!move&&!n&&!confirm('¿Retirar todas estas copias del inventario de este grupo?'))return
+ item.qty=move?r.qty-n:n
+ if(move)merge(next,{...r,group:$('target').value,qty:n})
+ next.rows=next.rows.filter(r=>r.qty>0)
+ save(next,move?'Copias trasladadas':'Cantidad actualizada',()=>refreshCard(r))
+ })
+}
+function selectField(label,id,values){
+ return `<label>${label}<select id="${id}">${values.map(v=>`<option ${state.prefs[id]===v?'selected':''}>${v}</option>`).join('')}</select></label>`
+}
+const languageLabels=['Español LATAM','Español España','Inglés','Japonés','Portugués','Francés','Alemán','Italiano','Coreano','Chino simplificado','Chino tradicional','Tailandés','Indonesio']
+const languages=['es-mx','es','en','ja','pt','fr','de','it','ko','zh-cn','zh-tw','th','id']
+const catalogCache=new Map()
+async function catalog(path,signal){
+ if(catalogCache.has(path))return catalogCache.get(path)
+ const response=await fetch('https://api.tcgdex.net/v2/'+path,{signal,credentials:'omit'})
+ if(response.status===404)return null
+ if(!response.ok)throw Error('TCGdex')
+ const data=await response.json()
+ catalogCache.set(path,data)
+ return data
+}
+function enableLookup(){
+ const form=$('entry'),status=$('lookup'),name=$('name'),finish=$('finish'),number=$('number')
+ let delayed,request,manualName=false,manualFinish=false,autoName=false,autoFinish=false
+ function schedule(event){
+  clearTimeout(delayed);request?.abort()
+  if(autoName)name.value=''
+  if(autoFinish)finish.selectedIndex=0
+  autoName=autoFinish=false
+  status.textContent=''
+  const {code,number:printed}=capture()
+  const [local,denom]=printed.split('/')
+  if(!code||!local)return
+  const lang=languages[$('lang').selectedIndex]
+  const controller=request=new AbortController()
+  const active=()=>form.isConnected&&request===controller
+  status.textContent='Buscando en TCGdex…'
+  delayed=setTimeout(async()=>{
+   if(!active())return
+   const timeout=setTimeout(()=>controller.abort(),8000)
+   try{
+    const query='sets?abbreviation.official='+encodeURIComponent('eq:'+code)
+    let sets=await catalog(lang+'/'+query,controller.signal)
+    if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,controller.signal)
+    if(!active())return
+    if(sets?.length>1&&denom)sets=sets.filter(s=>s.cardCount?.official===Number(denom))
+    if(sets?.length!==1){
+     status.textContent='No se identificó la expansión. Revisa el código o registra la carta manualmente.'
+     return
+    }
+    const card=await catalog(lang+'/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local),controller.signal)
+    if(!active())return
+    if(!card?.name||norm(card.localId).replace(/^0+/,'')!==local.replace(/^0+/,'')){
+     status.textContent='Sin coincidencia en este idioma. Puedes completar la carta manualmente.'
+     return
+    }
+    const official=card.set?.cardCount?.official
+    if(denom&&official&&Number(denom)!==official){
+     status.textContent='Revisa el número. TCGdex indica '+card.localId+'/'+official+' para '+card.name+'.'
+     return
+    }
+    if(!manualName){name.value=card.name;autoName=true}
+    const variants=card.variants||{}
+    const choices=Object.entries({normal:'Normal',holo:'Holo',reverse:'Reverse Holo'}).filter(([key])=>variants[key]).map(([,v])=>v)
+    if(!manualFinish&&choices.length===1&&Object.values(variants).filter(Boolean).length===1){
+     finish.value=choices[0];autoFinish=true
+    }
+    status.textContent='TCGdex · '+card.set.name+' · '+card.localId+(official?'/'+official:'')+' · '+card.name+(choices.length?' · '+(choices.length>1?'Confirma el acabado: ':'')+choices.join(', '):'')
+    preview()
+   }catch{
+    if(active())status.textContent='No se pudo consultar TCGdex. Puedes registrar la carta manualmente.'
+   }finally{clearTimeout(timeout)}
+  },400)
+ }
+ form.oninput=e=>{
+  if(e.target===name){manualName=true;autoName=false}
+  if(e.target===finish){manualFinish=true;autoFinish=false}
+  if(['code','number','lang'].includes(e.target.id))schedule(e)
+  preview()
+ }
+}
+function register(){
+ app.innerHTML=`<form class="box" id="entry"><h1>Agregar carta</h1>
+ <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(current||state.prefs.group)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
+ <div class="pair"><label>Expansión<input required id="code" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
+ <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
+ <small>Escribe 076132 para obtener 076/132. Usa tres dígitos antes de la barra automática. El total es opcional.</small>
+ <small id="lookup" role="status" style="color:#07685c"></small>
+ <label>Nombre (opcional)<input id="name" maxlength="100" placeholder="Riolu"></label>
+ ${selectField('Idioma','lang',languageLabels)}
+ <div class="pair">${selectField('Acabado','finish',['Normal','Holo','Reverse Holo','Holo especial','Texturizada'])}
+ <label>Cantidad<input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"></label></div>
+ <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
+ <button type="button" id="return">Volver</button></form>`
+ $('new').onclick=()=>edit(null,true)
+ $('return').onclick=()=>current?go('group',current):go('home')
+ $('number').oninput=e=>{
+ const field=e.target
+ if(/^\d{4,6}$/.test(field.value)&&!e.inputType?.startsWith('delete')){
+ const pos=field.selectionStart
+ field.value=field.value.slice(0,3)+'/'+field.value.slice(3)
+ field.setSelectionRange(pos+(pos>3),pos+(pos>3))
+ }
+ }
+ enableLookup()
+ $('entry').onsubmit=e=>{
+ e.preventDefault()
+ const row=capture()
+ if(!row.code||!row.number||row.number.split('/').some(s=>!s)||row.number.split('/').length>2)return alert('Revisa la expansión y el número impreso.')
+ const next=structuredClone(state),matches=next.rows.filter(r=>r.key===row.key)
+ const old=matches.find(r=>r.name)?.name
+ if(old&&row.name&&norm(old)!==norm(row.name))return alert('Este registro figura como '+old+'. Revisa el código, el número o la variante. Si es la misma carta, deja el nombre vacío.')
+ row.name=old||row.name
+ matches.forEach(r=>r.name=row.name)
+ merge(next,row)
+ next.prefs={code:row.code,lang:row.lang}
+ const message='✓ '+(row.qty===1?'Carta agregada':count(row.qty)+' agregadas')+' a '+group(row.group).name+' · '+(row.name||row.code+' '+row.number)+' · Total: '+total(next.rows.filter(r=>r.key===row.key))
+ save(next,message,()=>{go('add',current);$('number').focus({preventScroll:true})})
+ }
+}
+function capture(){
+ const val=id=>$(id).value.trim()
+ const code=norm(val('code')),number=norm(val('number')).replace(/\s/g,''),lang=val('lang'),finish=val('finish'),variant=''
+ const key=cardKey(code,number,lang,finish,variant)
+ return {code,number,lang,finish,variant,key,name:val('name'),group:val('dest'),qty:$('qty').valueAsNumber}
+}
+function preview(){
+ const r=capture(),same=state.rows.filter(x=>x.key===r.key),n=$('qty').checkValidity()?r.qty:0
+ $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' ×'+x.qty).join(' · ')}<br>Total de esta variante: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
+ $('submit').textContent=same.length?'Sumar '+count(n):'Guardar carta'
+}
+function cardKey(code,number,lang,finish,variant){
+ return JSON.stringify([code,number.split('/')[0].replace(/^([A-Z]*)0+(?=\d)/,'$1'),lang,finish,norm(variant)])
+}
+function exportJSON(id){
+ const groups=id?[group(id)]:state.groups
+ const names=new Map(groups.map(g=>[g.id,g.name]))
+ const items=id?rows(id):state.rows
+ const cards=new Map()
+ for(const r of items){
+  if(!cards.has(r.key))cards.set(r.key,{name:r.name,expansion:r.code,number:r.number,language:r.lang,finish:r.finish,variant:r.variant||'',quantity:0,locations:[]})
+  const card=cards.get(r.key)
+  card.quantity+=r.qty
+  const location={group:names.get(r.group),quantity:r.qty}
+  if(r.number!==card.number)location.number=r.number
+  card.locations.push(location)
+ }
+ const data={format:'Cartadex',version:1,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
+ groups:[...names.values()],totalQuantity:total(items),cards:[...cards.values()]}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
+ const a=document.createElement('a')
+ a.href=url
+ a.download='Cartadex-'+(id?'Grupo-'+group(id).name.replace(/[^\p{L}\p{N} _-]/gu,'_'):'Inventario')+'-'+data.exportedAt.slice(0,10)+'.json'
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+ notify('JSON generado con '+count(data.totalQuantity))
+}
+function parseBackup(data){
+ function check(ok){if(!ok)throw Error()}
+ function valid(s,max,optional=false){return typeof s==='string'&&s.length<=max&&s.trim()===s&&(optional||s.length>0)}
+ check(data.format==='Cartadex'&&data.version===1&&['group','inventory'].includes(data.scope))
+ check(Array.isArray(data.groups)&&Array.isArray(data.cards))
+ check(data.scope!=='group'||data.groups.length===1)
+ const ids=new Map(),names=new Set(),keys=new Set(),records=[]
+ for(const name of data.groups){
+  check(valid(name,60)&&!names.has(norm(name)))
+  names.add(norm(name));ids.set(name,crypto.randomUUID())
+ }
+ for(const c of data.cards){
+  const {name,expansion:code,number,language:lang,finish,variant='',locations}=c
+  check(valid(name,100,true)&&valid(code,72)&&norm(code)===code&&valid(variant,50,true))
+  check(languageLabels.includes(lang)&&['Normal','Holo','Reverse Holo','Holo especial','Texturizada'].includes(finish))
+  const numberKey=n=>{
+   check(valid(n,72)&&/^[^\s/]+(?:\/[^\s/]+)?$/.test(n)&&norm(n)===n)
+   return cardKey(code,n,lang,finish,variant)
+  }
+  const key=numberKey(number)
+  check(!keys.has(key)&&Array.isArray(locations)&&locations.length>0)
+  keys.add(key)
+  let sum=0
+  const used=new Set()
+  for(const l of locations){
+   const qty=l.quantity,printed=l.number===undefined?number:l.number
+   check(ids.has(l.group)&&!used.has(l.group)&&Number.isSafeInteger(qty)&&qty>0&&numberKey(printed)===key)
+   used.add(l.group);sum+=qty
+   records.push({name,code,number:printed,lang,finish,variant,key,qty,group:ids.get(l.group)})
+  }
+  check(sum===c.quantity)
+ }
+ check(Number.isSafeInteger(data.totalQuantity)&&total(records)===data.totalQuantity)
+ return {groups:[...ids].map(([name,id])=>({name,id})),rows:records}
+}
+async function importJSON(file){
+ try{
+  const data=JSON.parse(await file.text()),restored=parseBackup(data)
+  const single=data.scope==='group',next=structuredClone(state)
+  if(single){
+   const name=restored.groups[0].name
+   if(state.groups.some(g=>norm(g.name)===norm(name)))return alert('Ya existe un grupo con ese nombre. No se importó para evitar duplicar copias.')
+   next.groups.push(...restored.groups)
+   next.rows=next.rows.concat(restored.rows)
+  }else{
+   Object.assign(next,restored)
+   next.prefs={}
+  }
+  const summary=single?'Se añadirá el grupo «'+esc(restored.groups[0].name)+'» sin modificar los grupos actuales.':
+   'Se reemplazarán los '+state.groups.length+' grupos actuales y sus '+count(total(state.rows))+'. Exporta una copia antes de continuar si deseas conservarlos.'
+  popup(single?'Importar grupo':'Restaurar inventario',
+   '<p>'+esc(file.name)+'</p><strong>'+restored.groups.length+' grupo(s) · '+count(data.totalQuantity)+'</strong><div class="notice">'+summary+'</div>',
+   single?'Añadir grupo':'Reemplazar inventario',()=>save(next,'Importación completada',()=>go('home')))
+  $('cancel').focus()
+ }catch{alert('No se pudo leer el respaldo de Cartadex. Revisa el formato, los grupos y las cantidades. No se modificó el inventario.')}
+}
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-    <title>React App</title>
-  </head>
-  <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone
+const installButton=$('installApp')
+let installEvent,ready=false
+installButton.hidden=!!standalone()
+function statusPWA(){
+ $('offline').textContent='Datos en este dispositivo · '+(ready?(navigator.onLine?'Inventario disponible sin conexión':'Sin conexión. Registro manual disponible.'):'La app aún necesita conexión para abrirse.')
+}
+window.addEventListener('online',statusPWA)
+window.addEventListener('offline',statusPWA)
+if('serviceWorker' in navigator&&isSecureContext){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ready=true;statusPWA()}).catch(statusPWA)
+ setTimeout(statusPWA,12000)
+}else statusPWA()
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
+window.addEventListener('appinstalled',()=>{installButton.hidden=true;installEvent=null})
+installButton.onclick=async()=>{
+ if(installEvent){
+  const promptEvent=installEvent;installEvent=null
+  await promptEvent.prompt()
+  return
+ }
+ modal.innerHTML='<h2>Instalar Cartadex</h2><p><b>iPhone o iPad</b><br>En Safari, pulsa Compartir y selecciona Agregar a inicio. Activa Abrir como app web si aparece.</p><p><b>Android</b><br>En Chrome, abre el menú ⋮ y pulsa Agregar a la pantalla principal e Instalar.</p><p>Abre la app instalada antes de importar tu respaldo JSON. Los datos no se sincronizan entre dispositivos.</p><button class="primary">Entendido</button>'
+ modal.querySelector('button').onclick=()=>modal.close()
+ modal.showModal()
+}
+</script></html>
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-  </body>
-</html>
