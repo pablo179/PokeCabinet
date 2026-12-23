@@ -19,6 +19,8 @@ Si tienes tres Riolu en una caja y cuatro en un mazo, **Inventario general** mue
 
 PokéCabinet es una aplicación web instalable (PWA) para móvil y escritorio. Este repositorio conserva el nombre histórico `Pokedex`.
 
+La aplicación sigue automáticamente el tema claro u oscuro del sistema. Los colores de [palette.json](public/poke-assets/palette.json) se reflejan en las variables CSS de [index.html](public/index.html). Al modificar la paleta, actualiza ambos archivos y revisa los estados de los controles en los dos temas.
+
 ## Primeros pasos
 
 1. Abre [PokéCabinet](https://coucat-c1433.web.app/) e inicia sesión con Google. Usa la misma cuenta en todos tus dispositivos.

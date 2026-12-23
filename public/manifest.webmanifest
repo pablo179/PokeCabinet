@@ -8,7 +8,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#153C3A",
-  "theme_color": "#123c41",
+  "theme_color": "#293C42",
   "icons": [
     {
       "src": "poke-assets/icon-192.png",
