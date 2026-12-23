@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#C39B58" stroke-width="2.5" stroke-linejoin="round">
+  <title>Mazo informal de juego</title>
+  <g transform="rotate(-18 36 47)">
+    <rect x="17" y="17" width="38" height="60" rx="5" fill="#153C3A"/>
+    <rect x="22" y="22" width="28" height="50" rx="3" fill="none" stroke-width="1.2"/>
+  </g>
+  <g transform="rotate(18 64 47)">
+    <rect x="45" y="17" width="38" height="60" rx="5" fill="#503321"/>
+    <rect x="50" y="22" width="28" height="50" rx="3" fill="none" stroke-width="1.2"/>
+  </g>
+  <rect x="31" y="23" width="38" height="60" rx="5" fill="#F1E1C4"/>
+  <rect x="36" y="28" width="28" height="50" rx="3" fill="none" stroke-width="1.2"/>
+</svg>

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/icon-192.png" width="88" alt="">
+  <img src="public/poke-assets/icon-192.png" width="88" alt="">
   <h1>PokéCabinet</h1>
   <p>Organiza tu colección física de Pokémon TCG y encuentra cada copia en su caja, carpeta o mazo.</p>
 
@@ -140,6 +140,7 @@ Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `pyth
 | [public/index.html](public/index.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
 | [public/deck-review.js](public/deck-review.js) | Validación, composición y caché de fichas de mazos. |
 | [public/sw.js](public/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
+| [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
 | [sdk.js](sdk.js) | Exportaciones del SDK utilizadas para generar `public/firebase.js`. |
 | [firestore.rules](firestore.rules) | Autorización por usuario y validación de escrituras. |

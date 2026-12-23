@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#C39B58" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+  <title>Colección</title>
+  <rect x="17" y="12" width="66" height="77" rx="6" fill="#503321"/>
+  <rect x="26" y="17" width="50" height="66" rx="3" fill="#E7D5B3"/>
+  <rect x="31" y="22" width="17" height="25" rx="2" fill="#153C3A"/>
+  <rect x="54" y="22" width="17" height="25" rx="2" fill="#81516F"/>
+  <rect x="31" y="53" width="17" height="25" rx="2" fill="#805737"/>
+  <rect x="54" y="53" width="17" height="25" rx="2" fill="#F1E1C4"/>
+  <path d="M22 27H30M22 50H30M22 73H30" fill="none" stroke-width="3.5"/>
+  <path d="M39.5 27L41 33L47 34.5L41 36L39.5 42L38 36L32 34.5L38 33Z" fill="#DDA541" stroke="none"/>
+</svg>

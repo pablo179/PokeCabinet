@@ -7,6 +7,17 @@
     "Caja azul",
     "Mazo Lucario"
   ],
+  "groupSettings": [
+    {
+      "group": "Caja azul",
+      "kind": "collection"
+    },
+    {
+      "group": "Mazo Lucario",
+      "kind": "official",
+      "format": "standard"
+    }
+  ],
   "totalQuantity": 7,
   "cards": [
     {

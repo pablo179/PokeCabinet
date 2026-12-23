@@ -1,5 +1,5 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'18'
+const version=prefix+'19'
 const mediaCache=prefix+'images'
 const lookupCache=prefix+'catalog'
 const limits=new Map([[mediaCache,400],[lookupCache,800]])
@@ -36,7 +36,7 @@ async function cachedRequest(req,media){
  return Response.error()
 }
 
-const files=['index.html','deck-review.js','firebase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','poke-assets/pokecabinet.svg']
+const files=['index.html','deck-review.js','firebase.js','manifest.webmanifest','poke-assets/mark.svg','poke-assets/favicon.ico','poke-assets/favicon.svg','poke-assets/favicon-16.png','poke-assets/favicon-32.png','poke-assets/favicon-48.png','poke-assets/apple-touch-icon.png','poke-assets/icon-192.png','poke-assets/icon-512.png','poke-assets/maskable-192.png','poke-assets/maskable-512.png','poke-assets/group-collection.svg','poke-assets/group-deck-official.svg','poke-assets/group-deck-informal.svg','poke-assets/banner-cards-480.webp','poke-assets/banner-cards-960.webp']
 const urls=files.map(path=>new URL(path,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(urls.map(url=>new Request(url,{cache:'reload'}))))

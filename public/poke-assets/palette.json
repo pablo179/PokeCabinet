@@ -7,5 +7,56 @@
     "star": "#DDA541",
     "wordmarkLight": "#302018",
     "wordmarkDark": "#F1E1C4"
+  },
+  "themes": {
+    "dark": {
+      "background": "#202827",
+      "surface": "#2B3535",
+      "surfaceElevated": "#344345",
+      "border": "#465754",
+      "borderControl": "#789B9E",
+      "textPrimary": "#F1EDE3",
+      "textSecondary": "#BCC8C4",
+      "primary": "#C39B58",
+      "onPrimary": "#202827",
+      "primaryHover": "#D4AD68",
+      "primaryActive": "#B48F50",
+      "focus": "#E0BD7B",
+      "collectionBanner": "#594231",
+      "onCollectionBanner": "#F1E1C4",
+      "inventoryBanner": "#293C42",
+      "onInventoryBanner": "#F1E1C4",
+      "success": "#AAC7AC",
+      "warning": "#E5B768",
+      "danger": "#F2A69D",
+      "info": "#9CC4CE"
+    },
+    "light": {
+      "background": "#F3F2ED",
+      "surface": "#FBFAF5",
+      "surfaceElevated": "#E7EBE6",
+      "border": "#B6C3BD",
+      "borderControl": "#758A82",
+      "textPrimary": "#293C42",
+      "textSecondary": "#516363",
+      "primary": "#35575D",
+      "onPrimary": "#F8F5EE",
+      "primaryHover": "#2C494F",
+      "primaryActive": "#233D43",
+      "focus": "#35575D",
+      "collectionBanner": "#594231",
+      "onCollectionBanner": "#F1E1C4",
+      "inventoryBanner": "#293C42",
+      "onInventoryBanner": "#F1E1C4",
+      "success": "#416745",
+      "warning": "#805717",
+      "danger": "#A13E37",
+      "info": "#2D6170"
+    }
+  },
+  "complementary": {
+    "forest": "#3D5049",
+    "slate": "#343E43",
+    "plum": "#686071"
   }
 }

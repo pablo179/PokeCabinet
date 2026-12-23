@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PokéCabinet — icono">
+<title>PokéCabinet — icono</title>
+<rect width="512" height="512" rx="105" fill="#153C3A"/>
+<g transform="translate(37.599999999999994 63.599999999999994) scale(1.04)"><g transform="translate(132 194) rotate(-10)">
+  <rect x="-105" y="-150" width="210" height="300" rx="22" fill="#153C3A" stroke="#C39B58" stroke-width="9"/>
+ </g>
+<g transform="translate(203 177) rotate(0)">
+  <rect x="-105" y="-150" width="210" height="300" rx="22" fill="#503321" stroke="#C39B58" stroke-width="9"/>
+ </g>
+<g transform="translate(270 175) rotate(12)">
+  <rect x="-105" y="-150" width="210" height="300" rx="22" fill="#F1E1C4" stroke="#C39B58" stroke-width="9"/>
+  <path d="M0 -78 13 -13 70 0 13 13 0 78 -13 13 -70 0 -13 -13Z" fill="#DDA541"/>
+ </g></g>
+</svg>
