@@ -25,7 +25,18 @@ dialog::backdrop{touch-action:none}
 #viewer{padding-top:0;overflow-x:hidden}
 #viewer>.row:first-child{position:sticky;top:0;z-index:1;background:white;padding:10px 0}
 #viewer img:not([hidden]){display:block;width:100%;max-width: min(100%,max(320px,48dvh));height:auto;margin:0 auto 10px;object-fit:contain}
-#return{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:10px 13px;color:#075a50;background:#e4f4ee;border:1px solid #78b0a4}#return:active{background:#c1e6dc}@media(max-width:360px){#entry h1{font-size:22px}#return{padding-inline:10px}}</style>
+#return{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:10px 13px;color:#075a50;background:#e4f4ee;border:1px solid #78b0a4}#return:active{background:#c1e6dc}@media(max-width:360px){#entry h1{font-size:22px}#return{padding-inline:10px}}
+.groupTitle{text-align:center;padding-top:6px;min-width:0}
+.groupTitle h1{margin:0 0 6px;font-size:clamp(30px,7.8vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.13;text-transform:capitalize;text-wrap:balance;overflow-wrap:anywhere;color:#123c41}
+.groupTitle small{display:block;font-size:14px}
+.groupTools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:10px;flex-wrap:wrap}
+.groupTools button{font-size:13px;font-weight:600;padding:6px 9px;min-height:36px;border-radius:9px;background:transparent;color:#496262}
+.groupTools #back{margin-right:auto;color:#07685c;border-color:transparent;padding-left:0;font-size:14px}
+.groupTools #delete{color:#994337}
+.groupTools button:hover,.groupTools button:active{background:#e4ebe8}
+@media(pointer:coarse){.groupTools button{min-height:44px}}
+@media(max-width:360px){.groupTools button{padding-inline:6px;font-size:12px}}
+</style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
@@ -378,8 +389,11 @@ function moveSelection(cards){
 }
 function detail(){
  const g=group(current),items=rows(current)
- app.innerHTML=`<div class="stack"><div class="row wrap"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
- <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} cartas distintas</div>${estimate(items)}
+ app.innerHTML=`<div class="stack"><section class="groupTitle">
+ <h1>${esc(g.name)}</h1>
+ <small>${count(total(items))} · ${items.length===1?'1 carta distinta':items.length+' cartas distintas'}</small>
+ <div class="groupTools"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
+ </section>${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="download">↓ Exportar grupo en JSON</button>
  <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
