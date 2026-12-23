@@ -27,8 +27,34 @@ openDB.onerror=()=>app.textContent='No se pudo abrir IndexedDB. Permite el almac
 openDB.onsuccess=()=>{
  db=openDB.result
  const read=db.transaction('inventory').objectStore('inventory').get(1)
- read.onsuccess=()=>{state=read.result||{groups:[],rows:[],prefs:{},rev:0};render()}
+ read.onsuccess=()=>loadInventory(read.result)
  read.onerror=()=>app.textContent='No se pudo leer el inventario.'
+}
+function consolidate(records){
+ const merged=new Map(),names=new Map()
+ for(const {code,number,name,qty,group} of records){
+  const key=cardKey(code,number),index=JSON.stringify([group,key])
+  if(name&&!names.has(key))names.set(key,name)
+  const row=merged.get(index)||{code,number,name,qty:0,group,key}
+  if(!row.number.includes('/')&&number.includes('/'))row.number=number
+  row.qty+=qty
+  if(!Number.isSafeInteger(row.qty)||row.qty<=0)throw Error('Cantidad inválida')
+  merged.set(index,row)
+ }
+ return Array.from(merged.values(),r=>({...r,name:names.get(r.key)||''}))
+}
+function loadInventory(previous){
+ state=previous||{schema:2,groups:[],rows:[],prefs:{},rev:0}
+ if(state.schema===2)return render()
+ const next={...state,schema:2,rows:consolidate(state.rows),prefs:{code:state.prefs?.code||''},rev:state.rev+1}
+ const tx=db.transaction('inventory','readwrite'),store=tx.objectStore('inventory'),check=store.get(1)
+ check.onsuccess=()=>{
+  if(check.result.rev!==previous.rev){tx.abort();return}
+  store.put(previous,'backup-v1')
+  store.put(next,1)
+ }
+ tx.oncomplete=()=>{state=next;render();notify('Inventario actualizado · '+count(total(next.rows)))}
+ tx.onabort=()=>app.textContent='No se pudo actualizar el inventario. Tus datos anteriores se conservan. Recarga para reintentar.'
 }
 function save(next,msg,after){
  if(busy)return
@@ -55,7 +81,7 @@ function render(){
  if(screen==='group')return detail()
  app.innerHTML=`<section class="hero">
  <svg viewBox="0 0 180 172" aria-hidden="true"><rect x="5" y="30" width="105" height="145" rx="12" fill="#62c5ae" transform="rotate(-22 65 90)"/><rect x="34" y="12" width="108" height="152" rx="12" fill="#f8fcdf" transform="rotate(-10 80 85)"/><rect x="56" y="5" width="112" height="155" rx="12" fill="#ffca70"/><rect x="64" y="13" width="96" height="139" rx="8" fill="none" stroke="#a65532"/><circle cx="112" cy="83" r="32" fill="#f19754"/><path d="M112 40 Q116 79 150 83 Q116 88 112 125 Q108 88 74 83 Q108 79 112 40" fill="#fff5cf"/></svg>
- <div><h1>Mi Cartadex</h1><b>${total(state.rows)}</b> cartas<br><span>${state.groups.length} grupos · ${new Set(state.rows.map(r=>r.key)).size} variantes</span></div></section>
+ <div><h1>Mi Cartadex</h1><b>${total(state.rows)}</b> cartas<br><span>${state.groups.length} grupos · ${new Set(state.rows.map(r=>r.key)).size} cartas distintas</span></div></section>
  <div class="stack"><div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
  <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>${count(total(state.rows))} · Todos los grupos →</span></button>
  <div class="pair"><button id="download">↓ Exportar todo en JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile">
@@ -105,14 +131,14 @@ function merge(data,row){
 let viewOptions={}
 const compareText=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare
 function setupFilters(data,list){
- const fields=[['code','Expansión','Todas'],['lang','Idioma','Todos']]
+ const fields=[['code','Expansión','Todas']]
  const fieldsHTML=fields.map(([key,label,all])=>{
   const values=[...new Set(data.map(r=>r[key]))].sort(compareText)
   if(!values.includes(viewOptions[key]))viewOptions[key]=''
   return `<label>${label}<select id="filter-${key}"><option value="">${all}</option>${values.map(v=>`<option ${viewOptions[key]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
  }).join('')
  $('find').insertAdjacentHTML('afterend',`<section class="stack" style="gap:8px">
- <div class="pair">${fieldsHTML}<label style="grid-column:1/-1">Ordenar por<select id="order">
+ <div class="pair">${fieldsHTML}<label>Ordenar por<select id="order">
  <option value="name">Nombre A–Z</option><option value="-name">Nombre Z–A</option>
  <option value="number">Número ↑</option><option value="-number">Número ↓</option>
  <option value="-qty">Cantidad ↓</option><option value="qty">Cantidad ↑</option>
@@ -132,11 +158,11 @@ function setupFilters(data,list){
  list()
 }
 function visibleCards(data){
- const {code,lang,order='name',query=''}=viewOptions
+ const {code,order='name',query=''}=viewOptions
  const search=norm(query)
  const result=data.map((r,i)=>({r,i})).filter(({r})=>
-  (!code||r.code===code)&&(!lang||r.lang===lang)&&
-  norm([r.name,r.code,r.number,r.lang,r.finish,r.variant,...(r.locations||[]).map(l=>l.name)].join(' ')).includes(search))
+  (!code||r.code===code)&&
+  norm([r.name,r.code,r.number,...(r.locations||[]).map(l=>l.name)].join(' ')).includes(search))
  const direction=order.startsWith('-')?-1:1
  const byNumber=(a,b)=>compareText(a.number.split('/')[0],b.number.split('/')[0])
  const byName=(a,b)=>compareText(a.name||a.code,b.name||b.code)
@@ -205,7 +231,7 @@ function moveSelection(cards){
  const keys=new Set(cards.map(c=>c.key))
  const sources=state.rows.filter(r=>keys.has(r.key)&&(!current||r.group===current))
  const body=sources.map((r,i)=>`<div class="batchRow"><label><span>${esc(r.name||r.code)} · ${esc(r.code+' '+r.number)}</span>
- <small>${esc([r.lang,r.finish,r.variant].filter(Boolean).join(' · '))}</small>
+ 
  <small>Desde ${esc(group(r.group).name)} · ${count(r.qty)}</small>
  <input type="number" inputmode="numeric" min="0" max="${r.qty}" value="1" required id="units${i}"></label></div>`).join('')
  popup('Mover selección',`<label>Grupo de destino<select id="target">${options('',current)}</select></label>
@@ -247,7 +273,7 @@ function moveSelection(cards){
 function detail(){
  const g=group(current),items=rows(current)
  app.innerHTML=`<div class="stack"><div class="row wrap"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
- <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} variantes</div>
+ <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} cartas distintas</div>
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="download">↓ Exportar grupo en JSON</button>
  <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
@@ -266,7 +292,7 @@ function detail(){
  })
  }
  function list(){
- $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br><small>${esc(r.lang+' · '+r.finish+(r.variant?' · '+r.variant:''))}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
+ $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
  }
  const paintSelection=selectionControls(items)
  setupFilters(items,()=>{list();paintSelection()})
@@ -307,14 +333,14 @@ function inventory(){
  }
  const cards=[...entries.values()].sort((a,b)=>(a.name||a.code).localeCompare(b.name||b.code,'es',{numeric:true}))
  app.innerHTML=`<div class="stack"><div><button id="back">‹ Cartadex</button></div>
- <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} variantes</div>
+ <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} cartas distintas</div>
  <input id="find" type="search" aria-label="Buscar en el inventario" placeholder="Nombre, expansión, número o grupo">
  <small>Selecciona una ubicación para gestionar sus copias.</small>
  <div id="list" class="stack"></div></div>`
  $('back').onclick=()=>go('home')
  function list(){
   $('list').innerHTML=visibleCards(cards).map(({r,i})=>{
-   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br><small>${esc([r.lang,r.finish,r.variant].filter(Boolean).join(' · '))}</small></button>
+   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br></button>
    <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:#e4f4ee">${esc(l.name)} ×${l.qty} →</button>`).join('')}</div></article>`
   }).join('')||(cards.length?'Sin coincidencias':'<div class="empty">Las cartas que registres en tus grupos aparecerán aquí.</div>')
  }
@@ -338,7 +364,7 @@ function inventory(){
 }
 async function showCard(r,controls,openLocation){
  const viewer=$('viewer')
- viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number,r.lang,r.finish].join(' · '))}</small>`
+ viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
  const actions=controls.cloneNode(true)
  viewer.append(actions)
  actions.onclick=e=>{
@@ -354,14 +380,15 @@ async function showCard(r,controls,openLocation){
  viewer.addEventListener('close',()=>{clearTimeout(timer);controller.abort();image.removeAttribute('src')},{once:true})
  viewer.showModal()
  try{
-  const lang=languages[languageLabels.indexOf(r.lang)]
+  const lang='es-mx'
   const query='sets?abbreviation.official='+encodeURIComponent('eq:'+r.code)
   let sets=await catalog(lang+'/'+query,controller.signal)
   if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,controller.signal)
   const [local,denom]=r.number.split('/')
   if(denom)sets=sets?.filter(s=>Number(denom)===s.cardCount?.official)
   if(sets?.length!==1)throw Error()
-  const card=await catalog(lang+'/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local),controller.signal)
+  const path='/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local)
+    const card=await catalog(lang+path,controller.signal)||await catalog('en'+path,controller.signal)
   if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
   image.alt=card.name
   image.src=card.image+'/high.webp'
@@ -372,7 +399,7 @@ async function showCard(r,controls,openLocation){
 }
 function adjust(r,move){
  if(move&&state.groups.length<2)return alert('Crea otro grupo en Cartadex para mover copias.')
- popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number,r.lang,r.finish].join(' '))} · ×${r.qty}</p>
+ popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number].join(' '))} · ×${r.qty}</p>
  ${move?`<label>Destino<select id="target">${options('',current)}</select></label>`:''}
  <label>${move?'Copias a mover':'Cantidad final en este grupo (0 para retirar)'}<input required type="number" inputmode="numeric" id="amount" min="${move?1:0}" max="${move?r.qty:999999999}" value="${move?1:r.qty}"></label>`,move?'Mover':'Guardar',()=>{
  const n=$('amount').valueAsNumber,next=structuredClone(state),item=next.rows[state.rows.indexOf(r)]
@@ -383,11 +410,6 @@ function adjust(r,move){
  save(next,move?'Copias trasladadas':'Cantidad actualizada',()=>refreshCard(r))
  })
 }
-function selectField(label,id,values){
- return `<label>${label}<select id="${id}">${values.map(v=>`<option ${state.prefs[id]===v?'selected':''}>${v}</option>`).join('')}</select></label>`
-}
-const languageLabels=['Español LATAM','Español España','Inglés','Japonés','Portugués','Francés','Alemán','Italiano','Coreano','Chino simplificado','Chino tradicional','Tailandés','Indonesio']
-const languages=['es-mx','es','en','ja','pt','fr','de','it','ko','zh-cn','zh-tw','th','id']
 const catalogCache=new Map()
 async function catalog(path,signal){
  if(catalogCache.has(path))return catalogCache.get(path)
@@ -399,18 +421,18 @@ async function catalog(path,signal){
  return data
 }
 function enableLookup(){
- const form=$('entry'),status=$('lookup'),name=$('name'),finish=$('finish'),number=$('number')
- let delayed,request,manualName=false,manualFinish=false,autoName=false,autoFinish=false
+ const form=$('entry'),status=$('lookup'),name=$('name'),number=$('number')
+ let delayed,request,manualName=false,autoName=false
  function schedule(event){
   clearTimeout(delayed);request?.abort()
   if(autoName)name.value=''
-  if(autoFinish)finish.selectedIndex=0
-  autoName=autoFinish=false
+
+  autoName=false
   status.textContent=''
   const {code,number:printed}=capture()
   const [local,denom]=printed.split('/')
   if(!code||!local)return
-  const lang=languages[$('lang').selectedIndex]
+  const lang='es-mx'
   const controller=request=new AbortController()
   const active=()=>form.isConnected&&request===controller
   status.textContent='Buscando en TCGdex…'
@@ -427,10 +449,11 @@ function enableLookup(){
      status.textContent='No se identificó la expansión. Revisa el código o registra la carta manualmente.'
      return
     }
-    const card=await catalog(lang+'/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local),controller.signal)
+    const path='/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local)
+    const card=await catalog(lang+path,controller.signal)||await catalog('en'+path,controller.signal)
     if(!active())return
     if(!card?.name||norm(card.localId).replace(/^0+/,'')!==local.replace(/^0+/,'')){
-     status.textContent='Sin coincidencia en este idioma. Puedes completar la carta manualmente.'
+     status.textContent='Sin coincidencia en el catálogo. Puedes completar la carta manualmente.'
      return
     }
     const official=card.set?.cardCount?.official
@@ -439,12 +462,7 @@ function enableLookup(){
      return
     }
     if(!manualName){name.value=card.name;autoName=true}
-    const variants=card.variants||{}
-    const choices=Object.entries({normal:'Normal',holo:'Holo',reverse:'Reverse Holo'}).filter(([key])=>variants[key]).map(([,v])=>v)
-    if(!manualFinish&&choices.length===1&&Object.values(variants).filter(Boolean).length===1){
-     finish.value=choices[0];autoFinish=true
-    }
-    status.textContent='TCGdex · '+card.set.name+' · '+card.localId+(official?'/'+official:'')+' · '+card.name+(choices.length?' · '+(choices.length>1?'Confirma el acabado: ':'')+choices.join(', '):'')
+    status.textContent='TCGdex · '+card.set.name+' · '+card.localId+(official?'/'+official:'')+' · '+card.name
     preview()
    }catch{
     if(active())status.textContent='No se pudo consultar TCGdex. Puedes registrar la carta manualmente.'
@@ -453,8 +471,8 @@ function enableLookup(){
  }
  form.oninput=e=>{
   if(e.target===name){manualName=true;autoName=false}
-  if(e.target===finish){manualFinish=true;autoFinish=false}
-  if(['code','number','lang'].includes(e.target.id))schedule(e)
+
+  if(['code','number'].includes(e.target.id))schedule(e)
   preview()
  }
 }
@@ -466,9 +484,9 @@ function register(){
  <small>Escribe 076132 para obtener 076/132. Usa tres dígitos antes de la barra automática. El total es opcional.</small>
  <small id="lookup" role="status" style="color:#07685c"></small>
  <label>Nombre (opcional)<input id="name" maxlength="100" placeholder="Riolu"></label>
- ${selectField('Idioma','lang',languageLabels)}
- <div class="pair">${selectField('Acabado','finish',['Normal','Holo','Reverse Holo','Holo especial','Texturizada'])}
- <label>Cantidad<input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"></label></div>
+
+
+ <label>Cantidad<input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"></label>
  <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
  <button type="button" id="return">Volver</button></form>`
  $('new').onclick=()=>edit(null,true)
@@ -488,28 +506,28 @@ function register(){
  if(!row.code||!row.number||row.number.split('/').some(s=>!s)||row.number.split('/').length>2)return alert('Revisa la expansión y el número impreso.')
  const next=structuredClone(state),matches=next.rows.filter(r=>r.key===row.key)
  const old=matches.find(r=>r.name)?.name
- if(old&&row.name&&norm(old)!==norm(row.name))return alert('Este registro figura como '+old+'. Revisa el código, el número o la variante. Si es la misma carta, deja el nombre vacío.')
+
  row.name=old||row.name
  matches.forEach(r=>r.name=row.name)
  merge(next,row)
- next.prefs={code:row.code,lang:row.lang}
+ next.prefs={code:row.code}
  const message='✓ '+(row.qty===1?'Carta agregada':count(row.qty)+' agregadas')+' a '+group(row.group).name+' · '+(row.name||row.code+' '+row.number)+' · Total: '+total(next.rows.filter(r=>r.key===row.key))
  save(next,message,()=>{go('add',current);$('number').focus({preventScroll:true})})
  }
 }
 function capture(){
  const val=id=>$(id).value.trim()
- const code=norm(val('code')),number=norm(val('number')).replace(/\s/g,''),lang=val('lang'),finish=val('finish'),variant=''
- const key=cardKey(code,number,lang,finish,variant)
- return {code,number,lang,finish,variant,key,name:val('name'),group:val('dest'),qty:$('qty').valueAsNumber}
+ const code=norm(val('code')),number=norm(val('number')).replace(/\s/g,'')
+ const key=cardKey(code,number)
+ return {code,number,key,name:val('name'),group:val('dest'),qty:$('qty').valueAsNumber}
 }
 function preview(){
  const r=capture(),same=state.rows.filter(x=>x.key===r.key),n=$('qty').checkValidity()?r.qty:0
- $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' ×'+x.qty).join(' · ')}<br>Total de esta variante: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
+ $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' ×'+x.qty).join(' · ')}<br>Total de esta carta: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
  $('submit').textContent=same.length?'Sumar '+count(n):'Guardar carta'
 }
-function cardKey(code,number,lang,finish,variant){
- return JSON.stringify([code,number.split('/')[0].replace(/^([A-Z]*)0+(?=\d)/,'$1'),lang,finish,norm(variant)])
+function cardKey(code,number){
+ return JSON.stringify([code,number.split('/')[0].replace(/^([A-Z]*)0+(?=\d)/,'$1')])
 }
 function exportJSON(id){
  const groups=id?[group(id)]:state.groups
@@ -517,14 +535,14 @@ function exportJSON(id){
  const items=id?rows(id):state.rows
  const cards=new Map()
  for(const r of items){
-  if(!cards.has(r.key))cards.set(r.key,{name:r.name,expansion:r.code,number:r.number,language:r.lang,finish:r.finish,variant:r.variant||'',quantity:0,locations:[]})
+  if(!cards.has(r.key))cards.set(r.key,{name:r.name,expansion:r.code,number:r.number,quantity:0,locations:[]})
   const card=cards.get(r.key)
   card.quantity+=r.qty
   const location={group:names.get(r.group),quantity:r.qty}
   if(r.number!==card.number)location.number=r.number
   card.locations.push(location)
  }
- const data={format:'Cartadex',version:1,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
+ const data={format:'Cartadex',version:2,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
  groups:[...names.values()],totalQuantity:total(items),cards:[...cards.values()]}
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
  const a=document.createElement('a')
@@ -537,7 +555,7 @@ function exportJSON(id){
 function parseBackup(data){
  function check(ok){if(!ok)throw Error()}
  function valid(s,max,optional=false){return typeof s==='string'&&s.length<=max&&s.trim()===s&&(optional||s.length>0)}
- check(data.format==='Cartadex'&&data.version===1&&['group','inventory'].includes(data.scope))
+ check(data.format==='Cartadex'&&[1,2].includes(data.version)&&['group','inventory'].includes(data.scope))
  check(Array.isArray(data.groups)&&Array.isArray(data.cards))
  check(data.scope!=='group'||data.groups.length===1)
  const ids=new Map(),names=new Set(),keys=new Set(),records=[]
@@ -546,28 +564,29 @@ function parseBackup(data){
   names.add(norm(name));ids.set(name,crypto.randomUUID())
  }
  for(const c of data.cards){
-  const {name,expansion:code,number,language:lang,finish,variant='',locations}=c
-  check(valid(name,100,true)&&valid(code,72)&&norm(code)===code&&valid(variant,50,true))
-  check(languageLabels.includes(lang)&&['Normal','Holo','Reverse Holo','Holo especial','Texturizada'].includes(finish))
+  const {name,expansion:code,number,locations}=c
+  check(valid(name,100,true)&&valid(code,72)&&norm(code)===code)
+
   const numberKey=n=>{
    check(valid(n,72)&&/^[^\s/]+(?:\/[^\s/]+)?$/.test(n)&&norm(n)===n)
-   return cardKey(code,n,lang,finish,variant)
+   return cardKey(code,n)
   }
   const key=numberKey(number)
-  check(!keys.has(key)&&Array.isArray(locations)&&locations.length>0)
-  keys.add(key)
+  const unique=data.version===1?JSON.stringify([key,c.language,c.finish,norm(c.variant||'')]):key
+  check(!keys.has(unique)&&Array.isArray(locations)&&locations.length>0)
+  keys.add(unique)
   let sum=0
   const used=new Set()
   for(const l of locations){
    const qty=l.quantity,printed=l.number===undefined?number:l.number
    check(ids.has(l.group)&&!used.has(l.group)&&Number.isSafeInteger(qty)&&qty>0&&numberKey(printed)===key)
    used.add(l.group);sum+=qty
-   records.push({name,code,number:printed,lang,finish,variant,key,qty,group:ids.get(l.group)})
+   records.push({name,code,number:printed,key,qty,group:ids.get(l.group)})
   }
   check(sum===c.quantity)
  }
  check(Number.isSafeInteger(data.totalQuantity)&&total(records)===data.totalQuantity)
- return {groups:[...ids].map(([name,id])=>({name,id})),rows:records}
+ return {groups:[...ids].map(([name,id])=>({name,id})),rows:consolidate(records)}
 }
 async function importJSON(file){
  try{
@@ -577,7 +596,7 @@ async function importJSON(file){
    const name=restored.groups[0].name
    if(state.groups.some(g=>norm(g.name)===norm(name)))return alert('Ya existe un grupo con ese nombre. No se importó para evitar duplicar copias.')
    next.groups.push(...restored.groups)
-   next.rows=next.rows.concat(restored.rows)
+   next.rows=consolidate(next.rows.concat(restored.rows))
   }else{
    Object.assign(next,restored)
    next.prefs={}
