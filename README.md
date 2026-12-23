@@ -1,6 +1,10 @@
 <div align="center">
-  <img src="public/poke-assets/icon-192.png" width="88" alt="">
-  <h1>PokéCabinet</h1>
+  <h1>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/poke-assets/logo-dark.svg">
+      <img src="docs/poke-assets/logo-light.svg" width="440" alt="PokéCabinet">
+    </picture>
+  </h1>
   <p>Organiza tu colección física de Pokémon TCG y encuentra cada copia en su caja, carpeta o mazo.</p>
 
   <a href="https://coucat-c1433.web.app/"><strong>Abrir PokéCabinet</strong></a> ·
@@ -9,17 +13,19 @@
   <a href="#despliegue">Despliegue</a>
 </div>
 
+## PokéCabinet en móvil y escritorio
+
+PokéCabinet es una aplicación web instalable para organizar cartas físicas de Pokémon TCG. Cada copia pertenece a un solo grupo. Puedes consultar la colección desde el celular, registrar cartas en la computadora y sincronizar los cambios con tu cuenta de Google.
+
 <p align="center">
-  <img src="docs/grupos.png" width="31%" alt="Grupos de la colección">
-  <img src="docs/inventario.png" width="31%" alt="Inventario general con las ubicaciones de Riolu">
-  <img src="docs/grupo.png" width="31%" alt="Grupo Caja azul con controles de cantidad y traslado">
+  <img src="docs/home-light.png" width="32%" alt="Inicio en tema claro con una colección y un mazo oficial">
+  <img src="docs/home-dark.png" width="32%" alt="Inicio en tema oscuro con el mismo inventario">
+  <img src="docs/inventario.png" width="30%" alt="Inventario general con las ubicaciones de Riolu">
 </p>
 
 Si tienes tres Riolu en una caja y cuatro en un mazo, **Inventario general** muestra siete y te indica dónde están. Si pasas dos del mazo a la caja, el reparto cambia a cinco y dos. El total sigue siendo siete.
 
-PokéCabinet es una aplicación web instalable (PWA) para móvil y escritorio. Este repositorio conserva el nombre histórico `Pokedex`.
-
-La aplicación sigue automáticamente el tema claro u oscuro del sistema. Los colores de [palette.json](public/poke-assets/palette.json) se reflejan en las variables CSS de [index.html](public/index.html). Al modificar la paleta, actualiza ambos archivos y revisa los estados de los controles en los dos temas.
+El tema sigue la configuración del sistema. En modo claro, los botones principales son de color petróleo sobre marfil. En modo oscuro, son de bronce sobre grafito. El álbum distingue las colecciones, las cartas alineadas con estrella identifican los mazos oficiales y las cartas en abanico los informales.
 
 ## Primeros pasos
 
@@ -64,13 +70,23 @@ La revisión de Estándar contrasta las marcas H, I y J con TCGdex. En Expandido
 
 El JSON guarda el tipo y formato en `groupSettings`, las fichas disponibles en `cards[].metadata` y los informes de mazos en `deckReports`. Los informes son una instantánea. Al restaurar, PokéCabinet vuelve a calcularlos con los datos del dispositivo.
 
-### Registro en pantalla dividida
+## Registro en pantalla dividida
 
-Desde 1024 px, **Agregar carta** muestra a la izquierda las cartas del grupo de destino y a la derecha el formulario. Puedes cambiar cantidades, mover copias o cambiar el grupo sin perder lo que estás escribiendo. Al guardar, se conserva la expansión y el destino.
+![Registro en escritorio con las cartas del grupo a la izquierda y el formulario a la derecha](docs/split.png)
+
+Desde 1024 px, **Agregar carta** muestra a la izquierda las cartas del grupo de destino y a la derecha el formulario. Puedes cambiar cantidades, mover copias o cambiar el grupo sin perder lo que estás escribiendo. El formulario se centra verticalmente. Si falta altura, cada panel se desplaza de forma independiente. Al guardar, se conservan la expansión y el destino. En móvil se muestra solo el formulario.
 
 En **Última modificación** elige **Más recientes** o **Más antiguas**. Los registros, cambios de cantidad y movimientos se ordenan con la hora del dispositivo que los hizo. El inventario general toma la modificación más reciente entre las ubicaciones actuales de cada carta. Las cartas anteriores sin fecha quedan al final hasta que cambien.
 
-### Energías del mazo
+En los grupos y el inventario general, las cartas se distribuyen en columnas de hasta 440 px y se alinean a la izquierda.
+
+<details>
+  <summary>Ver la cuadrícula de escritorio y los controles del grupo en móvil</summary>
+  <img src="docs/grid.png" alt="Cartas distribuidas en tres columnas con controles de cantidad y traslado">
+  <img src="docs/grupo.png" width="320" alt="Vista móvil de Caja azul">
+</details>
+
+## Energías del mazo
 
 Dentro de un grupo, pulsa **Agregar energía**, elige uno de los ocho tipos básicos e indica cuántas copias quieres sumar. Toca el tipo registrado para ajustar su cantidad o usa cero para quitarlo. Al eliminar el grupo se eliminan también sus cantidades de energía básica.
 
@@ -90,7 +106,8 @@ Abre la aplicación instalada con conexión al menos una vez e inicia sesión. E
 | Grupos, cartas y cantidades | Cloud Firestore, por cuenta de Google | Puedes consultar los datos ya cargados y registrar cartas en grupos existentes. Las altas pendientes se envían al recuperar la conexión. |
 | Sugerencias de expansión | Catálogo incluido en la aplicación | Busca por código o nombre, incluso sin tildes. |
 | Datos e imágenes de TCGdex | Caché del navegador | Pueden reutilizarse las consultas e imágenes guardadas. Una carta nueva puede requerir captura manual. |
-| Precios de referencia | Almacenamiento local del navegador | Los precios guardados siguen disponibles en ese dispositivo. |
+| Valor de la colección | Cloud Firestore, por cuenta | Muestra el último total disponible y cuántas copias tienen precio. |
+| Precios individuales | Almacenamiento local del navegador | Los precios guardados siguen disponibles en ese dispositivo. |
 | Respaldos JSON | Archivo descargado por el usuario | Puedes conservar el archivo fuera de la aplicación. La restauración requiere conexión. |
 
 Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y que terminen las escrituras pendientes. Si otro dispositivo modificó el inventario durante una operación, revisa las cantidades y vuelve a intentarlo.
@@ -121,7 +138,15 @@ En la pantalla principal, abre **Respaldo del inventario** para exportar o impor
 
 Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma de las cantidades de `locations`. La lista `basicEnergies` guarda el grupo, el tipo y la cantidad de cada energía básica. En un archivo de grupo, `totalQuantity` suma las cartas y las energías básicas. En el respaldo completo, `totalQuantity` cuenta solo las cartas del inventario. Para reconstruir un mazo desde el respaldo, suma sus ubicaciones de `cards` y sus entradas en `basicEnergies` una sola vez.
 
+## Diseño y recursos
+
+El [símbolo vectorial](public/poke-assets/mark.svg) acompaña al nombre en la cabecera. Los iconos de instalación incluyen variantes para Android e iOS. Las [fuentes de diseño](docs/poke-assets) se conservan fuera del directorio que se publica en Firebase Hosting.
+
+La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [index.html](public/index.html) y verifica el contraste de textos, controles y estados de foco.
+
 ## Desarrollo local
+
+El repositorio de GitHub conserva el nombre histórico `Pokedex`. La aplicación se instala como **PokéCabinet**.
 
 La interfaz utiliza HTML, CSS y JavaScript. El SDK de Firebase ya está empaquetado en el repositorio. Para servir la aplicación basta con Git y Python 3, o con otro servidor HTTP estático.
 
