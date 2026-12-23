@@ -12,7 +12,10 @@ body{background:#f4f6f5;color:#15383a}header{padding:16px 0 10px}.brand,aside,#s
 .welcome{overflow:hidden;max-width:455px;margin:5vh auto 0;background:white;border-radius:26px;box-shadow:0 16px 45px #123c4110}.welcomeBody{padding:clamp(22px,5vw,36px)}.welcomeBody small{display:block;line-height:1.55}.welcome h1{line-height:1.12;font-size:30px}.cover{background:radial-gradient(circle at 50% 70%,#226360,#10383d 75%);height:clamp(155px,29vh,260px);display:flex;justify-content:center;overflow:hidden}.cover svg{height:100%;transform:rotate(9deg) translateY(10%)}#signin{background:white;width:100%;justify-content:center;border-color:#91a6a5;font-size:16px;margin:22px 0;padding:14px}
 #installApp{color:#07685c}.hero{padding:21px;margin-bottom:18px}.hero h1{margin:0;font-size:19px;letter-spacing:-.4px;font-weight:550}.hero b{font-size:38px}.hero span{font-size:13px}.tile{align-content:start;min-width:0;overflow-wrap:anywhere}.tile i{margin:7px 0}.backup{border-top:1px solid #d0dbd7;margin-top:8px}.backup summary{color:#526966}.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin-top:-10px}.stepper button{color:#07685c;background:#e4f4ee;font-size:21px;padding:6px}.stepper input{text-align:center;font-weight:bold}#warning:empty,#lookup:empty{display:none}#submit{min-height:50px}nav{bottom:calc(12px + env(safe-area-inset-bottom))}main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}#entry .row label{min-width:0}#entry select{max-width:100%}#entry input{min-height:46px}
 @media(max-width:480px){.stack{gap:12px}.box{padding:14px}#list .box>.wrap>button[data-move]{flex:1}#list .box>.wrap button{padding:8px}.row.wrap{gap:6px}.welcome{margin-top:2vh}.hero svg{width:35%}.hero div{max-width:70%}#entry{gap:13px}.tile{padding:14px}}
-#toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));pointer-events:none;overflow-wrap:anywhere}</style>
+#toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));pointer-events:none;overflow-wrap:anywhere}#lookup:has(img){display:flex;align-items:center;gap:14px;background:#eef6f3;padding:10px;border-radius:14px;overflow-wrap:anywhere;line-height:1.55}
+#lookup img{width:clamp(108px,34vw,150px);flex:none;aspect-ratio:5/7;object-fit:contain;border-radius:6px}
+#lookup strong{display:block;font-size:17px;color:#15383a}
+</style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
@@ -555,7 +558,22 @@ function enableLookup(){
      return
     }
     if(!manualName){name.value=card.name;autoName=true}
-    status.textContent='TCGdex · '+card.set.name+' · '+card.localId+(official?'/'+official:'')+' · '+card.name
+    const details=document.createElement('span')
+    const title=document.createElement('strong')
+    title.textContent=card.name
+    details.append(title,card.set.name,document.createElement('br'),code+' '+card.localId+(official?'/'+official:''))
+    status.replaceChildren(details)
+    if(card.image?.startsWith('https://assets.tcgdex.net/')){
+     const image=new Image()
+     image.alt='Vista previa de '+card.name
+     image.onload=()=>{
+      if(active()&&details.isConnected)status.prepend(image)
+     }
+     image.onerror=()=>{
+      if(active()&&details.isConnected)details.append(document.createElement('br'),'Imagen no disponible')
+     }
+     image.src=card.image+'/low.webp'
+    }else details.append(document.createElement('br'),'Imagen no disponible')
     preview()
    }catch{
     if(active())status.textContent='No se pudo consultar TCGdex. Puedes registrar la carta manualmente.'
