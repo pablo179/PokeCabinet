@@ -308,7 +308,7 @@ async function save(next,msg,after,addition=null,replaceAll=false){
   prefs=next.prefs
   batch.commit().catch(err=>{
    if(token!==session)return
-   alert('No se pudo guardar '+addition.code+' '+addition.number+' ×'+addition.qty+'. Comprueba el grupo y vuelve a intentarlo. '+err.code)
+   alert('No se pudo guardar '+addition.code+' '+addition.number+' '+addition.qty+'. Comprueba el grupo y vuelve a intentarlo. '+err.code)
   })
   state.prefs=prefs
   after();notify(navigator.onLine?msg:'Guardada localmente. Pendiente de sincronizar.')
@@ -659,7 +659,7 @@ function energySection(g){
  const entries=energyEntries(g)
  if(!entries.length)return ''
  return `<section class="energies"><h2>Energías básicas</h2><div class="row wrap">${entries.map(({type,color,quantity})=>
-  `<button data-energy="${type}" aria-label="Ajustar energía ${type}, ${quantity}"><i style="background:${color}"></i>${type} ×${quantity}</button>`).join('')}</div></section>`
+  `<button data-energy="${type}" aria-label="Ajustar energía ${type}, ${quantity}"><i style="background:${color}"></i>${type} ${quantity}</button>`).join('')}</div></section>`
 }
 function energyDialog(g,editing){
  const old=type=>g.energy?.[type]||0
@@ -681,7 +681,7 @@ function energyDialog(g,editing){
    dest.energy??={}
    if(qty)dest.energy[type]=qty
    else delete dest.energy[type]
-   save(next,'Energía '+type+' ×'+qty,render)
+   save(next,'Energía '+type+' '+qty,render)
   })
  const amount=$('energyQty')
  const chosen=()=>editing||modal.querySelector('input[name="energyType"]:checked')?.value
@@ -691,7 +691,7 @@ function energyDialog(g,editing){
   const valid=!!type&&amount.checkValidity()&&qty<=999999
   modal.querySelector('.primary').disabled=!valid
   $('energyHint').textContent=!type?'Selecciona una energía básica.':!valid?'Revisa la cantidad.':
-   type+' ×'+qty+' · Total del grupo: '+count(total(rows(g.id))+energyCount(g)-old(type)+qty)
+   type+' '+qty+' · Total del grupo: '+count(total(rows(g.id))+energyCount(g)-old(type)+qty)
  }
  $('energyLess').onclick=()=>{amount.stepDown();update()}
  $('energyMore').onclick=()=>{amount.stepUp();update()}
@@ -724,7 +724,7 @@ function detail(){
 }
 function mountCards(items){
  function list(){
- $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
+ $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
  }
  const paintSelection=selectionControls(items)
  setupFilters(items,()=>{list();paintSelection()})
@@ -752,7 +752,7 @@ function refreshCard(r,filter=$('find')?.value||''){
  if(!viewer.open)return
  const updated=rows(r.group).find(item=>item.key===r.key)
  if(!updated)viewer.close()
- else viewer.querySelector('.qty').textContent='×'+updated.qty
+ else viewer.querySelector('.qty').textContent=updated.qty
 }
 function inventory(){
  const groups=new Map(state.groups.map(g=>[g.id,g.name]))
@@ -773,8 +773,8 @@ function inventory(){
  $('back').onclick=()=>go('home')
  function list(){
   $('list').innerHTML=visibleCards(cards).map(({r,i})=>{
-   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button>
-   <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:var(--surfaceElevated)">${esc(l.name)} ×${l.qty} →</button>`).join('')}</div></article>`
+   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button>
+   <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:var(--surfaceElevated)">${esc(l.name)} ${l.qty} →</button>`).join('')}</div></article>`
   }).join('')||(cards.length?'Sin coincidencias':'<div class="empty">Las cartas que registres en tus grupos aparecerán aquí.</div>')
  }
  const paintSelection=selectionControls(cards)
@@ -797,7 +797,7 @@ function inventory(){
 }
 async function showCard(r,controls,openLocation){
  const viewer=$('viewer')
- viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
+ viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
  viewer.insertAdjacentHTML('beforeend','<div class="pricePanel"><div><strong id="viewerPrice"></strong><small id="priceSource"></small></div><button type="button" id="refreshPrice">Actualizar precio</button><small id="priceResult" role="status"></small></div>')
  const refresh=$('refreshPrice'),result=$('priceResult')
  function paintPrice(){
@@ -876,7 +876,7 @@ async function showCard(r,controls,openLocation){
 function adjust(r,move){
  const current=r.group
  if(move&&state.groups.length<2)return alert('Crea otro grupo en PokéCabinet para mover copias.')
- popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number].join(' '))} · ×${r.qty}</p>
+ popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number].join(' '))} · ${r.qty}</p>
  ${move?`<label>Destino<select id="target">${options('',current)}</select></label>`:''}
  <label>${move?'Copias a mover':'Cantidad final en este grupo (0 para retirar)'}<input required type="number" inputmode="numeric" id="amount" min="${move?1:0}" max="${move?r.qty:999999999}" value="${move?1:r.qty}"></label>`,move?'Mover':'Guardar',()=>{
  const n=$('amount').valueAsNumber,next=structuredClone(state),item=next.rows[state.rows.indexOf(r)]
@@ -1242,7 +1242,7 @@ function capture(){
 }
 function preview(){
  const r=capture(),same=state.rows.filter(x=>x.key===r.key),n=$('qty').checkValidity()?r.qty:0
- $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' ×'+x.qty).join(' · ')}<br>Total de esta carta: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
+ $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' '+x.qty).join(' · ')}<br>Total de esta carta: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
  $('submit').textContent=same.length?'Sumar '+count(n):'Guardar carta'
 }
 function cardKey(code,number){

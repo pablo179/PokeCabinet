@@ -98,14 +98,14 @@ const deckReview=(()=>{
   result('Tamaño',size===60?'ok':'error',size+'/60'+(remaining?' · '+(size<60?(remaining===1?'Falta ':'Faltan '):(remaining===1?'Sobra ':'Sobran '))+count(remaining):' · Cantidad completa'))
   const excessive=[...copies.values()].filter(x=>x.qty>4)
   result('Copias por nombre',excessive.length?'error':unknownNames.length?'warning':'ok',
-   excessive.length?excessive.map(x=>x.label+' ×'+x.qty).join(', ')+' · Máximo general de 4':unknownNames.length?'Hay cartas sin nombre':'Dentro del límite general de 4')
+   excessive.length?excessive.map(x=>x.label+' '+x.qty).join(', ')+' · Máximo general de 4':unknownNames.length?'Hay cartas sin nombre':'Dentro del límite general de 4')
   result('Pokémon básico',values[0]?'ok':unknownStage.length?'warning':'error',values[0]?values[0]+' en el mazo':unknownStage.length?'Faltan datos para comprobar el mínimo':'Falta al menos un Pokémon básico')
   for(const [rule,list] of [['ACE SPEC',aces],['Pokémon Radiante',radiants]]){
    const n=total(list)
-   result(rule,n>1?'error':unresolved.length?'warning':'ok',n+'/1'+(n?' · '+list.map(r=>(r.name||r.code+' '+r.number)+' ×'+r.qty).join(', '):'')+(n<=1&&unresolved.length?' · Revisión parcial':''))
+   result(rule,n>1?'error':unresolved.length?'warning':'ok',n+'/1'+(n?' · '+list.map(r=>(r.name||r.code+' '+r.number)+' '+r.qty).join(', '):'')+(n<=1&&unresolved.length?' · Revisión parcial':''))
   }
   const repeated=[...prisms.values()].filter(x=>x.qty>1)
-  result('Estrella Prisma',repeated.length?'error':unresolved.length?'warning':'ok',repeated.length?repeated.map(x=>x.label+' ×'+x.qty).join(', ')+' · Máximo de 1 por nombre':unresolved.length?'Revisión parcial':'Máximo de 1 por nombre')
+  result('Estrella Prisma',repeated.length?'error':unresolved.length?'warning':'ok',repeated.length?repeated.map(x=>x.label+' '+x.qty).join(', ')+' · Máximo de 1 por nombre':unresolved.length?'Revisión parcial':'Máximo de 1 por nombre')
   if(kind==='official'){
    const title=deckFormats[format]
    result('Prohibiciones',banned.length?'error':'ok',banned.length?'Prohibida en '+title+': '+banned.join(', '):'Sin coincidencias en la lista de '+title)
