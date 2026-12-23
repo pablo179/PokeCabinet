@@ -1,5 +1,5 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'19'
+const version=prefix+'20'
 const mediaCache=prefix+'images'
 const lookupCache=prefix+'catalog'
 const limits=new Map([[mediaCache,400],[lookupCache,800]])
