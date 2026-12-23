@@ -1,5 +1,5 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'17'
+const version=prefix+'18'
 const mediaCache=prefix+'images'
 const lookupCache=prefix+'catalog'
 const limits=new Map([[mediaCache,400],[lookupCache,800]])
@@ -36,7 +36,7 @@ async function cachedRequest(req,media){
  return Response.error()
 }
 
-const files=['index.html','deck-review.js','firebase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
+const files=['index.html','deck-review.js','firebase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','poke-assets/pokecabinet.svg']
 const urls=files.map(path=>new URL(path,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(urls.map(url=>new Request(url,{cache:'reload'}))))
