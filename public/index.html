@@ -15,6 +15,7 @@ body{background:#f4f6f5;color:#15383a}header{padding:16px 0 10px}.brand,aside,#s
 #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));pointer-events:none;overflow-wrap:anywhere}#lookup:has(img){display:flex;align-items:center;gap:14px;background:#eef6f3;padding:10px;border-radius:14px;overflow-wrap:anywhere;line-height:1.55}
 #lookup img{width:clamp(108px,34vw,150px);flex:none;aspect-ratio:5/7;object-fit:contain;border-radius:6px}
 #lookup strong{display:block;font-size:17px;color:#15383a}
+#suggestions{max-height:190px;overflow:auto;border:1px solid #c5dcd6;border-radius:12px;background:white}#suggestions button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid #edf2f1;border-radius:0;font-weight:500}#suggestions b{color:#07685c;display:inline-block;min-width:54px}#suggestions button:focus{outline-offset:-3px}.estimate{color:#07685c;background:#e7f4ee;padding:0 12px;border-radius:12px}.estimate[open]{padding-bottom:12px}.unitPrice,#viewerPrice{display:block;color:#07685c;margin-top:4px;font-size:13px}#viewerPrice{margin-bottom:6px}#viewer img{max-height:clamp(150px,calc(100dvh - 305px),65dvh)}
 </style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -178,7 +179,7 @@ function render(){
  app.innerHTML=`<section class="hero">
  ${deckArt}
  <div><h1>Mi colección</h1><b>${total(state.rows)}</b> ${total(state.rows)===1?"carta":"cartas"}<br><span>${new Set(state.rows.map(r=>r.key)).size} distintas · ${state.groups.length} grupos</span></div></section>
- <div class="stack"><div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
+ <div class="stack">${estimate(state.rows)}<div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
  <button id="general" class="row wrap" style="background:#d9f1e9;text-align:left;padding:16px"><strong style="font-size:17px">Inventario general</strong><span>Ver todo →</span></button>
 
  ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}<details class="backup"><summary>Respaldo del inventario</summary> <div class="pair"><button id="download">↓ Exportar JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile"></details></div>`
@@ -369,7 +370,7 @@ function moveSelection(cards){
 function detail(){
  const g=group(current),items=rows(current)
  app.innerHTML=`<div class="stack"><div class="row wrap"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
- <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} cartas distintas</div>
+ <div><h1>${esc(g.name)}</h1>${count(total(items))} · ${items.length} cartas distintas</div>${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="download">↓ Exportar grupo en JSON</button>
  <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
@@ -388,7 +389,7 @@ function detail(){
  })
  }
  function list(){
- $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
+ $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
  }
  const paintSelection=selectionControls(items)
  setupFilters(items,()=>{list();paintSelection()})
@@ -429,14 +430,14 @@ function inventory(){
  }
  const cards=[...entries.values()].sort((a,b)=>(a.name||a.code).localeCompare(b.name||b.code,'es',{numeric:true}))
  app.innerHTML=`<div class="stack"><div><button id="back">‹ Cartadex</button></div>
- <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} cartas distintas</div>
+ <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} cartas distintas</div>${estimate(state.rows)}
  <input id="find" type="search" aria-label="Buscar en el inventario" placeholder="Nombre, expansión, número o grupo">
  <small>Selecciona una ubicación para gestionar sus copias.</small>
  <div id="list" class="stack"></div></div>`
  $('back').onclick=()=>go('home')
  function list(){
   $('list').innerHTML=visibleCards(cards).map(({r,i})=>{
-   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<br></button>
+   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button>
    <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:#e4f4ee">${esc(l.name)} ×${l.qty} →</button>`).join('')}</div></article>`
   }).join('')||(cards.length?'Sin coincidencias':'<div class="empty">Las cartas que registres en tus grupos aparecerán aquí.</div>')
  }
@@ -461,6 +462,8 @@ function inventory(){
 async function showCard(r,controls,openLocation){
  const viewer=$('viewer')
  viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
+ const info=document.createElement('small')
+ info.id='viewerPrice';info.textContent=priceLine(r.key,true);viewer.append(info)
  const actions=controls.cloneNode(true)
  viewer.append(actions)
  actions.onclick=e=>{
@@ -485,6 +488,12 @@ async function showCard(r,controls,openLocation){
   if(sets?.length!==1)throw Error()
   const path='/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local)
     const card=await catalog(lang+path,controller.signal)||await catalog('en'+path,controller.signal)
+  if(card&& !controller.signal.aborted&&savePrice(r.key,card.pricing)){
+   info.textContent=priceLine(r.key,true)
+   for(const el of document.querySelectorAll('.unitPrice'))if(el.dataset.key===r.key)el.textContent=priceLine(r.key)
+   const summary=document.querySelector('.estimate')
+   if(summary)summary.outerHTML=estimate(current?rows(current):state.rows)
+  }
   if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
   image.alt=card.name
   image.crossOrigin='anonymous'
@@ -507,6 +516,98 @@ function adjust(r,move){
  save(next,move?'Copias trasladadas':'Cantidad actualizada',()=>refreshCard(r))
  })
 }
+const expansionList=[["DLR", "Dominio Delta", "Delta Reign"], ["30C", "Celebración 30.º Aniversario", "30th Celebration"], ["30C", "Colección Clásica del 30.º Aniversario", "30th Classic Collection"], ["PBL", "Tinieblas Umbrías", "Pitch Black"], ["CRI", "Caos Creciente", "Chaos Rising"], ["POR", "Equilibrio Perfecto", "Perfect Order"], ["ASC", "Ascenso Heroico", "Ascended Heroes"], ["PFL", "Llamaradas Fantasmales", "Phantasmal Flames"], ["MEP", "MEP Black Star Promos", "MEP Black Star Promos"], ["MEG", "Megaevolución", "Mega Evolution"], ["MEE", "Megaevolución Energía", "Mega Evolution Energy"], ["BLK", "Fulgor Negro", "Black Bolt"], ["WHT", "Llama Blanca", "White Flare"], ["DRI", "Rivales Predestinados", "Destined Rivals"], ["JTG", "Aventuras Compartidas", "Journey Together"], ["PRE", "Evoluciones Prismáticas", "Prismatic Evolutions"], ["MCD24", "Colección de McDonald's 2024", "McDonald's Collection 2024"], ["SSP", "Chispas Fulgurantes", "Surging Sparks"], ["SCR", "Corona Astral", "Stellar Crown"], ["SFA", "Fabula Sombría", "Shrouded Fable"], ["TWM", "Mascarada Crepuscular", "Twilight Masquerade"], ["TEF", "Fuerzas Temporales", "Temporal Forces"], ["PAF", "Destinos de Paldea", "Paldean Fates"], ["PAR", "Brecha Paradójica", "Paradox Rift"], ["MFB", "My First Battle", "My First Battle"], ["MEW", "151", "151"], ["OBF", "Llamas Obsidianas", "Obsidian Flames"], ["MCD23", "Colección de McDonald's 2023", "McDonald's Collection 2023"], ["PAL", "Evoluciones en Paldea", "Paldea Evolved"], ["SVP", "SVP Black Star Promos", "SVP Black Star Promos"], ["SVE", "Escarlata y Púrpura Energía", "Scarlet & Violet Energy"], ["SVI", "Escarlata y Púrpura", "Scarlet & Violet"], ["CRZ:GG", "Cenit Supremo Galería de Galar", "Crown Zenith Galarian Gallery"], ["CRZ", "Cenit Supremo", "Crown Zenith"], ["SIT:TG", "Tempestad Plateada Galería de Entrenador", "Silver Tempest Trainer Gallery"], ["SIT", "Tempestad Plateada", "Silver Tempest"], ["LOR", "Origen Perdido", "Lost Origin"], ["LOR:TG", "Origen Perdido Galería de Entrenador", "Lost Origin Trainer Gallery"], ["MCD22", "Colección de McDonald's 2022", "McDonald's Collection 2022"], ["PGO", "Pokémon GO", "Pokémon GO"], ["ASR", "Resplandor Astral", "Astral Radiance"], ["ASR:TG", "Resplandor Astral Galería de Entrenador", "Astral Radiance Trainer Gallery"], ["BRS", "Astros Brillantes", "Brilliant Stars"], ["BRS:TG", "Astros Brillantes Galería de Entrenador", "Brilliant Stars Trainer Gallery"], ["FST", "Golpe Fusión", "Fusion Strike"], ["CEL", "Celebraciones", "Celebrations"], ["CEL:CC", "Celebraciones Colección Clásica", "Celebrations Classic Collection"], ["EVS", "Cielos Evolutivos", "Evolving Skies"], ["CRE", "Reinado Escalofriante", "Chilling Reign"], ["BST", "Estilos de Combate", "Battle Styles"], ["SHF:SV", "Destinos Brillantes Tesoro Brillante", "Shining Fates Shiny Vault"], ["SHF", "Destinos Brillantes", "Shining Fates"], ["MCD21", "Colección de McDonald's 2021", "McDonald's Collection 2021"], ["VIV", "Voltaje Vívido", "Vivid Voltage"], ["CPA", "Camino de Campeones", "Champion's Path"], ["FUT20", "Pokémon Futsal 2020", "Pokémon Futsal 2020"], ["DAA", "Oscuridad Incandescente", "Darkness Ablaze"], ["RCL", "Choque Rebelde", "Rebel Clash"], ["SSH", "Espada y Escudo", "Sword & Shield"], ["CEC", "Eclipse Cósmico", "Cosmic Eclipse"], ["MCD19", "McDonald's Collection 2019", "McDonald's Collection 2019"], ["HIF", "Destinos Ocultos", "Hidden Fates"], ["UNM", "Mentes Unidas", "Unified Minds"], ["UNB", "Vínculos Indestructibles", "Unbroken Bonds"], ["DET", "Detective Pikachu", "Detective Pikachu"], ["TEU", "Union de Aliados", "Team Up"], ["LOT", "Truenos Perdidos", "Lost Thunder"], ["MCD18", "McDonald's Collection 2018", "McDonald's Collection 2018"], ["DRM", "Majestad De Dragones", "Dragon Majesty"], ["CES", "Tormenta Celestial", "Celestial Storm"], ["FLI", "Luz Prohibida", "Forbidden Light"], ["UPR", "Ultraprisma", "Ultra Prism"], ["CIN", "Invasión Carmesí", "Crimson Invasion"], ["SLG", "Leyendas Luminosas", "Shining Legends"], ["BUS", "Sombras Ardientes", "Burning Shadows"], ["MCD17", "McDonald's Collection 2017", "McDonald's Collection 2017"], ["GRI", "Albor de Guadianes", "Guardians Rising"], ["TK10L", "Kit de Entrenador Sol y Luna (Lycanroc)", "SM trainer Kit (Lycanroc)"], ["TK10A", "Kit de Entrenador Sol y Luna (Raichu de Alola)", "SM trainer Kit (Alolan Raichu)"], ["SUM", "Sol y Luna", "Sun & Moon"], ["SMP", "SL Cartas de promoción", "SM Black Star Promos"], ["EVO", "Evoluciones", "Evolutions"], ["MCD16", "McDonald's Collection 2016", "McDonald's Collection 2016"], ["STS", "Asedio de Vapor", "Steam Siege"], ["FCO", "Destinos Enfrentados", "Fates Collide"], ["TK9S", "Kit de Entrenador XY (Suicune)", "XY trainer Kit (Suicune)"], ["TK9P", "Kit de Entrenador XY (Pikachu Enmascarada)", "XY trainer Kit (Pikachu Libre)"], ["GEN", "Generaciones", "Generations"], ["BKP", "TURBOLímite", "BREAKpoint"], ["MCD15", "McDonald's Collection 2015", "McDonald's Collection 2015"], ["BKT", "Turbo Impulso", "BREAKthrough"], ["AOR", "Antiguos Orígenes", "Ancient Origins"], ["ROS", "Cielos Rugientes", "Roaring Skies"], ["TK8A", "Kit de Entrenador XY (Latias)", "XY trainer Kit (Latias)"], ["TK8O", "Kit de Entrenador XY (Latios)", "XY trainer Kit (Latios)"], ["DCR", "Double Crisis", "Double Crisis"], ["PRC", "Duelos Primigenios", "Primal Clash"], ["PHF", "Fuerzas Fantasmales", "Phantom Forces"], ["TK7B", "Kit de Entrenador XY (Wigglytuff)", "XY trainer Kit (Wigglytuff)"], ["TK7A", "Kit de Entrenador XY (Bisharp)", "XY trainer Kit (Bisharp)"], ["FFI", "Puños Furiosos", "Furious Fists"], ["MCD14", "McDonald's Collection 2014", "McDonald's Collection 2014"], ["FLF", "Destellos de Fuego", "Flashfire"], ["TK6S", "Kit de Entrenador XY (Pikachu Enmascarada)", "XY trainer Kit (Sylveon)"], ["TK6N", "Kit de Entrenador XY (Noivern)", "XY trainer Kit (Noivern)"], ["XY", "XY", "XY"], ["KSS", "Kalos Starter Set", "Kalos Starter Set"], ["LTR", "Tesoros Legendarios", "Legendary Treasures"], ["XYP", "XY Cartas de promoción", "XY Black Star Promos"], ["PLB", "Explosión Plasma", "Plasma Blast"], ["PLF", "Glaciación Plasma", "Plasma Freeze"], ["PLS", "Tormenta Plasma", "Plasma Storm"], ["BCR", "Fronteras Cruzadas", "Boundaries Crossed"], ["DRV", "Tesoro de Dragones", "Dragon Vault"], ["DRX", "Dragones Majestuosos", "Dragons Exalted"], ["MCD12", "Colección de McDonald's 2012", "McDonald's Collection 2012"], ["DEX", "Oscuros Exploradores", "Dark Explorers"], ["NXD", "Próximos Destinos", "Next Destinies"], ["NVI", "Nobles Victorias", "Noble Victories"], ["TK5E", "Kit de Entrenador BW (Excadrill)", "BW trainer Kit (Excadrill)"], ["TK5Z", "Kit de Entrenador XY (Pikachu Enmascarada)", "BW trainer Kit (Zoroark)"], ["EP", "Fuerzas Emergentes", "Emerging Powers"], ["MCD11", "Colección de McDonald's 2011", "McDonald's Collection 2011"], ["BWP", "NB Promo", "BW Black Star Promos"], ["BLW", "Negro y Blanco", "Black & White"], ["COL", "Call of Legends", "Call of Legends"], ["TRI", "Triumphant", "Triumphant"], ["UND", "Undaunted", "Undaunted"], ["UL", "Liberados", "Unleashed"], ["TK4R", "Kit de Entrenador HeatGold & SoulSilver (Raichu)", "HS trainer Kit (Raichu)"], ["TK4G", "Kit de Entrenador HeatGold & SoulSilver (Gyarados)", "HS trainer Kit (Gyarados)"], ["PR-HS", "HGSS Black Star Promos", "HGSS Black Star Promos"], ["HS", "HeartGold SoulSilver", "HeartGold SoulSilver"], ["RM", "Pokémon Rumble", "Pokémon Rumble"], ["AR", "Arceus", "Arceus"], ["SV", "Supreme Victors", "Supreme Victors"], ["RR", "Rising Rivals", "Rising Rivals"], ["P9", "POP Series 9", "POP Series 9"], ["PL", "Platino", "Platinum"], ["SF", "Frente Tormentoso", "Stormfront"], ["P8", "POP Series 8", "POP Series 8"], ["LA", "Despertar de las Leyendas", "Legends Awakened"], ["MD", "Majestic Dawn", "Majestic Dawn"], ["P7", "POP Series 7", "POP Series 7"], ["GE", "Grandes Encuentros", "Great Encounters"], ["SW", "Maravillas Secretas", "Secret Wonders"], ["P6", "POP Series 6", "POP Series 6"], ["TK3M", "Kit de Entrenador Diamante & Perla (Manaphy)", "DP trainer Kit (Manaphy)"], ["TK3L", "Kit de Entrenador Diamante & Perla (Lucario)", "DP trainer Kit (Lucario)"], ["MT", "Tesoros Misteriosos", "Mysterious Treasures"], ["PR-DPP", "DP Black Star Promos", "DP Black Star Promos"], ["DP", "Diamante & Perla", "Diamond & Pearl"], ["P5", "POP Series 5", "POP Series 5"], ["PK", "Power Keepers", "Power Keepers"], ["DF", "Dragon Frontiers", "Dragon Frontiers"], ["CG", "Crystal Guardians", "Crystal Guardians"], ["P4", "POP Series 4", "POP Series 4"], ["HP", "Holon Phantoms", "Holon Phantoms"], ["P3", "POP Series 3", "POP Series 3"], ["TK2P", "Kit de Entrenador EX (Plusle)", "EX trainer Kit 2 (Plusle)"], ["TK2M", "Kit de Entrenador EX (Ninun)", "EX trainer Kit 2 (Minun)"], ["LM", "Legend Maker", "Legend Maker"], ["DS", "Delta Species", "Delta Species"], ["UF", "EX Fuerzas Ocultas", "Unseen Forces"], ["P2", "POP Series 2", "POP Series 2"], ["EM", "Emerald", "Emerald"], ["DX", "Deoxys", "Deoxys"], ["TR", "Team Rocket Returns", "Team Rocket Returns"], ["RG", "FireRed & LeafGreen", "FireRed & LeafGreen"], ["P1", "POP Series 1", "POP Series 1"], ["TK1O", "Kit de Entrenador EX (Latios)", "EX trainer Kit (Latios)"], ["TK1A", "Kit de Entrenador EX (Latias)", "EX trainer Kit (Latias)"], ["HL", "Hidden Legends", "Hidden Legends"], ["MA", "Team Magma vs Team Aqua", "Team Magma vs Team Aqua"], ["DR", "Dragon", "Dragon"], ["PR-NP", "Nintendo Black Star Promos", "Nintendo Black Star Promos"], ["SS", "Sandstorm", "Sandstorm"], ["RS", "Rubí & Zafiro", "Ruby & Sapphire"], ["SK", "Skyridge", "Skyridge"], ["AQ", "Aquapolis", "Aquapolis"], ["EX", "Expedition Base Set", "Expedition Base Set"], ["LC", "Legendary Collection", "Legendary Collection"], ["N4", "Neo Destiny", "Neo Destiny"], ["N3", "Neo Revelation", "Neo Revelation"], ["SI", "Southern Islands", "Southern Islands"], ["N2", "Neo Discovery", "Neo Discovery"], ["N1", "Neo Genesis", "Neo Genesis"], ["G2", "Gym Challenge", "Gym Challenge"], ["G1", "Gym Heroes", "Gym Heroes"], ["RO", "Team Rocket", "Team Rocket"], ["B2", "Base Set 2", "Base Set 2"], ["FO", "Fósil", "Fossil"], ["PR", "Wizards Black Star Promos", "Wizards Black Star Promos"], ["JU", "Jungla", "Jungle"], ["BS", "Edición Básica", "Base Set"]]
+function suggestSets(){
+ const input=$('code'),panel=$('suggestions')
+ const clean=value=>norm(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ const close=()=>{panel.hidden=true;input.setAttribute('aria-expanded','false')}
+ function draw(){
+  const q=clean(input.value)
+  const matches=expansionList.filter(([code,local,en])=>[code,local,en].some(t=>clean(t).includes(q)))
+  const score=([code,local,en])=>code===q?0:code.startsWith(q)?1:[local,en].some(t=>clean(t).startsWith(q))?2:3
+  matches.sort((a,b)=>score(a)-score(b))
+  panel.replaceChildren()
+  for(const [code,title] of matches.slice(0,10)){
+   const option=document.createElement('button')
+   option.type='button';option.onmousedown=e=>e.preventDefault()
+   option.innerHTML='<b>'+esc(code)+'</b> '+esc(title)
+   option.onclick=()=>{
+    input.value=code
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+    close();$('number').focus()
+   }
+   panel.append(option)
+  }
+  panel.hidden=!panel.childElementCount
+  input.setAttribute('aria-expanded',String(!panel.hidden))
+ }
+ input.onfocus=()=>{input.select();draw()}
+ input.addEventListener('input',draw)
+ input.onkeydown=e=>{
+  if(e.key==='Escape')close()
+  if(e.key==='ArrowDown'&&!panel.hidden){e.preventDefault();panel.firstChild.focus()}
+ }
+ panel.onkeydown=e=>{
+  if(e.key==='Escape'){input.focus();close()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault()
+   const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling
+   next?.focus()
+  }
+ }
+ input.parentElement.parentElement.addEventListener('focusout',e=>{
+  if(!panel.contains(e.relatedTarget)&&e.relatedTarget!==input)setTimeout(()=>{if(!panel.contains(document.activeElement)&&document.activeElement!==input)close()},120)
+ })
+}
+const rates={USD:19.21,EUR:21.71}
+const mxFormat=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})
+const money=cents=>'$'+mxFormat.format(cents/100)+' MXN'
+const priceCache=new Map()
+function priceFor(key){
+ if(!priceCache.has(key)){
+  try{
+   const p=JSON.parse(localStorage.getItem('cartadex.price.'+key))
+   if(p&&Number.isSafeInteger(p.cents)&&p.cents>0&&['USD','EUR'].includes(p.unit))priceCache.set(key,p)
+  }catch{}
+ }
+ return priceCache.get(key)
+}
+function savePrice(key,pricing){
+ const saved=priceFor(key)
+ if(saved||!pricing)return saved
+ const tcg=pricing.tcgplayer,cm=pricing.cardmarket
+ const options=[]
+ if(tcg?.unit==='USD'){
+  for(const finish of ['normal','holofoil','reverse-holofoil',...Object.keys(tcg)]){
+   options.push([tcg[finish]?.marketPrice,'USD'])
+  }
+ }
+ if(cm?.unit==='EUR')options.push([cm.avg,'EUR'],[cm.trend,'EUR'],[cm['avg-holo'],'EUR'])
+ for(const [amount,unit] of options){
+  if(!Number.isFinite(amount)||amount<=0)continue
+  const p={cents:Math.round(amount*rates[unit]*100),amount,unit}
+  priceCache.set(key,p)
+  try{localStorage.setItem('cartadex.price.'+key,JSON.stringify(p))}catch{notify('Precio disponible solo en esta sesión.')}
+  return p
+ }
+}
+function priceLine(key,full=false){
+ const p=priceFor(key)
+ if(!p)return 'Sin precio de referencia'
+ const label='≈ '+money(p.cents)+' por copia'
+ return !full?label:label+' · '+(p.unit==='USD'?'TCGplayer':'Cardmarket')+' '+p.amount+' '+p.unit+' × '+rates[p.unit]+' MXN (tasa fija de referencia 2025)'
+}
+function estimate(items){
+ let cents=0,priced=0
+ for(const r of items){
+  const p=priceFor(r.key)
+  if(p){cents+=p.cents*r.qty;priced+=r.qty}
+ }
+ const n=total(items)
+ if(!n)return ''
+ return `<details class="estimate"><summary>${priced?'≈ '+money(cents):'Sin precios guardados'} · ${priced} de ${count(n)}</summary><small>Valor de referencia de las copias con precio en este dispositivo, sin filtros. Abre una carta para guardar su precio si está disponible. Se prioriza TCGplayer y se usa Cardmarket como alternativa. Tasas fijas basadas en promedios de 2025: 1 USD = 19.21 MXN y 1 EUR ≈ 21.71 MXN. Sin actualización automática.</small></details>`
+}
+
 const catalogCache=new Map()
 async function catalog(path,signal){
  if(catalogCache.has(path))return catalogCache.get(path)
@@ -563,6 +664,11 @@ function enableLookup(){
     const title=document.createElement('strong')
     title.textContent=card.name
     details.append(title,card.set.name,document.createElement('br'),code+' '+card.localId+(official?'/'+official:''))
+    const key=cardKey(code,printed)
+    savePrice(key,card.pricing)
+    const label=document.createElement('small')
+    label.className='unitPrice';label.textContent=priceLine(key,true)
+    details.append(label)
     status.replaceChildren(details)
     if(card.image?.startsWith('https://assets.tcgdex.net/')){
      const image=new Image()
@@ -592,8 +698,9 @@ function enableLookup(){
 function register(){
  app.innerHTML=`<form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" class="plain" id="return">Volver</button></div>
  <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(current||state.prefs.group)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
- <div class="pair"><label>Expansión<input required id="code" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
+ <div class="pair"><label>Expansión<input required id="code" autocomplete="off" aria-controls="suggestions" aria-expanded="false" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
  <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
+ <div id="suggestions" hidden></div>
  <small>Escribe 076 o 076132. La barra se añade sola.</small>
  <small id="lookup" role="status" style="color:#07685c"></small>
  <label>Nombre (opcional)<input id="name" maxlength="100" placeholder="Riolu"></label>
@@ -602,6 +709,7 @@ function register(){
  <label for="qty">Cantidad</label><div class="stepper"><button type="button" id="less" aria-label="Restar una copia">−</button><input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"><button type="button" id="more" aria-label="Sumar una copia">+</button></div>
  <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
  </form>`
+ suggestSets()
  $('new').onclick=()=>edit(null,true)
  $('return').onclick=()=>current?go('group',current):go('home')
  $('less').onclick=()=>{$('qty').stepDown();preview()}
@@ -751,6 +859,7 @@ installButton.onclick=async()=>{
  modal.showModal()
 }
 </script></html>
+
 
 
 
