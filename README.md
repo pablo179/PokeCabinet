@@ -40,7 +40,7 @@ La aplicación sigue automáticamente el tema claro u oscuro del sistema. Los co
 | Corregir existencias | En el grupo, usa **−**, **+** o **Ajustar cantidad**. Estos controles cambian el total físico. |
 | Trasladar copias | Pulsa **Mover**, elige el destino e indica cuántas copias pasan de un grupo a otro. |
 | Mover varias cartas | En móvil, mantén pulsada la primera carta y toca las demás. En escritorio, marca las casillas. Selecciona **Mover** y revisa las cantidades por origen. Usa cero para omitir una ubicación. |
-| Eliminar un grupo | Si contiene cartas, selecciona otro grupo que las reciba. Si es el único, crea primero un destino. |
+| Eliminar un grupo | Abre **Editar grupo** y pulsa **Eliminar grupo**. Si contiene cartas, selecciona otro grupo que las reciba. Si es el único, crea primero un destino. |
 
 El inventario general se calcula a partir de los grupos. No se puede eliminar ni seleccionar como destino.
 

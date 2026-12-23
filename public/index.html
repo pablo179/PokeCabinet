@@ -90,7 +90,7 @@ dialog::backdrop{touch-action:none}
 .groupTools{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:10px;flex-wrap:wrap}
 .groupTools button{font-size:13px;font-weight:600;padding:6px 9px;min-height:36px;border-radius:9px;background:transparent;color:var(--textSecondary)}
 .groupTools #back{margin-right:auto;color:var(--info);border-color:transparent;padding-left:0;font-size:14px}
-.groupTools #delete{color:var(--danger)}
+#modal .deleteGroup{border-top:1px solid var(--border);padding-top:16px;margin-top:20px}#modal #delete{width:100%;border-color:currentColor}
 .groupTools button:hover,.groupTools button:active{background:var(--surfaceElevated)}
 @media(pointer:coarse){.groupTools button{min-height:44px}}
 @media(max-width:360px){.groupTools button{padding-inline:6px;font-size:12px}}
@@ -406,6 +406,19 @@ function deckStatus(g,items,compact=false){
  return `<div class="deckStatus" role="status">${badge}${format?'<small class="deckSource">'+deckFormats[format]+'</small>':''}</div>`
 }
 
+function confirmGroupDeletion(id){
+ const items=rows(id),g=group(id)
+ if(items.length&&state.groups.length===1)return alert('Crea otro grupo para recibir las cartas antes de eliminar este.')
+ modal.close()
+ popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».${energyCount(g)?' También se quitarán las energías básicas asignadas al grupo.':''}</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',id)}</select></label>`:''}`,'Eliminar',()=>{
+ const next=structuredClone(state)
+ next.groups=next.groups.filter(g=>g.id!==id)
+ next.rows=next.rows.filter(r=>r.group!==id)
+ items.forEach(r=>merge(next,{...r,group:$('target').value}))
+ save(next,'Grupo eliminado',()=>go('home'))
+ })
+ }
+
 function edit(id,inline=false){
  const settings=groupSettings(group(id))
  popup(id?'Editar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>
@@ -428,6 +441,10 @@ function edit(id,inline=false){
  else render()
  })
  })
+ if(id){
+  modal.insertAdjacentHTML('beforeend','<div class="deleteGroup"><button type="button" class="danger" id="delete">Eliminar grupo</button></div>')
+  $('delete').onclick=()=>confirmGroupDeletion(id)
+ }
  function updateKind(){
   const kind=$('kind').value
   $('formatField').style.display=kind==='official'?'grid':'none'
@@ -649,7 +666,7 @@ function detail(){
  <h1>${esc(g.name)}</h1>
  <small id="groupCount">${energyCount(g)?`<strong>${count(total(items)+energyCount(g))}</strong> · ${total(items)} registradas + ${energyLabel(energyCount(g))}`:count(total(items))+' · '+(items.length===1?'1 carta distinta':items.length+' cartas distintas')}</small>
  ${deckStatus(g,items)}
- <div class="groupTools"><button id="back">‹ PokéCabinet</button><button id="rename">Editar grupo</button><button class="danger" id="delete">Eliminar</button></div>
+ <div class="groupTools"><button id="back">‹ PokéCabinet</button><button id="rename">Editar grupo</button></div>
  </section>${groupSettings(g).kind==='collection'?'':'<section id="deckReview"></section>'}${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="addEnergy">＋ Agregar energía</button>
@@ -663,16 +680,6 @@ function detail(){
  for(const b of app.querySelectorAll('[data-energy]'))b.onclick=()=>energyDialog(g,b.dataset.energy)
  $('download').onclick=()=>exportJSON(current)
  $('rename').onclick=()=>edit(current)
- $('delete').onclick=()=>{
- if(items.length&&state.groups.length===1)return alert('Crea otro grupo para recibir las cartas antes de eliminar este.')
- popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».${energyCount(g)?' También se quitarán las energías básicas asignadas al grupo.':''}</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',current)}</select></label>`:''}`,'Eliminar',()=>{
- const next=structuredClone(state)
- next.groups=next.groups.filter(g=>g.id!==current)
- next.rows=next.rows.filter(r=>r.group!==current)
- items.forEach(r=>merge(next,{...r,group:$('target').value}))
- save(next,'Grupo eliminado',()=>go('home'))
- })
- }
  function list(){
  $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
  }
