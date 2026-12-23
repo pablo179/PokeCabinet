@@ -60,7 +60,7 @@ dialog::backdrop{touch-action:none}
 .deckStatus{display:grid;gap:5px;justify-items:center;margin-top:10px}
 .deckSize,.deckStatus small{font-weight:650;border-radius:9px;padding:6px 9px;line-height:1.35}
 small.warn{background:#fff0cb;color:#804600}small.done{background:#d9f1e9;color:#075a50}
-.tile .deckSize{font-size:12px;padding:5px 6px}
+.deckSize{max-width:100%;text-wrap:balance;font-variant-numeric:tabular-nums}.tile .deckSize{font-size:12px;padding:5px 6px}
 #modal form:has(#kind){grid-template-columns:minmax(0,1fr)}
 @media(max-width:360px){.groupTools #rename{font-size:12px}}
 .deckStatus .deckSource{font-size:12px;font-weight:400;padding:0}.deckSource a{color:#07685c}
@@ -306,7 +306,7 @@ function deckStatus(g,items,compact=false){
  if(kind==='collection')return compact?'<small class="groupType">'+groupKinds[kind]+'</small><small>'+count(size)+'</small>':''
  const diff=60-size
  const message=diff===0?'Cantidad completa':(diff>0?(diff===1?'Falta ':'Faltan '):(diff===-1?'Sobra ':'Sobran '))+count(Math.abs(diff))
- const badge=`<small class="deckSize ${diff?'warn':'done'}">${size}/60 · ${message}</small>`
+ const badge=`<small class="deckSize ${diff?'warn':'done'}"><span style="white-space:nowrap">${size}/60</span> · ${message}</small>`
  if(compact)return '<small class="groupType">'+groupKinds[kind]+(format?'<span class="groupFormat">'+deckFormats[format]+'</span>':'')+'</small>'+badge
  return `<div class="deckStatus" role="status">${badge}${format?'<small class="deckSource">'+deckFormats[format]+'</small>':''}</div>`
 }
