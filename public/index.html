@@ -166,6 +166,15 @@ button:enabled:active{box-shadow:inset 0 0 0 2px var(--borderControl)}
 button.primary:enabled:active,nav #add:enabled:active,#batch .primary:enabled:active{background:var(--primaryActive);color:var(--onPrimary);box-shadow:none}
 #modal .primary.destructive:enabled:active{color:var(--danger);background:var(--surfaceElevated);box-shadow:inset 0 0 0 1px currentColor}
 button:disabled,button.primary:disabled,nav #add:disabled,#batch .primary:disabled{opacity:1;color:var(--textSecondary);background:var(--surfaceElevated);border:1px dashed var(--borderControl);cursor:not-allowed}
+#destinationPanel{display:none}
+@media(min-width:1024px){
+ main:has(#entry){width:min(1120px,92%)}
+ .entryLayout{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:24px;align-items:start}
+ .entryLayout #entry{width:100%;min-width:0;margin:0}
+ #destinationPanel{display:grid;min-width:0;position:sticky;top:14px;max-height:calc(100dvh - 128px);overflow-y:auto;overscroll-behavior:contain;padding:6px;scrollbar-gutter:stable}
+ #destinationPanel h2{margin:0}
+ #destinationPanel .pair{grid-template-columns:minmax(0,1fr) minmax(155px,1fr)}
+}
 </style>
 <header><span class="brand"><img src="./poke-assets/mark.svg" alt="">PokéCabinet</span><button id="installApp" aria-label="Instalar app PokéCabinet">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -233,13 +242,14 @@ function receive(snap){
  if(!changed){showValue();syncValue();return}
  const previous=state
  state={groups,rows:consolidate(records),rev:meta?.rev||0,prefs}
+ for(const r of state.rows)r.modified=meta?.groups?._modified?.[r.group]?.[modifiedKey(r)]||0
  syncValue()
  nav.style.display=''
  if(previous&&modal.open){modal.close();notify('El inventario cambió. Revisa las cantidades.')}
  if($('viewer').open)$('viewer').close()
- if(current&&!group(current))return go('home')
+ if(current&&!group(current)){if(screen==='add'&&groups.length)current='';else return go('home')}
  if(screen==='add'&&$('entry')&&groups.length){
-  $('dest').innerHTML=options($('dest').value);preview()
+  $('dest').innerHTML=options($('dest').value);preview();destinationPanel()
  }else render()
 }
 FB.onAuthStateChanged(auth,user=>{
@@ -266,6 +276,8 @@ $('logout').onclick=()=>{
  if(busy||pending)return alert('Espera a que se sincronicen los cambios antes de cerrar sesión.')
  FB.signOut(auth)
 }
+// Índice compacto por grupo. Las claves de campo de Firestore no admiten puntos sin escapar.
+const modifiedKey=r=>encodeURIComponent(r.key).replaceAll('.','%2E')
 function rowId(r){return r.group+'_'+encodeURIComponent(r.key)}
 function fields(r){return {group:r.group,code:r.code,number:r.number,name:r.name,qty:r.qty}}
 async function save(next,msg,after,addition=null,replaceAll=false){
@@ -285,6 +297,7 @@ async function save(next,msg,after,addition=null,replaceAll=false){
     patch['groups._valuation.priced']=FB.increment(addition.qty)
    }
   }
+  patch['groups._modified.'+addition.group+'.'+modifiedKey(addition)]=Date.now()
   batch.update(meta,patch)
   const data=fields(addition)
   if(!data.name&&previous.rows.some(r=>r.key===addition.key&&r.group===addition.group))delete data.name
@@ -303,9 +316,13 @@ async function save(next,msg,after,addition=null,replaceAll=false){
  let sharedAfterSave
  const before=new Map(previous.rows.map(r=>[rowId(r),fields(r)]))
  const changes=[]
+ const modified=Date.now()
  for(const r of next.rows){
   const id=rowId(r),data=fields(r)
-  if(JSON.stringify(data)!==JSON.stringify(before.get(id)))changes.push([id,data])
+  if(JSON.stringify(data)!==JSON.stringify(before.get(id))){
+   r.modified=modified
+   changes.push([id,data])
+  }
   before.delete(id)
  }
  try{
@@ -313,6 +330,9 @@ async function save(next,msg,after,addition=null,replaceAll=false){
    const snapshot=await tx.get(meta)
    if((snapshot.data()?.rev||0)!==next.rev)throw Error('stale')
    const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{},...groupSettings(g)}]))
+   for(const r of next.rows){
+    if(r.modified)((groups._modified??={})[r.group]??={})[modifiedKey(r)]=r.modified
+   }
    groups._valuation=revisedValue(replaceAll?null:readValue(snapshot.data()),previous,next)
    tx.set(meta,{groups,rev:next.rev+1})
    sharedAfterSave=groups._valuation
@@ -336,10 +356,13 @@ const rows=id=>state.rows.filter(r=>r.group===id)
 const options=(selected,omit)=>state.groups.filter(g=>g.id!==omit).map(g=>`<option value="${g.id}" ${selected===g.id?'selected':''}>${esc(g.name)}</option>`).join('')
 function go(page,id=''){if(!state||busy)return;viewOptions={};screen=page;current=id;render();window.scrollTo(0,0)}
 $('home').onclick=()=>go('home')
-$('add').onclick=()=>go('add',current)
+$('add').onclick=()=>screen==='add'&&$('number')?$('number').focus():go('add',current)
 function render(){
  $('home').className=screen==='add'?'':'active'
- if(screen==='add'&&state.groups.length)return register()
+ if(screen==='add'&&state.groups.length){
+  if(!$('entry'))return register()
+  preview();destinationPanel();return
+ }
  if(screen==='inventory')return inventory()
  if(screen==='group')return detail()
  app.innerHTML=`<section class="hero" aria-labelledby="collectionTitle">
@@ -440,7 +463,7 @@ function edit(id,inline=false){
   Object.assign(existing,updated)
  }else next.groups.push(updated)
  save(next,id?'Grupo actualizado':'Grupo creado',()=>{
- if(inline){$('dest').innerHTML=options(gid);preview()}
+ if(inline){$('dest').innerHTML=options(gid);preview();destinationPanel()}
  else if(screen==='add')go('add',gid)
  else render()
  })
@@ -478,6 +501,10 @@ function setupFilters(data,list){
  }).join('')
  $('find').insertAdjacentHTML('afterend',`<section class="stack" style="gap:8px">
  <div class="pair">${fieldsHTML}<label>Ordenar por<select id="order">
+ <optgroup label="Última modificación">
+ <option value="-modified">Más recientes</option>
+ <option value="modified">Más antiguas</option>
+ </optgroup>
  <option value="name">Nombre A–Z</option><option value="-name">Nombre Z–A</option>
  <option value="number">Número ↑</option><option value="-number">Número ↓</option>
  <option value="-qty">Cantidad ↓</option><option value="qty">Cantidad ↑</option>
@@ -506,6 +533,10 @@ function visibleCards(data){
  const byNumber=(a,b)=>compareText(a.number.split('/')[0],b.number.split('/')[0])
  const byName=(a,b)=>compareText(a.name||a.code,b.name||b.code)
  result.sort(({r:a},{r:b})=>{
+  if(order.endsWith('modified')){
+   if(Boolean(a.modified)!==Boolean(b.modified))return a.modified?-1:1
+   if(a.modified&&b.modified&&a.modified!==b.modified)return direction*(a.modified-b.modified)
+  }
   const diff=order.endsWith('qty')?a.qty-b.qty:order.endsWith('number')?byNumber(a,b):byName(a,b)
   return direction*diff||byName(a,b)||byNumber(a,b)||compareText(a.code,b.code)
  })
@@ -565,7 +596,9 @@ function selectionControls(data){
  },true)
  return paint
 }
+function activeGroup(){return screen==='add'?$('dest')?.value:current}
 function moveSelection(cards){
+ const current=activeGroup()
  if(state.groups.length<2)return alert('Crea otro grupo para recibir las cartas.')
  const keys=new Set(cards.map(c=>c.key))
  const sources=state.rows.filter(r=>keys.has(r.key)&&(!current||r.group===current))
@@ -684,6 +717,9 @@ function detail(){
  for(const b of app.querySelectorAll('[data-energy]'))b.onclick=()=>energyDialog(g,b.dataset.energy)
  $('download').onclick=()=>exportJSON(current)
  $('rename').onclick=()=>edit(current)
+ mountCards(items)
+}
+function mountCards(items){
  function list(){
  $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
  }
@@ -702,13 +738,13 @@ function cardAction(r,b){
  const next=structuredClone(state)
  next.rows[state.rows.indexOf(r)].qty=qty
  next.rows=next.rows.filter(x=>x.qty>0)
- const filter=$('find').value
+ const filter=$('find')?.value||''
  save(next,qty?'Cantidad actualizada: '+qty:'Última copia retirada',()=>{
   refreshCard(r,filter)
  })
 }
-function refreshCard(r,filter=$('find').value){
- render();$('find').value=filter;$('find').oninput()
+function refreshCard(r,filter=$('find')?.value||''){
+ render();if($('find')){$('find').value=filter;$('find').oninput()}
  const viewer=$('viewer')
  if(!viewer.open)return
  const updated=rows(r.group).find(item=>item.key===r.key)
@@ -721,6 +757,7 @@ function inventory(){
  for(const row of state.rows){
   if(!entries.has(row.key))entries.set(row.key,{...row,qty:0,locations:[]})
   const card=entries.get(row.key)
+  card.modified=Math.max(card.modified||0,row.modified||0)
   card.qty+=row.qty
   card.locations.push({id:row.group,name:groups.get(row.group),qty:row.qty})
  }
@@ -834,6 +871,7 @@ async function showCard(r,controls,openLocation){
  finally{clearTimeout(timer)}
 }
 function adjust(r,move){
+ const current=r.group
  if(move&&state.groups.length<2)return alert('Crea otro grupo en PokéCabinet para mover copias.')
  popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number].join(' '))} · ×${r.qty}</p>
  ${move?`<label>Destino<select id="target">${options('',current)}</select></label>`:''}
@@ -1128,9 +1166,25 @@ function enableLookup(){
   preview()
  }
 }
-function register(){
- app.innerHTML=`<form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" id="return"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver</button></div>
- <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(current||state.prefs.group)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
+const wideEntry=matchMedia('(min-width:1024px)')
+wideEntry.addEventListener('change',()=>{if(screen==='add'&&$('entry'))destinationPanel()})
+function destinationPanel(){
+ const panel=$('destinationPanel')
+ if(!panel)return
+ const id=$('dest').value
+ if(!wideEntry.matches||!group(id)){panel.replaceChildren();return}
+ if(panel.dataset.group&&panel.dataset.group!==id||!viewOptions.order)viewOptions={order:'-modified'}
+ panel.dataset.group=id
+ const items=rows(id)
+ panel.innerHTML=`<div><h2>${esc(group(id).name)}</h2><small>${count(total(items))}</small></div>
+ <input id="find" type="search" aria-label="Buscar en el grupo de destino" placeholder="Buscar en este grupo">
+ <div id="list" class="stack"></div>`
+ mountCards(items)
+ panel.scrollTop=viewOptions.order==='modified'?panel.scrollHeight:0
+}
+function register(destination=current||state.prefs.group){
+ app.innerHTML=`<div class="entryLayout"><section id="destinationPanel" class="stack" aria-label="Cartas del grupo de destino"></section><form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" id="return"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver</button></div>
+ <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(destination)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
  <div class="pair"><label>Expansión<input required id="code" autocomplete="off" aria-controls="suggestions" aria-expanded="false" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
  <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
  <div id="suggestions" hidden></div>
@@ -1141,7 +1195,9 @@ function register(){
 
  <label for="qty">Cantidad</label><div class="stepper"><button type="button" id="less" aria-label="Restar una copia">−</button><input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"><button type="button" id="more" aria-label="Sumar una copia">+</button></div>
  <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
- </form>`
+ </form></div>`
+ $('dest').onchange=destinationPanel
+ destinationPanel()
  suggestSets()
  $('new').onclick=()=>edit(null,true)
  $('return').onclick=()=>current?go('group',current):go('home')
@@ -1166,9 +1222,13 @@ function register(){
  row.name=old||row.name
  matches.forEach(r=>r.name=row.name)
  merge(next,row)
- next.prefs={code:row.code}
+ next.prefs={code:row.code,group:row.group}
  const message='✓ '+(row.qty===1?'Carta agregada':count(row.qty)+' agregadas')+' a '+group(row.group).name+' · '+(row.name||row.code+' '+row.number)+' · Total: '+total(next.rows.filter(r=>r.key===row.key))
- save(next,message,()=>{go('add',current);$('number').focus({preventScroll:true})},row)
+ save(next,message,()=>{
+  viewOptions={order:viewOptions.order||'-modified'}
+  register(row.group)
+  $('number').focus({preventScroll:true})
+ },row)
  }
 }
 function capture(){

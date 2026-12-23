@@ -35,7 +35,7 @@ La aplicación sigue automáticamente el tema claro u oscuro del sistema. Los co
 
 | Acción | Cómo hacerlo |
 | --- | --- |
-| Buscar y ordenar | Filtra por expansión y ordena por nombre, número o cantidad en ambos sentidos. |
+| Buscar y ordenar | Filtra por expansión y ordena por nombre, número, cantidad o última modificación en ambos sentidos. |
 | Consultar una carta | Pulsa su nombre para abrir la imagen ampliada, consultar el precio y ver las acciones disponibles. |
 | Corregir existencias | En el grupo, usa **−**, **+** o **Ajustar cantidad**. Estos controles cambian el total físico. |
 | Trasladar copias | Pulsa **Mover**, elige el destino e indica cuántas copias pasan de un grupo a otro. |
@@ -63,6 +63,12 @@ Al abrir el mazo, PokéCabinet consulta las fichas faltantes en TCGdex y guarda 
 La revisión de Estándar contrasta las marcas H, I y J con TCGdex. En Expandido se consulta la legalidad de cada impresión y se buscan posibles reimpresiones de cartas anteriores a Blanco y Negro. Las reglas locales y la lista de prohibiciones se revisaron el 23 de diciembre de 2026. Para cambiarlas hay que actualizar el código y publicar la PWA.
 
 El JSON guarda el tipo y formato en `groupSettings`, las fichas disponibles en `cards[].metadata` y los informes de mazos en `deckReports`. Los informes son una instantánea. Al restaurar, PokéCabinet vuelve a calcularlos con los datos del dispositivo.
+
+### Registro en pantalla dividida
+
+Desde 1024 px, **Agregar carta** muestra a la izquierda las cartas del grupo de destino y a la derecha el formulario. Puedes cambiar cantidades, mover copias o cambiar el grupo sin perder lo que estás escribiendo. Al guardar, se conserva la expansión y el destino.
+
+En **Última modificación** elige **Más recientes** o **Más antiguas**. Los registros, cambios de cantidad y movimientos se ordenan con la hora del dispositivo que los hizo. El inventario general toma la modificación más reciente entre las ubicaciones actuales de cada carta. Las cartas anteriores sin fecha quedan al final hasta que cambien.
 
 ### Energías del mazo
 
@@ -155,7 +161,7 @@ Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `pyth
 
 La aplicación escucha la colección `users/{uid}/inventory` de la cuenta activa.
 
-- El documento `meta` contiene los grupos con su nombre, orden y cantidades de energías básicas, además de la revisión `rev`.
+- El documento `meta` contiene los grupos con su nombre, orden y cantidades de energías básicas, además de la revisión `rev`. La clave reservada `groups._modified` guarda la última modificación por grupo e impresión, sin historial.
 - Cada documento de existencias representa una carta en un grupo y almacena `code`, `number`, `name`, `group` y `qty`.
 - Las altas usan incrementos atómicos. Los movimientos y ajustes comprueban la revisión dentro de una transacción. El total general se calcula a partir de las ubicaciones.
 
