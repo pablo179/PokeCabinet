@@ -42,6 +42,20 @@ Cartadex es una aplicación web instalable (PWA) para móvil y escritorio. Este 
 
 El inventario general se calcula a partir de los grupos. No se puede eliminar ni seleccionar como destino.
 
+### Tipos de grupo
+
+Elige el tipo al crear el grupo o usa **Editar grupo** para cambiarlo sin perder cartas ni energías. Los grupos existentes se consideran grupos de cartas hasta que elijas otro tipo.
+
+| Tipo | Avisos |
+| --- | --- |
+| Grupo de cartas | Sin límite de tamaño. |
+| Mazo informal de juego | Indica cuánto falta o sobra respecto a tu objetivo, inicialmente 60. |
+| Mazo oficial de juego | Cuenta 60 cartas y señala más de cuatro copias con el mismo nombre registrado, aun cuando procedan de expansiones distintas. |
+
+Las energías básicas cuentan para el tamaño del mazo y se excluyen del límite de copias. Los avisos son orientativos y permiten seguir editando. No certifican la legalidad de un mazo. No se comprueban la rotación, las excepciones impresas, las restricciones especiales ni la presencia de un Pokémon Básico. Nombres distintos en dos idiomas pueden impedir detectar duplicados.
+
+El campo JSON `groupSettings` guarda el tipo de cada grupo y la meta de los mazos informales.
+
 ### Energías del mazo
 
 Dentro de un grupo, pulsa **Agregar energía**, elige uno de los ocho tipos básicos e indica cuántas copias quieres sumar. Toca el tipo registrado para ajustar su cantidad o usa cero para quitarlo. Al eliminar el grupo se eliminan también sus cantidades de energía básica.
@@ -180,4 +194,3 @@ Para [reportar un problema](https://github.com/pablo179/Pokedex/issues), indica 
 Cartadex es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
 
 Este repositorio no incluye actualmente una licencia de distribución del código.
-

@@ -50,6 +50,14 @@ dialog::backdrop{touch-action:none}
 .energies .row{justify-content:flex-start;gap:6px}
 #modal form:has(.energyPicker){grid-template-columns:minmax(0,1fr);gap:12px}
 @media(max-width:360px){#modal:has(.energyPicker){padding:14px}.energyPicker label{font-size:13px}}
+
+.groupTitle .kindLabel{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#07685c;font-weight:700;margin-bottom:5px}
+.deckStatus{display:grid;gap:5px;justify-items:center;margin-top:10px}
+.deckSize,.deckStatus small{font-weight:650;border-radius:9px;padding:6px 9px;line-height:1.35}
+small.warn{background:#fff0cb;color:#804600}small.done{background:#d9f1e9;color:#075a50}
+.tile .deckSize{font-size:12px;padding:5px 6px}
+#modal form:has(#kind){grid-template-columns:minmax(0,1fr)}
+@media(max-width:360px){.groupTools #rename{font-size:12px}}
 </style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -110,7 +118,7 @@ function receive(snap){
  const meta=snap.docs.find(d=>d.id==='meta')?.data()
  if(!meta&&fromCache&&!state){app.textContent='Esperando conexión para cargar el inventario…';return}
 
- const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order,energy:g.energy||{}})).sort((a,b)=>a.order-b.order)
+ const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order,energy:g.energy||{},...groupSettings(g)})).sort((a,b)=>a.order-b.order)
  const records=snap.docs.filter(d=>d.id!=='meta').map(d=>d.data())
  const changed=!state||state.rev!==(meta?.rev||0)||snap.docChanges().length>0
  if(!changed)return
@@ -182,7 +190,7 @@ async function save(next,msg,after,addition=null){
   await FB.runTransaction(db,async tx=>{
    const snapshot=await tx.get(meta)
    if((snapshot.data()?.rev||0)!==next.rev)throw Error('stale')
-   const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{}}]))
+   const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{},...groupSettings(g)}]))
    tx.set(meta,{groups,rev:next.rev+1})
    for(const id of before.keys())tx.delete(FB.doc(ref,id))
    for(const [id,data] of changes)tx.set(FB.doc(ref,id),data)
@@ -228,7 +236,7 @@ function render(){
  $('new').onclick=()=>edit()
  if($('start')){$('start').onclick=()=>edit();return}
  function list(){
- $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id))+energyCount(g))}</small></button>`:'').join('')||'Sin coincidencias'
+ $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}${deckStatus(g,rows(g.id),true)}</button>`:'').join('')||'Sin coincidencias'
  }
  $('find').oninput=list;list()
  $('list').onclick=e=>{const b=e.target.closest('button');if(b)go('group',b.dataset.id)}
@@ -239,20 +247,71 @@ function popup(title,body,label,submit){
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();submit()}
  modal.showModal()
 }
+const groupKinds={collection:'Grupo de cartas',official:'Mazo oficial de juego',casual:'Mazo informal de juego'}
+function groupSettings(g){
+ const kind=Object.hasOwn(groupKinds,g?.kind)?g.kind:'collection'
+ const targetSize=kind==='casual'&&Number.isSafeInteger(g.targetSize)&&g.targetSize>0?g.targetSize:60
+ return kind==='casual'?{kind,targetSize}:{kind}
+}
+function deckStatus(g,items,compact=false){
+ const {kind,targetSize=60}=groupSettings(g)
+ const size=total(items)+energyCount(g)
+ if(kind==='collection')return compact?'<small>'+count(size)+'</small>':''
+ const diff=targetSize-size
+ const message=diff===0?'Cantidad completa':(diff>0?(diff===1?'Falta ':'Faltan '):(diff===-1?'Sobra ':'Sobran '))+count(Math.abs(diff))
+ const badge=`<small class="deckSize ${diff?'warn':'done'}">${size}/${targetSize} · ${message}</small>`
+ if(compact)return '<small>'+(kind==='official'?'Mazo oficial':'Mazo informal')+'</small>'+badge
+ const warnings=[]
+ if(kind==='official'){
+  const names=new Map()
+  let unknown=0
+  for(const r of items){
+   const key=norm(r.name||'')
+   if(!key){unknown+=r.qty;continue}
+   const entry=names.get(key)||{name:r.name,qty:0}
+   entry.qty+=r.qty
+   names.set(key,entry)
+  }
+  for(const {name,qty} of names.values())if(qty>4)warnings.push(esc(name)+' ×'+qty+' · Revisa el límite de 4 copias.')
+  if(unknown)warnings.push(count(unknown)+' sin nombre. No se pudo comprobar el límite de copias.')
+ }
+ return `<div class="deckStatus" role="status">${badge}${warnings.map(w=>'<small class="warn">'+w+'</small>').join('')}</div>`
+}
+
 function edit(id,inline=false){
- popup(id?'Renombrar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>`,id?'Guardar':'Crear',()=>{
+ const settings=groupSettings(group(id))
+ popup(id?'Editar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>
+ <label>Tipo de grupo<select id="kind">${Object.entries(groupKinds).map(([key,text])=>`<option value="${key}" ${settings.kind===key?'selected':''}>${text}</option>`).join('')}</select></label>
+ <label id="targetField">Cartas en el mazo<input required id="targetSize" type="number" inputmode="numeric" min="1" max="999999" value="${settings.targetSize||60}"></label>
+ <small id="kindHint"></small>`,id?'Guardar':'Crear',()=>{
  const name=$('title').value.trim()
  if(norm(name)==='INVENTARIO GENERAL'&&group(id)?.name!==name)return alert('Inventario general es el nombre reservado para todos los grupos.')
  if(!name||state.groups.some(g=>g.id!==id&&norm(g.name)===norm(name)))return alert('Escribe un nombre único.')
  const next=structuredClone(state),gid=id||crypto.randomUUID()
- if(id)next.groups.find(g=>g.id===id).name=name
- else next.groups.push({id:gid,name})
- save(next,id?'Nombre actualizado':'Grupo creado',()=>{
+ const updated={id:gid,name,...groupSettings({kind:$('kind').value,targetSize:$('targetSize').valueAsNumber})}
+ if(id){
+  const existing=next.groups.find(g=>g.id===id)
+  delete existing.targetSize
+  Object.assign(existing,updated)
+ }else next.groups.push(updated)
+ save(next,id?'Grupo actualizado':'Grupo creado',()=>{
  if(inline){$('dest').innerHTML=options(gid);preview()}
  else if(screen==='add')go('add',gid)
  else render()
  })
  })
+ function updateKind(){
+  const kind=$('kind').value
+  $('targetField').style.display=kind==='casual'?'grid':'none'
+  $('targetSize').disabled=kind!=='casual'
+  $('kindHint').textContent={
+   collection:'Para cajas y carpetas, sin límite de cartas.',
+   official:'Se revisan las 60 cartas y el límite general de 4 copias por nombre. No se comprueban el formato, el Pokémon Básico ni las reglas especiales.',
+   casual:'Define tu propia cantidad de cartas. Solo se revisa el total.'
+  }[kind]
+ }
+ $('kind').onchange=updateKind
+ updateKind()
 }
 function merge(data,row){
  const old=data.rows.find(r=>r.group===row.group&&r.key===row.key)
@@ -458,9 +517,11 @@ function energyDialog(g,editing){
 function detail(){
  const g=group(current),items=rows(current)
  app.innerHTML=`<div class="stack"><section class="groupTitle">
+ <small class="kindLabel">${groupKinds[groupSettings(g).kind]}</small>
  <h1>${esc(g.name)}</h1>
  <small id="groupCount">${energyCount(g)?`<strong>${count(total(items)+energyCount(g))}</strong> · ${total(items)} registradas + ${energyLabel(energyCount(g))}`:count(total(items))+' · '+(items.length===1?'1 carta distinta':items.length+' cartas distintas')}</small>
- <div class="groupTools"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
+ ${deckStatus(g,items)}
+ <div class="groupTools"><button id="back">‹ Cartadex</button><button id="rename">Editar grupo</button><button class="danger" id="delete">Eliminar</button></div>
  </section>${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="addEnergy">＋ Agregar energía</button>
@@ -925,7 +986,7 @@ function exportJSON(id){
  }
  const basicEnergies=groups.flatMap(g=>energyEntries(g).map(({type,quantity})=>({group:g.name,type,quantity})))
  const data={format:'Cartadex',version:2,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
- groups:[...names.values()],totalQuantity:total(items)+(id?energyCount(groups[0]):0),cards:[...cards.values()],basicEnergies}
+ groups:[...names.values()],groupSettings:groups.map(g=>({group:g.name,...groupSettings(g)})),totalQuantity:total(items)+(id?energyCount(groups[0]):0),cards:[...cards.values()],basicEnergies}
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
  const a=document.createElement('a')
  a.href=url
@@ -969,6 +1030,16 @@ function parseBackup(data){
  }
  const groups=[...ids].map(([name,id])=>({name,id,energy:{}}))
  const byName=new Map(groups.map(g=>[g.name,g]))
+ if(data.groupSettings!==undefined){
+  check(Array.isArray(data.groupSettings)&&data.groupSettings.length===groups.length)
+  const seen=new Set()
+  for(const config of data.groupSettings){
+   check(byName.has(config.group)&&!seen.has(config.group)&&Object.hasOwn(groupKinds,config.kind))
+   if(config.kind==='casual')check(Number.isSafeInteger(config.targetSize)&&config.targetSize>0&&config.targetSize<=999999)
+   Object.assign(byName.get(config.group),groupSettings(config))
+   seen.add(config.group)
+  }
+ }
  const entries=data.basicEnergies===undefined?[]:data.basicEnergies
  check(Array.isArray(entries))
  for(const {group:name,type,quantity} of entries){
