@@ -175,8 +175,8 @@ const deckReview=(()=>{
    const stateLabel=errors?'error':warnings?'warning':'ok'
    const counts=[errors?errors+(errors===1?' error':' errores'):'',warnings?warnings+(warnings===1?' aviso':' avisos'):''].filter(Boolean).join(' · ')
    summary.innerHTML='Validación <span class="tag '+stateLabel+'">'+(counts||'Sin incidencias')+'</span>'
-   list.innerHTML=lines.sort((a,b)=>['error','warning','ok'].indexOf(a.status)-['error','warning','ok'].indexOf(b.status)).map(c=>
-    '<div class="check"><b class="'+c.status+'">'+({error:'Error',warning:'Revisar',ok:'Bien'})[c.status]+'</b><div><strong>'+esc(c.rule)+'</strong><br>'+esc(c.message)+'</div></div>').join('')+
+   list.innerHTML=lines.filter(c=>c.status!=="ok").sort((a,b)=>['error','warning','ok'].indexOf(a.status)-['error','warning','ok'].indexOf(b.status)).map(c=>
+    '<div class="check"><b class="'+c.status+'">'+({error:'Error',warning:'Revisar'})[c.status]+'</b><div><strong>'+esc(c.rule)+'</strong><br>'+esc(c.message)+'</div></div>').join('')+
     (oldestLookup?'<small>Consulta más antigua: '+esc(new Date(oldestLookup).toLocaleDateString('es-MX'))+'</small>':'')
    composition.querySelector('.report').innerHTML=Object.entries(report.composition).filter(([k,n])=>n||!['Otros Pokémon','Otros Entrenadores','Sin clasificar'].includes(k)).map(([k,n])=>'<div class="row"><span>'+k+'</span><b>'+n+'</b></div>').join('')+'<div class="row total"><strong>Total</strong><b>'+report.total+'</b></div>'
   }

@@ -54,7 +54,7 @@ Elige el tipo al crear el grupo o usa **Editar grupo** para cambiarlo sin perder
 
 Las energías básicas cuentan para las 60 cartas y quedan fuera del límite de copias. Ambos tipos de mazo admiten como máximo una carta ACE SPEC, un Pokémon Radiante y una Estrella Prisma de cada nombre.
 
-Abre **Validación** para ver errores, avisos y comprobaciones superadas. Puedes seguir editando en cualquier estado. **Composición del mazo** desglosa Pokémon por etapa, Entrenadores por tipo y energías básicas y especiales. Las cartas sin clasificar siguen sumando al total.
+Abre **Validación** para ver errores y avisos pendientes. Puedes seguir editando en cualquier estado. **Composición del mazo** desglosa Pokémon por etapa, Entrenadores por tipo y energías básicas y especiales. Las cartas sin clasificar siguen sumando al total.
 
 Al abrir el mazo, Cartadex consulta las fichas faltantes en TCGdex y guarda los resultados en el dispositivo. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión se utilizan los datos disponibles. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
 
