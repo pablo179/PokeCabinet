@@ -1,4 +1,4 @@
-name: Publicar Cartadex
+name: Publicar PokéCabinet
 'on':
   push:
     branches:

@@ -1,9 +1,9 @@
 <div align="center">
   <img src="public/icon-192.png" width="88" alt="">
-  <h1>Cartadex</h1>
+  <h1>PokéCabinet</h1>
   <p>Organiza tu colección física de Pokémon TCG y encuentra cada copia en su caja, carpeta o mazo.</p>
 
-  <a href="https://coucat-c1433.web.app/"><strong>Abrir Cartadex</strong></a> ·
+  <a href="https://coucat-c1433.web.app/"><strong>Abrir PokéCabinet</strong></a> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
   <a href="#desarrollo-local">Desarrollo local</a> ·
   <a href="#despliegue">Despliegue</a>
@@ -17,11 +17,11 @@
 
 Si tienes tres Riolu en una caja y cuatro en un mazo, **Inventario general** muestra siete y te indica dónde están. Si pasas dos del mazo a la caja, el reparto cambia a cinco y dos. El total sigue siendo siete.
 
-Cartadex es una aplicación web instalable (PWA) para móvil y escritorio. Este repositorio conserva el nombre histórico `Pokedex`.
+PokéCabinet es una aplicación web instalable (PWA) para móvil y escritorio. Este repositorio conserva el nombre histórico `Pokedex`.
 
 ## Primeros pasos
 
-1. Abre [Cartadex](https://coucat-c1433.web.app/) e inicia sesión con Google. Usa la misma cuenta en todos tus dispositivos.
+1. Abre [PokéCabinet](https://coucat-c1433.web.app/) e inicia sesión con Google. Usa la misma cuenta en todos tus dispositivos.
 2. Pulsa **Crear grupo** y ponle el nombre de una ubicación física, por ejemplo, *Caja azul*.
 3. En **Agregar carta**, selecciona el grupo y escribe la expansión y el número impresos. Para Riolu puedes introducir `MEG` y `076`. Si escribes `076132`, la app inserta la barra y muestra `076/132`.
 4. Comprueba el nombre y la imagen cuando estén disponibles. La cantidad inicial es una copia. Si la carta ya existe, revisa el reparto y pulsa **Sumar** para añadir las nuevas copias.
@@ -56,11 +56,11 @@ Las energías básicas cuentan para las 60 cartas y quedan fuera del límite de 
 
 Abre **Validación** para ver errores y avisos pendientes. Puedes seguir editando en cualquier estado. **Composición del mazo** desglosa Pokémon por etapa, Entrenadores por tipo y energías básicas y especiales. Las cartas sin clasificar siguen sumando al total.
 
-Al abrir el mazo, Cartadex consulta las fichas faltantes en TCGdex y guarda los resultados en el dispositivo. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión se utilizan los datos disponibles. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
+Al abrir el mazo, PokéCabinet consulta las fichas faltantes en TCGdex y guarda los resultados en el dispositivo. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión se utilizan los datos disponibles. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
 
 La revisión de Estándar contrasta las marcas H, I y J con TCGdex. En Expandido se consulta la legalidad de cada impresión y se buscan posibles reimpresiones de cartas anteriores a Blanco y Negro. Las reglas locales y la lista de prohibiciones se revisaron el 23 de diciembre de 2026. Para cambiarlas hay que actualizar el código y publicar la PWA.
 
-El JSON guarda el tipo y formato en `groupSettings`, las fichas disponibles en `cards[].metadata` y los informes de mazos en `deckReports`. Los informes son una instantánea. Al restaurar, Cartadex vuelve a calcularlos con los datos del dispositivo.
+El JSON guarda el tipo y formato en `groupSettings`, las fichas disponibles en `cards[].metadata` y los informes de mazos en `deckReports`. Los informes son una instantánea. Al restaurar, PokéCabinet vuelve a calcularlos con los datos del dispositivo.
 
 ### Energías del mazo
 
@@ -91,7 +91,7 @@ Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y 
 
 ## Precios en pesos mexicanos
 
-Cartadex obtiene una referencia de [TCGdex](https://tcgdex.dev/markets-prices) al consultar una carta. Prioriza el precio de mercado de TCGplayer en USD, empezando por la versión normal si existe. Si faltan datos, puede usar otra impresión disponible o Cardmarket en EUR.
+PokéCabinet obtiene una referencia de [TCGdex](https://tcgdex.dev/markets-prices) al consultar una carta. Prioriza el precio de mercado de TCGplayer en USD, empezando por la versión normal si existe. Si faltan datos, puede usar otra impresión disponible o Cardmarket en EUR.
 
 - **Actualizar precio** solicita una cotización nueva para esa carta desde la vista ampliada. Si la consulta falla, se conserva el valor anterior.
 - El precio se guarda por dispositivo, sin actualización periódica ni historial. Por eso dos dispositivos pueden mostrar importes diferentes para el mismo inventario.
@@ -176,7 +176,7 @@ npx esbuild sdk.js --bundle --minify --global-name=FB --outfile=public/firebase.
 
 ## Despliegue
 
-Un envío a `main` ejecuta [Publicar Cartadex](https://github.com/pablo179/Pokedex/actions/workflows/firebase-hosting-merge.yml). El flujo publica el contenido de `public/` en el canal `live` de Firebase Hosting sin compilar la aplicación.
+Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/Pokedex/actions/workflows/firebase-hosting-merge.yml). El flujo publica el contenido de `public/` en el canal `live` de Firebase Hosting sin compilar la aplicación.
 
 1. Si cambiaste recursos de la PWA, incrementa la versión de caché en [public/sw.js](public/sw.js).
 2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.
@@ -189,7 +189,7 @@ Un envío a `main` ejecuta [Publicar Cartadex](https://github.com/pablo179/Poked
 | --- | --- |
 | Google no abre la ventana de acceso | Permite las ventanas emergentes y revisa los dominios autorizados de Firebase Authentication. |
 | Aparece `permission-denied` | Comprueba el proyecto, la cuenta de Google y las reglas publicadas en la base `(default)`. |
-| Sigue visible una versión anterior | Cierra todas las pestañas y ventanas de Cartadex, incluida la PWA instalada, y vuelve a abrirla con conexión. Revisa la versión del service worker. |
+| Sigue visible una versión anterior | Cierra todas las pestañas y ventanas de PokéCabinet, incluida la PWA instalada, y vuelve a abrirla con conexión. Revisa la versión del service worker. |
 | Faltan imágenes o precios | Comprueba la conexión y la expansión. TCGdex puede carecer de datos para una carta. El registro manual sigue disponible. |
 
 ## Contribuciones
@@ -198,6 +198,6 @@ Para [reportar un problema](https://github.com/pablo179/Pokedex/issues), indica 
 
 ## Créditos y licencia
 
-Cartadex es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
+PokéCabinet es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
 
 Este repositorio no incluye actualmente una licencia de distribución del código.
