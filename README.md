@@ -49,12 +49,18 @@ Elige el tipo al crear el grupo o usa **Editar grupo** para cambiarlo sin perder
 | Tipo | Avisos |
 | --- | --- |
 | Colección | Sin límite de tamaño. |
-| Mazo informal de juego | 60 cartas y límite general de cuatro copias por nombre. Sin revisión de prohibiciones. |
-| Mazo oficial de juego | Las mismas comprobaciones del mazo informal y la [lista oficial de prohibiciones](https://www.pokemon.com/us/pokemon-tcg-banned-card-list/) por expansión y número, según el formato Estándar o Expandido. |
+| Mazo informal de juego | 60 cartas, mínimo un Pokémon Básico y máximo cuatro copias por nombre entre todas las impresiones. Se revisan también los límites especiales. |
+| Mazo oficial de juego | Los controles del informal más la legalidad en Estándar o Expandido y la [lista oficial de prohibiciones](https://www.pokemon.com/us/pokemon-tcg-banned-card-list/) por expansión y número. |
 
-Las energías básicas cuentan para el tamaño del mazo y se excluyen del límite de copias. Los avisos son orientativos y permiten seguir editando. No certifican la legalidad de un mazo. No se comprueban la rotación, las excepciones impresas, las restricciones especiales ni la presencia de un Pokémon Básico. Nombres distintos en dos idiomas pueden impedir detectar duplicados.
+Las energías básicas cuentan para las 60 cartas y quedan fuera del límite de copias. Ambos tipos de mazo admiten como máximo una carta ACE SPEC, un Pokémon Radiante y una Estrella Prisma de cada nombre.
 
-El campo JSON `groupSettings` guarda el tipo de cada grupo y el formato de los mazos oficiales. La lista de prohibiciones es local, revisada el 23 de diciembre de 2026. Requiere actualizar el código cuando cambie la lista oficial.
+Abre **Validación** para ver errores, avisos y comprobaciones superadas. Puedes seguir editando en cualquier estado. **Composición del mazo** desglosa Pokémon por etapa, Entrenadores por tipo y energías básicas y especiales. Las cartas sin clasificar siguen sumando al total.
+
+Al abrir el mazo, Cartadex consulta las fichas faltantes en TCGdex y guarda los resultados en el dispositivo. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión se utilizan los datos disponibles. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
+
+La revisión de Estándar contrasta las marcas H, I y J con TCGdex. En Expandido se consulta la legalidad de cada impresión y se buscan posibles reimpresiones de cartas anteriores a Blanco y Negro. Las reglas locales y la lista de prohibiciones se revisaron el 23 de diciembre de 2026. Para cambiarlas hay que actualizar el código y publicar la PWA.
+
+El JSON guarda el tipo y formato en `groupSettings`, las fichas disponibles en `cards[].metadata` y los informes de mazos en `deckReports`. Los informes son una instantánea. Al restaurar, Cartadex vuelve a calcularlos con los datos del dispositivo.
 
 ### Energías del mazo
 
@@ -132,6 +138,7 @@ Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `pyth
 | Archivo | Responsabilidad |
 | --- | --- |
 | [public/index.html](public/index.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
+| [public/deck-review.js](public/deck-review.js) | Validación, composición y caché de fichas de mazos. |
 | [public/sw.js](public/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
 | [sdk.js](sdk.js) | Exportaciones del SDK utilizadas para generar `public/firebase.js`. |

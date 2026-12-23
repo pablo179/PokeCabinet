@@ -58,12 +58,25 @@ small.warn{background:#fff0cb;color:#804600}small.done{background:#d9f1e9;color:
 .tile .deckSize{font-size:12px;padding:5px 6px}
 #modal form:has(#kind){grid-template-columns:minmax(0,1fr)}
 @media(max-width:360px){.groupTools #rename{font-size:12px}}
-.deckStatus .deckSource{font-size:12px;font-weight:400;padding:0}.deckSource a{color:#07685c}</style>
+.deckStatus .deckSource{font-size:12px;font-weight:400;padding:0}.deckSource a{color:#07685c}
+#deckReview{border:1px solid #ceddd9;border-radius:16px;background:white;padding:0 14px;min-width:0}
+#deckReview details+details{border-top:1px solid #dce6e2}
+#deckReview summary{min-height:46px;line-height:1.6;overflow-wrap:anywhere}
+#deckReview .tag{display:inline-block;font-size:12px;border-radius:8px;padding:2px 7px;margin-left:6px}
+#deckReview .report{display:grid;gap:10px;font-size:14px;padding-bottom:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+#deckReview .check{display:grid;grid-template-columns:60px minmax(0,1fr);gap:9px;align-items:start;border-top:1px solid #e1eae6;padding:9px 0}
+#deckReview .check>b{font-size:12px;padding:3px 0;text-align:center;border-radius:6px}
+#deckReview .error{background:#ffe3df;color:#94291b}
+#deckReview .warning{background:#fff0c8;color:#714400}
+#deckReview .ok{background:#dbf1e8;color:#075a50}
+#deckReview .total{border-top:1px solid #a3cac3;padding-top:10px}
+#deckReview a{color:#07685c}
+</style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
 <dialog id="viewer" aria-labelledby="cardTitle"></dialog><dialog id="modal"></dialog><div role="status" id="toast"></div>
-<script src="./firebase.js"></script><script>
+<script src="./deck-review.js"></script><script src="./firebase.js"></script><script>
 'use strict'
 const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
@@ -282,26 +295,7 @@ function deckStatus(g,items,compact=false){
  const message=diff===0?'Cantidad completa':(diff>0?(diff===1?'Falta ':'Faltan '):(diff===-1?'Sobra ':'Sobran '))+count(Math.abs(diff))
  const badge=`<small class="deckSize ${diff?'warn':'done'}">${size}/60 · ${message}</small>`
  if(compact)return '<small>'+(kind==='official'?'Mazo oficial':'Mazo informal')+'</small>'+badge
- const warnings=[]
- if(kind==='official'){
-  for(const r of items)if(bannedPrint(r,format)){
-   warnings.push('Prohibida en '+deckFormats[format]+': '+esc([r.name,r.code,r.number].filter(Boolean).join(' ')))
-  }
- }
- {
-  const names=new Map()
-  let unknown=0
-  for(const r of items){
-   const key=norm(r.name||'')
-   if(!key){unknown+=r.qty;continue}
-   const entry=names.get(key)||{name:r.name,qty:0}
-   entry.qty+=r.qty
-   names.set(key,entry)
-  }
-  for(const {name,qty} of names.values())if(qty>4)warnings.push(esc(name)+' ×'+qty+' · Revisa el límite de 4 copias.')
-  if(unknown)warnings.push(count(unknown)+' sin nombre. No se pudo comprobar el límite de copias.')
- }
- return `<div class="deckStatus" role="status">${badge}${kind==='official'?`<small class="deckSource">${deckFormats[format]} · <a href="https://www.pokemon.com/us/pokemon-tcg-banned-card-list/" target="_blank" rel="noopener noreferrer">Prohibiciones del 23/12/2026</a> · Sin revisar rotación</small>`:''}${warnings.map(w=>'<small class="warn">'+w+'</small>').join('')}</div>`
+ return `<div class="deckStatus" role="status">${badge}${format?'<small class="deckSource">'+deckFormats[format]+'</small>':''}</div>`
 }
 
 function edit(id,inline=false){
@@ -332,8 +326,8 @@ function edit(id,inline=false){
   $('deckFormat').disabled=kind!=='official'
   $('kindHint').textContent={
    collection:'Para cajas y carpetas, sin límite de cartas.',
-   official:'60 cartas, límite general de 4 copias por nombre y lista de prohibiciones del formato. No se verifica la rotación.',
-   casual:'60 cartas y límite general de 4 copias por nombre. No se revisan prohibiciones.'
+   official:'60 cartas, copias, Pokémon básico, reglas especiales y legalidad del formato.',
+   casual:'60 cartas, copias, Pokémon básico y reglas especiales. Sin rotación ni prohibiciones.'
   }[kind]
  }
  $('kind').onchange=updateKind
@@ -548,7 +542,7 @@ function detail(){
  <small id="groupCount">${energyCount(g)?`<strong>${count(total(items)+energyCount(g))}</strong> · ${total(items)} registradas + ${energyLabel(energyCount(g))}`:count(total(items))+' · '+(items.length===1?'1 carta distinta':items.length+' cartas distintas')}</small>
  ${deckStatus(g,items)}
  <div class="groupTools"><button id="back">‹ Cartadex</button><button id="rename">Editar grupo</button><button class="danger" id="delete">Eliminar</button></div>
- </section>${estimate(items)}
+ </section>${groupSettings(g).kind==='collection'?'':'<section id="deckReview"></section>'}${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
  <button id="addEnergy">＋ Agregar energía</button>
  ${energySection(g)}
@@ -556,6 +550,7 @@ function detail(){
  <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
  <div id="list" class="stack"></div></div>`
  $('back').onclick=()=>go('home');$('here').onclick=()=>go('add',current)
+ deckReview.mount(g,items)
  $('addEnergy').onclick=()=>energyDialog(g)
  for(const b of app.querySelectorAll('[data-energy]'))b.onclick=()=>energyDialog(g,b.dataset.energy)
  $('download').onclick=()=>exportJSON(current)
@@ -910,6 +905,7 @@ function enableLookup(){
     title.textContent=card.name
     details.append(title,card.set.name,document.createElement('br'),code+' '+card.localId+(official?'/'+official:''))
     const key=cardKey(code,printed)
+    deckReview.capture(key,card,card.image?.includes('/en/')?'en':'es-mx')
     savePrice(key,card.pricing)
     const label=document.createElement('small')
     label.className='unitPrice';label.textContent=priceLine(key,true)
@@ -1005,6 +1001,7 @@ function exportJSON(id){
  for(const r of items){
   if(!cards.has(r.key))cards.set(r.key,{name:r.name,expansion:r.code,number:r.number,quantity:0,locations:[]})
   const card=cards.get(r.key)
+  card.metadata=deckReview.read(r.key)||null
   card.quantity+=r.qty
   const location={group:names.get(r.group),quantity:r.qty}
   if(r.number!==card.number)location.number=r.number
@@ -1013,6 +1010,7 @@ function exportJSON(id){
  const basicEnergies=groups.flatMap(g=>energyEntries(g).map(({type,quantity})=>({group:g.name,type,quantity})))
  const data={format:'Cartadex',version:2,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
  groups:[...names.values()],groupSettings:groups.map(g=>({group:g.name,...groupSettings(g)})),totalQuantity:total(items)+(id?energyCount(groups[0]):0),cards:[...cards.values()],basicEnergies}
+ data.deckReports=groups.filter(g=>groupSettings(g).kind!=='collection').map(g=>deckReview.analyze(g,rows(g.id)))
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
  const a=document.createElement('a')
  a.href=url
