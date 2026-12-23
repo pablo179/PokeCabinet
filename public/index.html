@@ -487,6 +487,7 @@ async function showCard(r,controls,openLocation){
     const card=await catalog(lang+path,controller.signal)||await catalog('en'+path,controller.signal)
   if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
   image.alt=card.name
+  image.crossOrigin='anonymous'
   image.src=card.image+'/high.webp'
   await image.decode()
   status.hidden=true;image.hidden=false
@@ -572,7 +573,8 @@ function enableLookup(){
      image.onerror=()=>{
       if(active()&&details.isConnected)details.append(document.createElement('br'),'Imagen no disponible')
      }
-     image.src=card.image+'/low.webp'
+     image.crossOrigin='anonymous'
+  image.src=card.image+'/low.webp'
     }else details.append(document.createElement('br'),'Imagen no disponible')
     preview()
    }catch{
