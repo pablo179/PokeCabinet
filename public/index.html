@@ -58,7 +58,7 @@ small.warn{background:#fff0cb;color:#804600}small.done{background:#d9f1e9;color:
 .tile .deckSize{font-size:12px;padding:5px 6px}
 #modal form:has(#kind){grid-template-columns:minmax(0,1fr)}
 @media(max-width:360px){.groupTools #rename{font-size:12px}}
-</style>
+.deckStatus .deckSource{font-size:12px;font-weight:400;padding:0}.deckSource a{color:#07685c}</style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
@@ -247,22 +247,48 @@ function popup(title,body,label,submit){
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();submit()}
  modal.showModal()
 }
-const groupKinds={collection:'Grupo de cartas',official:'Mazo oficial de juego',casual:'Mazo informal de juego'}
+const groupKinds={collection:'Colección',official:'Mazo oficial de juego',casual:'Mazo informal de juego'}
+const deckFormats={standard:'Estándar',expanded:'Expandido'}
+// https://www.pokemon.com/us/pokemon-tcg-banned-card-list/ · 2026-12-23
+const bans={
+ standard:{},
+ expanded:{
+  NVI:['67'],DEX:['110','62'],UNB:['165','178','78'],BKP:['98','98A','98B','109'],
+  CEC:['83','194','265'],FLI:['83'],RCL:['22','165','207'],SHF:['SV13'],
+  ASR:['TG2'],SWSH:['22'],AOR:['74','75','75A'],PLF:['101','115'],
+  HIF:['58','68','60'],PHF:['99','118'],SLG:['45'],SMP:['85'],PRC:['133','158'],
+  EVS:['83','185','186'],FLF:['23'],UPR:['114'],XY:['124'],GEN:['71'],
+  UNM:['206','206A','253'],ROS:['77','77A','106'],LOT:['90','91']
+ }
+}
+function bannedPrint(r,format){
+ let code=norm(r.code||''),number=norm(r.number||'').split('/')[0]
+ if(code==='SHF:SV'){code='SHF';number='SV'+number.replace(/^SV/,'')}
+ if(code==='ASR:TG'){code='ASR';number='TG'+number.replace(/^TG/,'')}
+ if(['SWSH','SWP','PR-SW','SWSHP'].includes(code)){code='SWSH';number=number.replace(/^SWSH/,'')}
+ if(['SM','SMP','PR-SM'].includes(code)){code='SMP';number=number.replace(/^SM/,'')}
+ number=number.replace(/^([A-Z]*)0+(?=\d)/,'$1')
+ return bans[format][code]?.includes(number)===true
+}
 function groupSettings(g){
  const kind=Object.hasOwn(groupKinds,g?.kind)?g.kind:'collection'
- const targetSize=kind==='casual'&&Number.isSafeInteger(g.targetSize)&&g.targetSize>0?g.targetSize:60
- return kind==='casual'?{kind,targetSize}:{kind}
+ return kind==='official'?{kind,format:g.format==='expanded'?'expanded':'standard'}:{kind}
 }
 function deckStatus(g,items,compact=false){
- const {kind,targetSize=60}=groupSettings(g)
+ const {kind,format}=groupSettings(g)
  const size=total(items)+energyCount(g)
  if(kind==='collection')return compact?'<small>'+count(size)+'</small>':''
- const diff=targetSize-size
+ const diff=60-size
  const message=diff===0?'Cantidad completa':(diff>0?(diff===1?'Falta ':'Faltan '):(diff===-1?'Sobra ':'Sobran '))+count(Math.abs(diff))
- const badge=`<small class="deckSize ${diff?'warn':'done'}">${size}/${targetSize} · ${message}</small>`
+ const badge=`<small class="deckSize ${diff?'warn':'done'}">${size}/60 · ${message}</small>`
  if(compact)return '<small>'+(kind==='official'?'Mazo oficial':'Mazo informal')+'</small>'+badge
  const warnings=[]
  if(kind==='official'){
+  for(const r of items)if(bannedPrint(r,format)){
+   warnings.push('Prohibida en '+deckFormats[format]+': '+esc([r.name,r.code,r.number].filter(Boolean).join(' ')))
+  }
+ }
+ {
   const names=new Map()
   let unknown=0
   for(const r of items){
@@ -275,23 +301,23 @@ function deckStatus(g,items,compact=false){
   for(const {name,qty} of names.values())if(qty>4)warnings.push(esc(name)+' ×'+qty+' · Revisa el límite de 4 copias.')
   if(unknown)warnings.push(count(unknown)+' sin nombre. No se pudo comprobar el límite de copias.')
  }
- return `<div class="deckStatus" role="status">${badge}${warnings.map(w=>'<small class="warn">'+w+'</small>').join('')}</div>`
+ return `<div class="deckStatus" role="status">${badge}${kind==='official'?`<small class="deckSource">${deckFormats[format]} · <a href="https://www.pokemon.com/us/pokemon-tcg-banned-card-list/" target="_blank" rel="noopener noreferrer">Prohibiciones del 23/12/2026</a> · Sin revisar rotación</small>`:''}${warnings.map(w=>'<small class="warn">'+w+'</small>').join('')}</div>`
 }
 
 function edit(id,inline=false){
  const settings=groupSettings(group(id))
  popup(id?'Editar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>
  <label>Tipo de grupo<select id="kind">${Object.entries(groupKinds).map(([key,text])=>`<option value="${key}" ${settings.kind===key?'selected':''}>${text}</option>`).join('')}</select></label>
- <label id="targetField">Cartas en el mazo<input required id="targetSize" type="number" inputmode="numeric" min="1" max="999999" value="${settings.targetSize||60}"></label>
+ <label id="formatField">Formato<select id="deckFormat">${Object.entries(deckFormats).map(([key,label])=>`<option value="${key}" ${settings.format===key?'selected':''}>${label}</option>`).join('')}</select></label>
  <small id="kindHint"></small>`,id?'Guardar':'Crear',()=>{
  const name=$('title').value.trim()
  if(norm(name)==='INVENTARIO GENERAL'&&group(id)?.name!==name)return alert('Inventario general es el nombre reservado para todos los grupos.')
  if(!name||state.groups.some(g=>g.id!==id&&norm(g.name)===norm(name)))return alert('Escribe un nombre único.')
  const next=structuredClone(state),gid=id||crypto.randomUUID()
- const updated={id:gid,name,...groupSettings({kind:$('kind').value,targetSize:$('targetSize').valueAsNumber})}
+ const updated={id:gid,name,...groupSettings({kind:$('kind').value,format:$('deckFormat').value})}
  if(id){
   const existing=next.groups.find(g=>g.id===id)
-  delete existing.targetSize
+  delete existing.format
   Object.assign(existing,updated)
  }else next.groups.push(updated)
  save(next,id?'Grupo actualizado':'Grupo creado',()=>{
@@ -302,12 +328,12 @@ function edit(id,inline=false){
  })
  function updateKind(){
   const kind=$('kind').value
-  $('targetField').style.display=kind==='casual'?'grid':'none'
-  $('targetSize').disabled=kind!=='casual'
+  $('formatField').style.display=kind==='official'?'grid':'none'
+  $('deckFormat').disabled=kind!=='official'
   $('kindHint').textContent={
    collection:'Para cajas y carpetas, sin límite de cartas.',
-   official:'Se revisan las 60 cartas y el límite general de 4 copias por nombre. No se comprueban el formato, el Pokémon Básico ni las reglas especiales.',
-   casual:'Define tu propia cantidad de cartas. Solo se revisa el total.'
+   official:'60 cartas, límite general de 4 copias por nombre y lista de prohibiciones del formato. No se verifica la rotación.',
+   casual:'60 cartas y límite general de 4 copias por nombre. No se revisan prohibiciones.'
   }[kind]
  }
  $('kind').onchange=updateKind
@@ -1035,7 +1061,7 @@ function parseBackup(data){
   const seen=new Set()
   for(const config of data.groupSettings){
    check(byName.has(config.group)&&!seen.has(config.group)&&Object.hasOwn(groupKinds,config.kind))
-   if(config.kind==='casual')check(Number.isSafeInteger(config.targetSize)&&config.targetSize>0&&config.targetSize<=999999)
+   if(config.format!==undefined)check(Object.hasOwn(deckFormats,config.format))
    Object.assign(byName.get(config.group),groupSettings(config))
    seen.add(config.group)
   }

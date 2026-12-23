@@ -44,17 +44,17 @@ El inventario general se calcula a partir de los grupos. No se puede eliminar ni
 
 ### Tipos de grupo
 
-Elige el tipo al crear el grupo o usa **Editar grupo** para cambiarlo sin perder cartas ni energías. Los grupos existentes se consideran grupos de cartas hasta que elijas otro tipo.
+Elige el tipo al crear el grupo o usa **Editar grupo** para cambiarlo sin perder cartas ni energías. Los grupos existentes se consideran colecciones hasta que elijas otro tipo.
 
 | Tipo | Avisos |
 | --- | --- |
-| Grupo de cartas | Sin límite de tamaño. |
-| Mazo informal de juego | Indica cuánto falta o sobra respecto a tu objetivo, inicialmente 60. |
-| Mazo oficial de juego | Cuenta 60 cartas y señala más de cuatro copias con el mismo nombre registrado, aun cuando procedan de expansiones distintas. |
+| Colección | Sin límite de tamaño. |
+| Mazo informal de juego | 60 cartas y límite general de cuatro copias por nombre. Sin revisión de prohibiciones. |
+| Mazo oficial de juego | Las mismas comprobaciones del mazo informal y la [lista oficial de prohibiciones](https://www.pokemon.com/us/pokemon-tcg-banned-card-list/) por expansión y número, según el formato Estándar o Expandido. |
 
 Las energías básicas cuentan para el tamaño del mazo y se excluyen del límite de copias. Los avisos son orientativos y permiten seguir editando. No certifican la legalidad de un mazo. No se comprueban la rotación, las excepciones impresas, las restricciones especiales ni la presencia de un Pokémon Básico. Nombres distintos en dos idiomas pueden impedir detectar duplicados.
 
-El campo JSON `groupSettings` guarda el tipo de cada grupo y la meta de los mazos informales.
+El campo JSON `groupSettings` guarda el tipo de cada grupo y el formato de los mazos oficiales. La lista de prohibiciones es local, revisada el 23 de diciembre de 2026. Requiere actualizar el código cuando cambie la lista oficial.
 
 ### Energías del mazo
 
