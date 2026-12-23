@@ -1,5 +1,5 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'9'
+const version=prefix+'10'
 const mediaCache=prefix+'images'
 const lookupCache=prefix+'catalog'
 const limits=new Map([[mediaCache,400],[lookupCache,800]])
@@ -60,4 +60,5 @@ self.addEventListener('fetch',event=>{
  if(!urls.includes(key))return
  event.respondWith(caches.open(version).then(async cache=>(await cache.match(key))||fetch(req)))
 })
+
 

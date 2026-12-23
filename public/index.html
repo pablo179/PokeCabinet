@@ -25,7 +25,7 @@ dialog::backdrop{touch-action:none}
 #viewer{padding-top:0;overflow-x:hidden}
 #viewer>.row:first-child{position:sticky;top:0;z-index:1;background:white;padding:10px 0}
 #viewer img:not([hidden]){display:block;width:100%;max-width: min(100%,max(320px,48dvh));height:auto;margin:0 auto 10px;object-fit:contain}
-</style>
+#return{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:10px 13px;color:#075a50;background:#e4f4ee;border:1px solid #78b0a4}#return:active{background:#c1e6dc}@media(max-width:360px){#entry h1{font-size:22px}#return{padding-inline:10px}}</style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
 <nav><button id="home">▦ Cartadex</button><button class="add" id="add">＋ Agregar carta</button></nav>
@@ -768,7 +768,7 @@ function enableLookup(){
  }
 }
 function register(){
- app.innerHTML=`<form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" class="plain" id="return">Volver</button></div>
+ app.innerHTML=`<form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" id="return"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver</button></div>
  <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(current||state.prefs.group)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
  <div class="pair"><label>Expansión<input required id="code" autocomplete="off" aria-controls="suggestions" aria-expanded="false" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
  <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
@@ -931,6 +931,7 @@ installButton.onclick=async()=>{
  modal.showModal()
 }
 </script></html>
+
 
 
 
