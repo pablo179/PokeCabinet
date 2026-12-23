@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /users/{uid}/inventory/{item} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com';
+   }
+   function valid() {
+    let d = request.resource.data;
+    return item == 'meta'
+      ? d.keys().hasOnly(['groups','rev']) && d.groups is map && d.rev is int && d.rev > 0
+      : d.keys().hasOnly(['code','number','name','group','qty'])
+        && d.group is string && d.code is string && d.number is string && d.name is string
+        && d.qty is int && d.qty > 0
+        && d.group in getAfter(/databases/$(database)/documents/users/$(uid)/inventory/meta).data.groups;
+   }
+   allow read: if owner();
+   allow create, update: if owner() && valid();
+   allow delete: if owner() && item != 'meta';
+  }
+ }
+}

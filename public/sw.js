@@ -1,6 +1,6 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'2'
-const files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
+const version=prefix+'3'
+const files=['index.html','firebase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const urls=files.map(path=>new URL(path,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(urls.map(url=>new Request(url,{cache:'reload'}))))
