@@ -1,5 +1,5 @@
 const prefix='cartadex:'+self.registration.scope+':'
-const version=prefix+'7'
+const version=prefix+'8'
 const mediaCache=prefix+'images'
 const lookupCache=prefix+'catalog'
 const limits=new Map([[mediaCache,400],[lookupCache,800]])
@@ -19,7 +19,7 @@ async function cachedRequest(req,media){
  const bucket=media?mediaCache:lookupCache
  const cache=await caches.open(bucket).catch(()=>null)
  const hit=await cache?.match(req).catch(()=>null)
- if(hit)return hit
+ if(hit&&req.cache!=='reload')return hit
  try{
   const res=await fetch(req)
   if(res.ok&&res.headers.get('content-type')?.startsWith(media?'image/':'application/json')){

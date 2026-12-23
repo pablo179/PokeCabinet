@@ -16,6 +16,8 @@ body{background:#f4f6f5;color:#15383a}header{padding:16px 0 10px}.brand,aside,#s
 #lookup img{width:clamp(108px,34vw,150px);flex:none;aspect-ratio:5/7;object-fit:contain;border-radius:6px}
 #lookup strong{display:block;font-size:17px;color:#15383a}
 #suggestions{max-height:190px;overflow:auto;border:1px solid #c5dcd6;border-radius:12px;background:white}#suggestions button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid #edf2f1;border-radius:0;font-weight:500}#suggestions b{color:#07685c;display:inline-block;min-width:54px}#suggestions button:focus{outline-offset:-3px}.estimate{color:#07685c;background:#e7f4ee;padding:0 12px;border-radius:12px}.estimate[open]{padding-bottom:12px}.unitPrice,#viewerPrice{display:block;color:#07685c;margin-top:4px;font-size:13px}#viewerPrice{margin-bottom:6px}#viewer img{max-height:clamp(150px,calc(100dvh - 305px),65dvh)}
+#viewer .pricePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;background:#e8f5ef;border-radius:12px;padding:10px;margin:8px 0}
+#viewerPrice{font-size:15px;margin:0}#priceSource,#priceResult{display:block;font-size:12px}#refreshPrice{max-width:110px;color:#07685c;padding:6px}#priceResult{grid-column:1/-1}#priceResult:empty{display:none}#viewer img{max-height:clamp(150px,calc(100dvh - 365px),62dvh)}
 </style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -462,8 +464,55 @@ function inventory(){
 async function showCard(r,controls,openLocation){
  const viewer=$('viewer')
  viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">×${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
- const info=document.createElement('small')
- info.id='viewerPrice';info.textContent=priceLine(r.key,true);viewer.append(info)
+ viewer.insertAdjacentHTML('beforeend','<div class="pricePanel"><div><strong id="viewerPrice"></strong><small id="priceSource"></small></div><button type="button" id="refreshPrice">Actualizar precio</button><small id="priceResult" role="status"></small></div>')
+ const refresh=$('refreshPrice'),result=$('priceResult')
+ function paintPrice(){
+  $('viewerPrice').textContent=priceLine(r.key)
+  $('priceSource').textContent=priceLine(r.key,true).slice(priceLine(r.key).length+3)
+  for(const el of document.querySelectorAll('.unitPrice'))if(el.dataset.key===r.key)el.textContent=priceLine(r.key)
+  const summary=document.querySelector('.estimate')
+  if(summary){
+   const expanded=summary.open
+   summary.outerHTML=estimate(current?rows(current):state.rows)
+   document.querySelector('.estimate').open=expanded
+  }
+ }
+ paintPrice()
+ async function lookupCard(signal,fresh=false){
+  const lang='es-mx'
+  const query='sets?abbreviation.official='+encodeURIComponent('eq:'+r.code)
+  let sets=await catalog(lang+'/'+query,signal)
+  if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,signal)
+  const [local,denom]=r.number.split('/')
+  if(denom)sets=sets?.filter(s=>Number(denom)===s.cardCount?.official)
+  if(sets?.length!==1)throw Error()
+  const path='/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local)
+  return await catalog(lang+path,signal,fresh)||await catalog('en'+path,signal,fresh)
+ }
+ let updating
+ refresh.onclick=async()=>{
+  refresh.disabled=true
+  refresh.textContent='Consultando…'
+  result.textContent=''
+  updating=new AbortController()
+  const timeout=setTimeout(()=>updating.abort(),10000)
+  try{
+   const card=await lookupCard(updating.signal,true)
+   if(!viewer.open||!refresh.isConnected||updating.signal.aborted)return
+   if(!card||cardKey(r.code,card.localId)!==r.key||!savePrice(r.key,card.pricing,true)){
+    result.textContent='TCGdex no devolvió un precio disponible.'
+    return
+   }
+   paintPrice()
+   result.textContent='Precio actualizado · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})
+  }catch{
+   result.textContent=(navigator.onLine?'No se pudo consultar TCGdex.':'Sin conexión.')+(priceFor(r.key)?' Se conserva el precio anterior.':' Inténtalo de nuevo más tarde.')
+  }finally{
+   clearTimeout(timeout)
+   refresh.disabled=false
+   refresh.textContent='Actualizar precio'
+  }
+ }
  const actions=controls.cloneNode(true)
  viewer.append(actions)
  actions.onclick=e=>{
@@ -476,24 +525,11 @@ async function showCard(r,controls,openLocation){
  const timer=setTimeout(()=>controller.abort(),12000)
  viewer.querySelector('button').onclick=()=>viewer.close()
  viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
- viewer.addEventListener('close',()=>{clearTimeout(timer);controller.abort();image.removeAttribute('src')},{once:true})
+ viewer.addEventListener('close',()=>{clearTimeout(timer);controller.abort();updating?.abort();image.removeAttribute('src')},{once:true})
  viewer.showModal()
  try{
-  const lang='es-mx'
-  const query='sets?abbreviation.official='+encodeURIComponent('eq:'+r.code)
-  let sets=await catalog(lang+'/'+query,controller.signal)
-  if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,controller.signal)
-  const [local,denom]=r.number.split('/')
-  if(denom)sets=sets?.filter(s=>Number(denom)===s.cardCount?.official)
-  if(sets?.length!==1)throw Error()
-  const path='/sets/'+encodeURIComponent(sets[0].id)+'/'+encodeURIComponent(local)
-    const card=await catalog(lang+path,controller.signal)||await catalog('en'+path,controller.signal)
-  if(card&& !controller.signal.aborted&&savePrice(r.key,card.pricing)){
-   info.textContent=priceLine(r.key,true)
-   for(const el of document.querySelectorAll('.unitPrice'))if(el.dataset.key===r.key)el.textContent=priceLine(r.key)
-   const summary=document.querySelector('.estimate')
-   if(summary)summary.outerHTML=estimate(current?rows(current):state.rows)
-  }
+  const card=await lookupCard(controller.signal)
+  if(card&&!controller.signal.aborted&&refresh.isConnected&&viewer.open&&savePrice(r.key,card.pricing))paintPrice()
   if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
   image.alt=card.name
   image.crossOrigin='anonymous'
@@ -572,9 +608,10 @@ function priceFor(key){
  }
  return priceCache.get(key)
 }
-function savePrice(key,pricing){
+function savePrice(key,pricing,refresh=false){
  const saved=priceFor(key)
- if(saved||!pricing)return saved
+ if(saved&&!refresh)return saved
+ if(!pricing)return
  const tcg=pricing.tcgplayer,cm=pricing.cardmarket
  const options=[]
  if(tcg?.unit==='USD'){
@@ -609,9 +646,9 @@ function estimate(items){
 }
 
 const catalogCache=new Map()
-async function catalog(path,signal){
- if(catalogCache.has(path))return catalogCache.get(path)
- const response=await fetch('https://api.tcgdex.net/v2/'+path,{signal,credentials:'omit'})
+async function catalog(path,signal,refresh=false){
+ if(!refresh&&catalogCache.has(path))return catalogCache.get(path)
+ const response=await fetch('https://api.tcgdex.net/v2/'+path,{signal,credentials:'omit',cache:refresh?'reload':'default'})
  if(response.status===404)return null
  if(!response.ok)throw Error('TCGdex')
  const data=await response.json()
