@@ -42,6 +42,12 @@ Cartadex es una aplicación web instalable (PWA) para móvil y escritorio. Este 
 
 El inventario general se calcula a partir de los grupos. No se puede eliminar ni seleccionar como destino.
 
+### Energías del mazo
+
+Dentro de un grupo, pulsa **Agregar energía**, elige uno de los ocho tipos básicos e indica cuántas copias quieres sumar. Toca el tipo registrado para ajustar su cantidad o usa cero para quitarlo. Al eliminar el grupo se eliminan también sus cantidades de energía básica.
+
+Con 48 cartas registradas y 12 energías básicas, el grupo muestra 60 cartas. Solo las 48 registradas participan en el inventario general y la valoración. Usa **Agregar carta** para registrar energías especiales con su expansión y número. Para modificar las energías básicas se requiere conexión.
+
 ### Instalar en el celular
 
 - **Android:** abre la web en Chrome y pulsa **Instalar app** o usa la opción de instalación del menú del navegador.
@@ -83,7 +89,7 @@ En la pantalla principal, abre **Respaldo del inventario** para exportar o impor
 
 [Ver ejemplo completo de JSON v2](docs/ejemplo.json) · Contiene siete copias de Riolu en dos grupos. **Usa una cuenta de prueba** si quieres importarlo, porque es un respaldo completo.
 
-Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma de las cantidades de `locations`. El campo `totalQuantity` reúne las copias de todas las cartas. Al analizar el archivo, suma las cantidades de las cartas o las de sus ubicaciones una sola vez.
+Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma de las cantidades de `locations`. La lista `basicEnergies` guarda el grupo, el tipo y la cantidad de cada energía básica. En un archivo de grupo, `totalQuantity` suma las cartas y las energías básicas. En el respaldo completo, `totalQuantity` cuenta solo las cartas del inventario. Para reconstruir un mazo desde el respaldo, suma sus ubicaciones de `cards` y sus entradas en `basicEnergies` una sola vez.
 
 ## Desarrollo local
 
@@ -123,7 +129,7 @@ Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `pyth
 
 La aplicación escucha la colección `users/{uid}/inventory` de la cuenta activa.
 
-- El documento `meta` contiene los grupos con su nombre y orden, además de la revisión `rev`.
+- El documento `meta` contiene los grupos con su nombre, orden y cantidades de energías básicas, además de la revisión `rev`.
 - Cada documento de existencias representa una carta en un grupo y almacena `code`, `number`, `name`, `group` y `qty`.
 - Las altas usan incrementos atómicos. Los movimientos y ajustes comprueban la revisión dentro de una transacción. El total general se calcula a partir de las ubicaciones.
 
@@ -174,3 +180,4 @@ Para [reportar un problema](https://github.com/pablo179/Pokedex/issues), indica 
 Cartadex es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
 
 Este repositorio no incluye actualmente una licencia de distribución del código.
+

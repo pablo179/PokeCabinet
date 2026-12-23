@@ -36,6 +36,20 @@ dialog::backdrop{touch-action:none}
 .groupTools button:hover,.groupTools button:active{background:#e4ebe8}
 @media(pointer:coarse){.groupTools button{min-height:44px}}
 @media(max-width:360px){.groupTools button{padding-inline:6px;font-size:12px}}
+
+#addEnergy{color:#07685c;background:#e4f4ee;border-color:#9dcec2}
+.energyPicker{min-width:0;padding:0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.energyPicker legend{padding:0 0 8px;font-size:14px;font-weight:600}
+.energyPicker label{position:relative;cursor:pointer}
+.energyPicker input{position:absolute;opacity:0;width:1px;height:1px}
+.energyPicker span,.energies button{display:flex;align-items:center;gap:7px;padding:8px;border-radius:11px;border:1px solid #cbdad6;min-height:44px}
+.energyPicker input:checked+span{background:#d9f1e9;border-color:#07685c;box-shadow:inset 0 0 0 1px #07685c}
+.energyPicker input:focus-visible+span{outline:3px solid #48b59b}
+.energyPicker i,.energies i{width:13px;height:13px;flex:none;border-radius:50%}
+.energies h2{font-size:15px;margin-bottom:7px}
+.energies .row{justify-content:flex-start;gap:6px}
+#modal form:has(.energyPicker){grid-template-columns:minmax(0,1fr);gap:12px}
+@media(max-width:360px){#modal:has(.energyPicker){padding:14px}.energyPicker label{font-size:13px}}
 </style>
 <header><span class="brand"><img src="./icon-180.png" alt="">Cartadex</span><button id="installApp">Instalar app</button></header>
 <aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
@@ -96,7 +110,7 @@ function receive(snap){
  const meta=snap.docs.find(d=>d.id==='meta')?.data()
  if(!meta&&fromCache&&!state){app.textContent='Esperando conexión para cargar el inventario…';return}
 
- const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order})).sort((a,b)=>a.order-b.order)
+ const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order,energy:g.energy||{}})).sort((a,b)=>a.order-b.order)
  const records=snap.docs.filter(d=>d.id!=='meta').map(d=>d.data())
  const changed=!state||state.rev!==(meta?.rev||0)||snap.docChanges().length>0
  if(!changed)return
@@ -168,7 +182,7 @@ async function save(next,msg,after,addition=null){
   await FB.runTransaction(db,async tx=>{
    const snapshot=await tx.get(meta)
    if((snapshot.data()?.rev||0)!==next.rev)throw Error('stale')
-   const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i}]))
+   const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{}}]))
    tx.set(meta,{groups,rev:next.rev+1})
    for(const id of before.keys())tx.delete(FB.doc(ref,id))
    for(const [id,data] of changes)tx.set(FB.doc(ref,id),data)
@@ -214,7 +228,7 @@ function render(){
  $('new').onclick=()=>edit()
  if($('start')){$('start').onclick=()=>edit();return}
  function list(){
- $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id)))}</small></button>`:'').join('')||'Sin coincidencias'
+ $('list').innerHTML=state.groups.map((g,i)=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><i style="--color:${['#56bba6','#f7b653','#9c95db','#ef9179'][i%4]}"></i>${esc(g.name)}<small>${count(total(rows(g.id))+energyCount(g))}</small></button>`:'').join('')||'Sin coincidencias'
  }
  $('find').oninput=list;list()
  $('list').onclick=e=>{const b=e.target.closest('button');if(b)go('group',b.dataset.id)}
@@ -387,23 +401,81 @@ function moveSelection(cards){
  $('allCopies').onclick=()=>update(true)
  update()
 }
+const energyTypes=[
+ ['Planta','#449743'],['Fuego','#d74528'],['Agua','#287acf'],['Rayo','#edbd13'],
+ ['Psíquica','#9860ba'],['Lucha','#b05a36'],['Oscura','#293e49'],['Metálica','#86949b']
+]
+function energyEntries(g){
+ return energyTypes.filter(([type])=>Number.isSafeInteger(g.energy?.[type])&&g.energy[type]>0)
+  .map(([type,color])=>({type,color,quantity:g.energy[type]}))
+}
+function energyCount(g){return energyEntries(g).reduce((n,e)=>n+e.quantity,0)}
+function energyLabel(n){return n===1?'1 energía básica':n+' energías básicas'}
+function energySection(g){
+ const entries=energyEntries(g)
+ if(!entries.length)return ''
+ return `<section class="energies"><h2>Energías básicas</h2><div class="row wrap">${entries.map(({type,color,quantity})=>
+  `<button data-energy="${type}" aria-label="Ajustar energía ${type}, ${quantity}"><i style="background:${color}"></i>${type} ×${quantity}</button>`).join('')}</div></section>`
+}
+function energyDialog(g,editing){
+ const old=type=>g.energy?.[type]||0
+ const picker=editing?`<strong>Energía ${editing}</strong>`:
+  `<fieldset class="energyPicker"><legend>Elige el tipo</legend>${energyTypes.map(([type,color])=>
+  `<label><input type="radio" name="energyType" value="${type}" required><span><i style="background:${color}"></i>${type}</span></label>`).join('')}</fieldset>`
+ popup(editing?'Ajustar energía':'Agregar energía básica',picker+
+  `<label for="energyQty">${editing?'Cantidad en el grupo':'Cantidad a agregar'}</label>
+  <div class="stepper"><button type="button" id="energyLess" aria-label="Restar una energía">−</button>
+  <input id="energyQty" required type="number" inputmode="numeric" min="${editing?0:1}" max="999999" value="${editing?old(editing):1}">
+  <button type="button" id="energyMore" aria-label="Sumar una energía">+</button></div>
+  <small id="energyHint" role="status"></small>
+  <small>Solo cuentan en este grupo. Para energías especiales usa «Agregar carta».</small>`,
+  editing?'Guardar':'Agregar',()=>{
+   const type=chosen(),qty=target()
+   if(!type||!Number.isSafeInteger(qty)||qty<0||qty>999999)return alert('Revisa el tipo y la cantidad.')
+   if(!qty&&!confirm('¿Quitar todas las energías de tipo '+type+' de este grupo?'))return
+   const next=structuredClone(state),dest=next.groups.find(x=>x.id===g.id)
+   dest.energy??={}
+   if(qty)dest.energy[type]=qty
+   else delete dest.energy[type]
+   save(next,'Energía '+type+' ×'+qty,render)
+  })
+ const amount=$('energyQty')
+ const chosen=()=>editing||modal.querySelector('input[name="energyType"]:checked')?.value
+ const target=()=>amount.valueAsNumber+(editing?0:old(chosen()))
+ function update(){
+  const type=chosen(),qty=target()
+  const valid=!!type&&amount.checkValidity()&&qty<=999999
+  modal.querySelector('.primary').disabled=!valid
+  $('energyHint').textContent=!type?'Selecciona una energía básica.':!valid?'Revisa la cantidad.':
+   type+' ×'+qty+' · Total del grupo: '+count(total(rows(g.id))+energyCount(g)-old(type)+qty)
+ }
+ $('energyLess').onclick=()=>{amount.stepDown();update()}
+ $('energyMore').onclick=()=>{amount.stepUp();update()}
+ modal.querySelector('form').oninput=update
+ update()
+}
+
 function detail(){
  const g=group(current),items=rows(current)
  app.innerHTML=`<div class="stack"><section class="groupTitle">
  <h1>${esc(g.name)}</h1>
- <small>${count(total(items))} · ${items.length===1?'1 carta distinta':items.length+' cartas distintas'}</small>
+ <small id="groupCount">${energyCount(g)?`<strong>${count(total(items)+energyCount(g))}</strong> · ${total(items)} registradas + ${energyLabel(energyCount(g))}`:count(total(items))+' · '+(items.length===1?'1 carta distinta':items.length+' cartas distintas')}</small>
  <div class="groupTools"><button id="back">‹ Cartadex</button><button id="rename">Renombrar</button><button class="danger" id="delete">Eliminar</button></div>
  </section>${estimate(items)}
  <button id="here" class="primary">＋ Agregar carta a este grupo</button>
+ <button id="addEnergy">＋ Agregar energía</button>
+ ${energySection(g)}
  <button id="download">↓ Exportar grupo en JSON</button>
  <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
  <div id="list" class="stack"></div></div>`
  $('back').onclick=()=>go('home');$('here').onclick=()=>go('add',current)
+ $('addEnergy').onclick=()=>energyDialog(g)
+ for(const b of app.querySelectorAll('[data-energy]'))b.onclick=()=>energyDialog(g,b.dataset.energy)
  $('download').onclick=()=>exportJSON(current)
  $('rename').onclick=()=>edit(current)
  $('delete').onclick=()=>{
  if(items.length&&state.groups.length===1)return alert('Crea otro grupo para recibir las cartas antes de eliminar este.')
- popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',current)}</select></label>`:''}`,'Eliminar',()=>{
+ popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».${energyCount(g)?' También se quitarán las energías básicas asignadas al grupo.':''}</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',current)}</select></label>`:''}`,'Eliminar',()=>{
  const next=structuredClone(state)
  next.groups=next.groups.filter(g=>g.id!==current)
  next.rows=next.rows.filter(r=>r.group!==current)
@@ -412,7 +484,7 @@ function detail(){
  })
  }
  function list(){
- $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Este grupo todavía no tiene cartas.</div>')
+ $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)} </strong><b class="qty">×${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button><div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button><button data-index="${i}">Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button></div><button data-index="${i}" data-move="1">Mover →</button></div></article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
  }
  const paintSelection=selectionControls(items)
  setupFilters(items,()=>{list();paintSelection()})
@@ -851,8 +923,9 @@ function exportJSON(id){
   if(r.number!==card.number)location.number=r.number
   card.locations.push(location)
  }
+ const basicEnergies=groups.flatMap(g=>energyEntries(g).map(({type,quantity})=>({group:g.name,type,quantity})))
  const data={format:'Cartadex',version:2,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
- groups:[...names.values()],totalQuantity:total(items),cards:[...cards.values()]}
+ groups:[...names.values()],totalQuantity:total(items)+(id?energyCount(groups[0]):0),cards:[...cards.values()],basicEnergies}
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
  const a=document.createElement('a')
  a.href=url
@@ -894,8 +967,19 @@ function parseBackup(data){
   }
   check(sum===c.quantity)
  }
- check(Number.isSafeInteger(data.totalQuantity)&&total(records)===data.totalQuantity)
- return {groups:[...ids].map(([name,id])=>({name,id})),rows:consolidate(records)}
+ const groups=[...ids].map(([name,id])=>({name,id,energy:{}}))
+ const byName=new Map(groups.map(g=>[g.name,g]))
+ const entries=data.basicEnergies===undefined?[]:data.basicEnergies
+ check(Array.isArray(entries))
+ for(const {group:name,type,quantity} of entries){
+  const dest=byName.get(name)
+  check(dest&&energyTypes.some(([t])=>t===type)&&!Object.hasOwn(dest.energy,type))
+  check(Number.isSafeInteger(quantity)&&quantity>0&&quantity<=999999)
+  dest.energy[type]=quantity
+ }
+ const expected=total(records)+(data.scope==='group'?energyCount(groups[0]):0)
+ check(Number.isSafeInteger(data.totalQuantity)&&expected===data.totalQuantity)
+ return {groups,rows:consolidate(records)}
 }
 async function importJSON(file){
  try{
