@@ -1,0 +1,14 @@
+{
+  "editor.formatOnSave": true,
+  "[typescript][typescriptreact][javascript][css][html][json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "public/firebase.js": true,
+    "**/*.generated.*": true,
+    "src/data": true,
+    "package-lock.json": true
+  }
+}

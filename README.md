@@ -144,6 +144,38 @@ El [símbolo vectorial](public/poke-assets/mark.svg) acompaña al nombre en la c
 
 La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [index.html](public/index.html) y verifica el contraste de textos, controles y estados de foco.
 
+## Piloto de React y TypeScript
+
+Usa Node 24.22.0 y Java 21 o superior (recomendado 25). En Linux, macOS y Windows abre dos terminales desde la raíz del repositorio. La primera descarga las dependencias y arranca los emuladores locales de Firebase. La primera ejecución requiere conexión para descargar Firestore.
+
+~~~sh
+npm ci
+npm run emulators
+~~~
+
+En Linux y macOS, si usas nvm, ejecuta `nvm install` en la primera terminal antes de instalar y `nvm use` en la segunda. Comprueba Java con `java -version`. Al cambiar de sistema o arquitectura ejecuta `npm ci` en el equipo de destino para instalar los binarios locales de Vite.
+
+En la segunda ejecuta `npm run dev` y abre [el piloto](http://127.0.0.1:5173/). En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea npm.ps1. El proyecto de prueba es `demo-pokecabinet`. Auth usa el puerto 9199 y Firestore el 8188. Tanto desarrollo como vista previa verifican ambos servicios al arrancar. El inicio usa las cuentas y el inventario de los emuladores. Para ver tu colección real, abre [PokéCabinet en Firebase](https://coucat-c1433.web.app/).
+
+- Edita la galería en `src/Examples.tsx` y sus estilos en `src/App.module.css`. El inicio del piloto se genera desde `public/index.html` con la configuración de prueba de `vite.config.ts`. Instala las extensiones sugeridas por VS Code para formatear al guardar.
+- Ejecuta `npm run format` para aplicar Prettier y `npm run check` para verificar formato, ESLint, tipos estrictos y compilación.
+- Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). El service worker del piloto solo se registra en esta compilación y delega la navegación a la red.
+- Para repetir la prueba automática, detén los emuladores manuales con Ctrl+C y ejecuta `npm run test:pilot` después de `npm run check`. La tarea inicia y detiene sus propios emuladores. GitHub Actions ejecuta estas verificaciones en Ubuntu y macOS al enviar la rama `piloto/fases-1-2` o abrir una solicitud de cambios.
+- Añade los recursos que use el piloto a la lista `assets` de `vite.config.ts`. Vite genera `dist/`. Firebase Hosting publica `public/` con el flujo estable. Para probar la aplicación histórica, usa el puerto 8000 que se indica en la guía de desarrollo local.
+
+La [prueba de inventario](integration/inventory.spec.ts) abre desarrollo y vista previa con dos sesiones independientes de la misma cuenta ficticia. Comprueba el acceso, la navegación y la recarga. Registra tres copias, ajusta a cinco, traslada dos y verifica el reparto 3/2. Tras cancelar y guardar energías, comprueba el 60/60 y el total de cinco copias físicas. Reserva los puertos 5193 y 4193 para esta prueba. Playwright debe tener Chromium instalado o usar el canal indicado en `PILOT_BROWSER`.
+
+Consulta el [plan de migración](docs/plan-migracion-react.md) para ver los entregables de cada etapa.
+
+### Ejemplos de componentes de la fase 2
+
+Con las dependencias instaladas, ejecuta `npm run ui` y abre [los ejemplos](http://127.0.0.1:5174/). El puerto 5174 usa datos ficticios en memoria. Puedes recargar para reiniciar los ejemplos. El botón de tema guarda la preferencia de ese origen. La galería se abre únicamente en el modo de ejemplos. Usa los puertos 5173 y 4173 para comprobar el inicio de la aplicación.
+
+- Cambia los colores en [palette.json](public/poke-assets/palette.json). Vite genera los dos temas y actualiza el CSS al guardar.
+- Edita el [control de copias](src/components/QuantityControl.tsx) y sus [estilos](src/components/QuantityControl.module.css).
+- Consulta el [ejercicio y la comparación con la versión estable](docs/fase-2.md).
+- Para las pruebas instala Chromium una vez con `npx playwright install chromium` y ejecuta `npm test`. Para probar energías usa `npm test -- -g Energías`. Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm test` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd test` en PowerShell. El servidor de pruebas usa el puerto 5175.
+
 ## Desarrollo local
 
 El repositorio de GitHub conserva el nombre histórico `Pokedex`. La aplicación se instala como **PokéCabinet**.

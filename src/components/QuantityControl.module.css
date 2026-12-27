@@ -1,0 +1,57 @@
+.control {
+  --buttonSize: 44px;
+  --stepColor: var(--info);
+  display: inline-flex;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.control > button,
+.control > input {
+  min-width: var(--buttonSize);
+  min-height: var(--buttonSize);
+  padding: 3px;
+  text-align: center;
+  border-radius: 0;
+}
+.control > button:first-child,
+.control > button:last-child {
+  width: var(--buttonSize);
+  background: var(--surfaceElevated);
+  color: var(--stepColor);
+  font-size: 19px;
+}
+.control > button:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.control > button:last-child {
+  border-radius: 0 12px 12px 0;
+}
+.control > :nth-child(2) {
+  margin-inline: -1px;
+  position: relative;
+  color: var(--info);
+  font-size: 16px;
+}
+.control > input {
+  width: 68px;
+  appearance: textfield;
+  color: var(--textPrimary);
+}
+.control > input::-webkit-inner-spin-button,
+.control > input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.control > button:disabled {
+  color: var(--textSecondary);
+  font-weight: 400;
+}
+.control > :focus-visible,
+.control > :enabled:hover {
+  position: relative;
+  z-index: 1;
+  outline-offset: -4px;
+}
+.control .number {
+  padding-inline: 7px;
+}

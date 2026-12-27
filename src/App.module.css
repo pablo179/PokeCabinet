@@ -1,0 +1,135 @@
+:global(*) {
+  box-sizing: border-box;
+}
+:global(body) {
+  margin: 0;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+  background: var(--background);
+  color: var(--textPrimary);
+}
+:global(button),
+:global(input) {
+  font: inherit;
+  font-weight: 650;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--surface);
+  color: var(--textPrimary);
+  border: 1px solid var(--borderControl);
+  padding: 9px;
+  border-radius: 12px;
+}
+:global(button) {
+  cursor: pointer;
+  font-size: 14px;
+}
+:global(button:disabled) {
+  cursor: not-allowed;
+  color: var(--textSecondary);
+  background: var(--surfaceElevated);
+}
+:global(button:enabled:hover) {
+  border-color: var(--focus);
+}
+:global(button:enabled:active) {
+  box-shadow: inset 0 0 0 2px var(--borderControl);
+}
+:global(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+:global(dialog form) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+:global(dialog footer),
+.panel header,
+.panel h1 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+:global(dialog footer button[type='submit']:enabled) {
+  background: var(--primary);
+  color: var(--onPrimary);
+  border-color: transparent;
+}
+:global(dialog footer button[type='submit']:enabled:hover) {
+  background: var(--primaryHover);
+}
+:global(dialog footer button[type='submit']:enabled:active) {
+  background: var(--primaryActive);
+}
+.panel {
+  width: min(92%, 1120px);
+  margin: 24px auto;
+}
+.panel h1 {
+  margin: 0;
+  color: var(--wordmark);
+  font-size: 22px;
+  letter-spacing: -1px;
+  font-weight: 850;
+}
+.panel h2 {
+  font-size: 20px;
+  margin: 28px 0 12px;
+}
+.panel p,
+.panel small:not(.badge) {
+  color: var(--textSecondary);
+  font-size: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  gap: 15px;
+}
+.card,
+.deck {
+  background: var(--surface);
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.card strong {
+  flex: 1 1 100px;
+}
+.card > div {
+  margin-left: auto;
+}
+.deck h3 {
+  margin: 0 0 10px;
+}
+.badge {
+  display: inline-block;
+  font-weight: 650;
+  border-radius: 9px;
+  padding: 6px 9px;
+  line-height: 1.35;
+  background: var(--surfaceElevated);
+  color: var(--warning);
+}
+.badge[data-complete='true'] {
+  color: var(--success);
+}
+
+.panel a {
+  color: var(--info);
+}

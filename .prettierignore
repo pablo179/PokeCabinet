@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+public/
+docs/
+sdk.js
+package-lock.json
+src/data/
+*.generated.*
+*.min.*
+*.md
+firebase*.json
+.github/workflows/firebase-hosting-merge.yml
+.npm-temp/
+test-results/
+playwright-report/

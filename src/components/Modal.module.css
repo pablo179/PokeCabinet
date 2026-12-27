@@ -1,0 +1,31 @@
+.dialog,
+.wide {
+  box-sizing: border-box;
+  width: min(92%, 420px);
+  max-width: 96%;
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--textPrimary);
+  border: 1px solid var(--border);
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 20px;
+}
+.wide {
+  width: min(96%, 740px);
+}
+.dialog::backdrop,
+.wide::backdrop {
+  background: #102e36aa;
+}
+.dialog h2,
+.wide h2 {
+  font-size: 20px;
+  margin: 0 0 14px;
+}
+@media (max-width: 700px) {
+  .wide {
+    max-width: 440px;
+  }
+}
