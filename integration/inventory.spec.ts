@@ -20,7 +20,10 @@ async function signIn(page: Page, url: string, email?: string) {
       .getByText(/Add new account/i)
       .first()
       .click()
-    await auth.getByText(/Auto-generate/).evaluate((el) => el.click())
+    await auth.getByText(/Auto-generate/).evaluate((el) => {
+      if (!(el instanceof HTMLElement)) throw new Error('Control de autenticación inválido')
+      el.click()
+    })
     await auth
       .getByText(/Sign in with Google/i)
       .last()
