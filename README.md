@@ -146,16 +146,19 @@ La [paleta](public/poke-assets/palette.json) define los colores de marca y de am
 
 ## Piloto de React y TypeScript
 
-Usa Node 24.22.0 y Java 21 o superior (recomendado 25). En Linux, macOS y Windows abre dos terminales desde la raíz del repositorio. La primera descarga las dependencias y arranca los emuladores locales de Firebase. La primera ejecución requiere conexión para descargar Firestore.
+Usa Node 24.22.0 y Java 21 o superior (recomendado 25). Desde la raíz del repositorio ejecuta `npm ci` al instalar el proyecto o cambiar de plataforma. Si usas nvm, ejecuta antes `nvm install`. El primer arranque requiere conexión para descargar Firestore.
 
 ~~~sh
-npm ci
-npm run emulators
+npm run dev
 ~~~
 
-En Linux y macOS, si usas nvm, ejecuta `nvm install` en la primera terminal antes de instalar y `nvm use` en la segunda. Comprueba Java con `java -version`. Al cambiar de sistema o arquitectura ejecuta `npm ci` en el equipo de destino para instalar los binarios locales de Vite.
+En Windows Terminal se abre un panel para Firebase y otro para Vite. Desde VS Code en Windows se abre una ventana de Windows Terminal si está disponible. Pulsa Ctrl+C en el panel de Vite para cerrar la sesión de desarrollo. Las cuentas y el inventario de prueba viven en los emuladores. Al detenerlos se descartan los datos temporales.
 
-En la segunda ejecuta `npm run dev` y abre [el piloto](http://127.0.0.1:5173/). En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea npm.ps1. El proyecto de prueba es `demo-pokecabinet`. Auth usa el puerto 9199 y Firestore el 8188. Tanto desarrollo como vista previa verifican ambos servicios al arrancar. El inicio usa las cuentas y el inventario de los emuladores. Para ver tu colección real, abre [PokéCabinet en Firebase](https://coucat-c1433.web.app/).
+Abre [el piloto](http://127.0.0.1:5173/) cuando aparezca el enlace de Vite. Auth y Firestore deben estar listos antes de iniciar la interfaz. El proyecto local es `demo-pokecabinet`. Consulta los puertos de ambos servicios en [firebase.pilot.json](firebase.pilot.json).
+
+- Para usar una sola consola ejecuta `npm run dev:single`. Es la opción automática en Linux, macOS y equipos sin Windows Terminal.
+- Si ya tienes los emuladores en marcha, ejecuta `npm run dev:app`. Para iniciarlos por separado usa `npm run emulators`.
+- En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea npm.ps1. Si Java está fuera del PATH configura `JAVA_HOME`. En Windows también se buscan los JDK instalados en `Program Files/Java`.
 
 - Edita la galería en `src/Examples.tsx` y sus estilos en `src/App.module.css`. El inicio del piloto se genera desde `public/index.html` con la configuración de prueba de `vite.config.ts`. Instala las extensiones sugeridas por VS Code para formatear al guardar.
 - Ejecuta `npm run format` para aplicar Prettier y `npm run check` para verificar formato, ESLint, tipos estrictos y compilación.
