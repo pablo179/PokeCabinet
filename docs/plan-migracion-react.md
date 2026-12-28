@@ -257,6 +257,12 @@ Las rutas de `src/` son propuestas. Mantener esta tabla actualizada a medida que
 | Accesibilidad | Navegar por teclado y tacto en ambos temas, desde 320 px | Foco visible, controles táctiles de 44 px, contraste de texto de 4,5:1 y límites funcionales de 3:1 |
 | Actualización | Abrir la PWA anterior, actualizar y volver a abrir sin red | Arrancan los recursos nuevos y se conservan preferencias y datos previamente disponibles |
 
+### Repetir la aceptación
+
+Ejecuta `npm run check` y `npm run test:e2e` desde la raíz. Las pruebas de [aceptación](../integration/acceptance.spec.ts) pausan la lectura de una transacción en el emulador para que otra sesión confirme siete copias. Al reanudar se exige el aviso de conflicto y se comprueba el resultado después de recargar.
+
+Las pruebas de [accesibilidad](../integration/accessibility.spec.ts) usan Chrome o Chromium con entrada táctil simulada a 320 × 640 en claro y oscuro. Revisan inicio, creación de grupo, registro, grupo, carta ampliada, energías, cantidad e inventario. Comprueban controles activos de 44 × 44 px, navegación por teclado, foco visible y contraste de texto con axe. La [prueba de contraste](../scripts/contrast.test.mjs) comprueba los límites de controles y el foco con las superficies de ambos temas.
+
 ## 9. Primer entregable y criterio de cierre
 
 Para el primer ciclo propongo llegar hasta la fase 2. Es una unidad de trabajo que permite evaluar la facilidad de edición antes de comprometer el resto de la migración.
