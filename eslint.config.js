@@ -7,6 +7,7 @@ export default [
       'node_modules/**',
       '.npm-temp/**',
       'dist/**',
+      'dist-preview/**',
       'test-results/**',
       'playwright-report/**',
       'public/**',

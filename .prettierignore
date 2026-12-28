@@ -14,3 +14,4 @@ firebase*.json
 .npm-temp/
 test-results/
 playwright-report/
+/dist-preview/

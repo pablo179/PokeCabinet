@@ -18,7 +18,7 @@ function CardExample({
   const [quantity, setQuantity] = useState(initial)
   return (
     <article className={styles.card}>
-      <strong>{name}</strong>
+      <strong>{name} este</strong>
       {quantity ? (
         <QuantityControl
           name={name}
@@ -48,7 +48,7 @@ function DeckExample({ name, cards, initial }: { name: string; cards: number; in
         (amount === 1 ? ' carta' : ' cartas')
   return (
     <article className={styles.deck}>
-      <h3>{name}</h3>
+      <h3>{name}</h3> this works?
       <small className={styles.badge} data-complete={diff === 0}>
         {total}/60 · {message}
       </small>

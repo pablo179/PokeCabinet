@@ -5,11 +5,28 @@ name: Publicar PokéCabinet
       - main
 permissions:
   contents: read
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Comprobar y compilar dist/
+        run: npm run check
+      - name: Identificar la compilación de Hosting
+        run: node scripts/release.mjs --stamp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hosting-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'

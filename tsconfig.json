@@ -11,7 +11,8 @@
     "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src",
@@ -19,6 +20,7 @@
     "integration",
     "playwright.pilot.config.ts",
     "playwright.config.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "domain-tests"
   ]
 }

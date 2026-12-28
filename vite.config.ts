@@ -1,66 +1,46 @@
+import { emulatorPage } from './src/pilot/emulatorPage'
+import { applicationBuild, runtimeAssets } from './src/pilot/productionBuild'
+import { connectDeck } from './src/pilot/connectScreens'
 import { buildSync } from 'esbuild'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import { palettePlugin } from './src/styles/palettePlugin'
+import { connectInventory } from './src/pilot/connectInventory'
 import react from '@vitejs/plugin-react'
 import { emulators } from './firebase.pilot.json'
 
 const assets = new Map<string, string>()
-for (const file of readdirSync('public/poke-assets')) {
-  if (
-    /^(mark|favicon|energy-[a-z]+|group-[a-z-]+)\.svg$|^banner-cards-\d+\.webp$|^apple-touch-icon\.png$|^favicon(-32\.png|\.ico)$/.test(
-      file,
-    )
-  )
-    assets.set('/poke-assets/' + file, 'public/poke-assets/' + file)
-}
+for (const file of runtimeAssets) assets.set('/' + file, 'public/' + file)
 assets.set('/deck-review.js', 'public/deck-review.js')
 
+function localAsset(file: string) {
+  return file === 'public/deck-review.js'
+    ? Buffer.from(connectDeck(readFileSync(file, 'utf8')))
+    : readFileSync(file)
+}
 function localHome() {
   const source = readFileSync('public/index.html', 'utf8')
-  const config = {
-    projectId: 'demo-pokecabinet',
-    apiKey: 'demo-key',
-    authDomain: 'demo-pokecabinet.firebaseapp.com',
-  }
-  const html = source
-    .replace(
-      /const firebaseApp=FB.initializeApp\(.*\)/,
-      'const firebaseApp=FB.initializeApp(' + JSON.stringify(config) + ')',
-    )
-    .replace(
-      'const auth=FB.getAuth(firebaseApp)',
-      '$&\nFB.connectAuthEmulator(auth,"http://127.0.0.1:' +
-        emulators.auth.port +
-        '",{disableWarnings:true})',
-    )
-    .replace(
-      /db=FB.initializeFirestore[^\r\n]*/,
-      '$&\nFB.connectFirestoreEmulator(db,"127.0.0.1",' + emulators.firestore.port + ')',
-    )
+  const html = emulatorPage(connectInventory(source))
     .replace("navigator.serviceWorker.register('./sw.js')", 'Promise.resolve()')
-    .replace('<link rel="manifest" href="./manifest.webmanifest">', '')
     .replace('src="./firebase.js"', 'src="./local-sdk.js"')
     .replace(
       '<title>PokéCabinet · Mis cartas</title>',
       '<title>PokéCabinet · Pruebas locales</title>',
     )
-  if (
-    !html.includes('FB.connectAuthEmulator(') ||
-    !html.includes('FB.connectFirestoreEmulator(') ||
-    html.includes('coucat-c1433') ||
-    html.includes('serviceWorker.register(')
-  ) {
-    throw Error('Revisa el aislamiento del inicio local en vite.config.ts')
-  }
+  if (html.includes('serviceWorker.register(')) throw Error('Desactiva el worker en desarrollo')
   return html
 }
 
 function localSdk() {
-  return buildSync({
+  const result = buildSync({
+    outfile: 'local-sdk.js',
+    charset: 'utf8',
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"' },
     stdin: {
       contents:
         readFileSync('sdk.js', 'utf8') +
+        '\nexport * from "./src/pilot/api.ts"' +
         '\nexport {connectAuthEmulator} from "firebase/auth"\nexport {connectFirestoreEmulator} from "firebase/firestore"',
       resolveDir: process.cwd(),
     },
@@ -69,7 +49,15 @@ function localSdk() {
     globalName: 'FB',
     write: false,
     minify: true,
-  }).outputFiles[0].contents
+  })
+  const css = result.outputFiles.find((file) => file.path.endsWith('.css'))!.text
+  const script = result.outputFiles.find((file) => file.path.endsWith('.js'))!.text
+  return Buffer.from(
+    script +
+      ';document.head.appendChild(document.createElement("style")).textContent=' +
+      JSON.stringify(css) +
+      ';',
+  )
 }
 
 async function checkEmulators() {
@@ -112,7 +100,20 @@ function pilot(): Plugin {
     async configureServer(server) {
       const examples = server.config.mode === 'examples'
       if (!examples) await checkEmulators()
-      const sdk = examples ? null : localSdk()
+      let sdk = examples ? null : localSdk()
+      if (!examples) {
+        server.watcher.on('change', (file) => {
+          const path = file.replaceAll('\\', '/')
+          if (
+            path.endsWith('/public/index.html') ||
+            path.endsWith('/sdk.js') ||
+            /\/src\/(features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
+          ) {
+            sdk = localSdk()
+            server.ws.send({ type: 'full-reload' })
+          }
+        })
+      }
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0] ?? ''
         if (path.startsWith('/public/') || path === '/sw.js') {
@@ -122,7 +123,7 @@ function pilot(): Plugin {
         }
         if (!examples && (path === '/' || path === '/index.html')) {
           res.setHeader('Content-Type', 'text/html; charset=utf-8')
-          res.end(localHome())
+          res.end(localHome().replace('<link rel="manifest" href="./manifest.webmanifest">', ''))
           return
         }
         if (path === '/local-sdk.js' && sdk) {
@@ -138,50 +139,50 @@ function pilot(): Plugin {
             ? 'image/svg+xml'
             : 'image/' + path.split('.').pop()
         res.setHeader('Content-Type', mime)
-        res.end(readFileSync(file))
+        res.end(localAsset(file))
       })
-    },
-    transformIndexHtml(html, ctx) {
-      if (ctx.server) return html
-      const worker = html.match(/<script type="module"[^>]+><\/script>/)?.[0]
-      if (!worker) throw Error('Falta el registro del service worker')
-      return localHome() + worker
     },
     async configurePreviewServer() {
       await checkEmulators()
     },
-    generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'local-sdk.js', source: localSdk() })
-      for (const [path, file] of assets)
-        this.emitFile({ type: 'asset', fileName: path.slice(1), source: readFileSync(file) })
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('src/sw.js') })
-    },
   }
 }
 
-export default defineConfig({
-  plugins: [
-    react(),
-    palettePlugin(),
-    pilot(),
-    {
-      name: 'register-production-worker',
-      apply: 'build',
-      transformIndexHtml: {
-        order: 'pre',
-        handler() {
-          return '<!doctype html><html><head></head><body><script type="module" src="/src/register-worker.ts"></script></body></html>'
+export default defineConfig(({ command, mode, isPreview }) => {
+  const testBuild = mode === 'pilot'
+  const hostedPreview = mode === 'hosting-preview'
+  const local = command === 'serve' && !isPreview
+  return {
+    plugins: [
+      react(),
+      palettePlugin(),
+      (local || testBuild) && pilot(),
+      applicationBuild(testBuild ? localHome : hostedPreview ? 'hosting-preview' : undefined),
+    ],
+    publicDir: false,
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+      fs: { deny: ['**/public/**', '**/.git/**', '.env', '.env.*', '*.{crt,pem}'] },
+    },
+    preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+    build: {
+      outDir: testBuild
+        ? 'node_modules/.vite/pilot-build'
+        : hostedPreview
+          ? 'dist-preview'
+          : 'dist',
+      emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('/node_modules/@firebase/firestore/')) return 'firestore'
+            if (id.includes('/node_modules/@firebase/')) return 'firebase'
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+          },
         },
       },
     },
-  ],
-  publicDir: false,
-  server: {
-    host: '127.0.0.1',
-    port: 5173,
-    strictPort: true,
-    fs: { deny: ['**/public/**', '**/.git/**', '.env', '.env.*', '*.{crt,pem}'] },
-  },
-  preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-  build: { outDir: 'dist', emptyOutDir: true },
+  }
 })

@@ -3,7 +3,7 @@ export default async function startPilot() {
   const dev = await createServer({ server: { port: 5193 } })
   try {
     await dev.listen()
-    const compiled = await preview({ preview: { port: 4193 } })
+    const compiled = await preview({ mode: 'pilot', preview: { port: 4193 } })
     return async () => {
       await compiled.close()
       await dev.close()
