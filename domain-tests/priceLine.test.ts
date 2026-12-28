@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createPriceLine } from '../src/pilot/priceLine.ts'
+import { createPriceLine } from '../src/features/pricing/priceLine.ts'
 
 test('El precio por copia refleja la última ficha y solo detalla la fuente al solicitarlo', () => {
   const prices = new Map<string, { cents: number; amount: number; unit: 'USD' | 'EUR' }>()

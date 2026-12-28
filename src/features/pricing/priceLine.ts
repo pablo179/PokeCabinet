@@ -1,4 +1,4 @@
-import type { createPrices } from '../features/pricing/prices.ts'
+import type { createPrices } from './prices.ts'
 
 type Prices = ReturnType<typeof createPrices>
 

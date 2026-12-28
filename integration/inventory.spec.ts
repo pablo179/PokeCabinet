@@ -44,6 +44,7 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(desktop.locator('#suggestions button').first()).toContainText('MEG')
     await desktop.click('#suggestions button >> nth=0')
     // Fichas locales de dos fases para comprobar la consulta automática y la forzada.
+    let marketPrice = 1
     let stage = 'Basic'
     await desktop.route('https://api.tcgdex.net/**', (route) =>
       route.fulfill({
@@ -58,7 +59,7 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
               name: 'Riolu',
               set: { name: 'Prueba', cardCount: { official: 132 } },
               image: 'https://assets.tcgdex.net/test/076',
-              pricing: { tcgplayer: { unit: 'USD', normal: { marketPrice: 1 } } },
+              pricing: { tcgplayer: { unit: 'USD', normal: { marketPrice } } },
             },
       }),
     )
@@ -74,6 +75,10 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(desktop.locator('#name')).toHaveValue('Riolu')
     await expect(desktop.locator('#lookup img')).toBeVisible()
     await desktop.fill('#qty', '3')
+    const initialPrice = '≈ $19.21 MXN por copia'
+    await expect(desktop.locator('#lookup .unitPrice')).toContainText(
+      initialPrice + ' · TCGplayer 1 USD',
+    )
     await desktop.fill('#qty', '0')
     await desktop.click('#submit')
     await expect(desktop.locator('#qty:invalid')).toHaveCount(1)
@@ -84,9 +89,22 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(desktop.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('3')
     await desktop.click('.openCard')
     await expect(desktop.locator('#viewer img')).toBeVisible()
+    await expect(desktop.locator('#viewerPrice')).toHaveText(initialPrice)
+    marketPrice = 2
     await desktop.click('#refreshPrice')
     await expect(desktop.locator('#priceResult')).toContainText('Precio actualizado')
+    const updatedPrice = '≈ $38.42 MXN por copia'
+    await expect(desktop.locator('#viewerPrice')).toHaveText(updatedPrice)
+    await expect(desktop.locator('#priceSource')).toContainText('TCGplayer 2 USD')
     await desktop.click('#viewer button >> nth=0')
+    await expect(desktop.locator('.unitPrice')).toHaveText(updatedPrice)
+    await desktop.click('#here')
+    await desktop.fill('#code', 'MEG')
+    await desktop.fill('#number', '076')
+    await expect(desktop.locator('#lookup .unitPrice')).toContainText(
+      updatedPrice + ' · TCGplayer 2 USD',
+    )
+    await desktop.click('#return')
     await mobile.locator('.cardActions [aria-label^="Sumar una copia"]').tap()
     await expect(desktop.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('4')
     await desktop.click('.cardActions [title="Ajustar cantidad"]')

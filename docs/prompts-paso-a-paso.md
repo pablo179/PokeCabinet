@@ -64,7 +64,7 @@ Pega estas instrucciones al inicio de cada prompt:
 
 **Prompt copiable:**
 
-> Si el cambio requiere modificar la coordinación en `src/application.html`, sigue primero la llamada hasta sus consumidores. El formato del precio por copia ya se extrajo a [priceLine.ts](../src/pilot/priceLine.ts) y cuenta con una [prueba de actualización](../domain-tests/priceLine.test.ts). Úsalo como referencia. Extrae una sola responsabilidad distinta si sus límites están claros, conecta el módulo al flujo real y añade una prueba del comportamiento trasladado. Conserva los contratos con las vistas, la sesión y el repositorio, sin introducir estado global. Si el límite es ambiguo, explica qué dependencia impide separarlo y detente.
+> Si el cambio requiere modificar la coordinación en `src/application.html`, sigue primero la llamada hasta sus consumidores. El formato del precio por copia ya se extrajo a [priceLine.ts](../src/features/pricing/priceLine.ts) y cuenta con una [prueba de actualización](../domain-tests/priceLine.test.ts). Úsalo como referencia. Extrae una sola responsabilidad distinta si sus límites están claros, conecta el módulo al flujo real y añade una prueba del comportamiento trasladado. Conserva los contratos con las vistas, la sesión y el repositorio, sin introducir estado global. Si el límite es ambiguo, explica qué dependencia impide separarlo y detente.
 
 **Criterio de cierre:** la responsabilidad elegida queda en un módulo identificable, conserva una sola ruta de escritura y pasa sus pruebas sin cambiar los demás flujos.
 

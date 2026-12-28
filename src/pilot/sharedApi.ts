@@ -12,7 +12,7 @@ export {
 export { backupMessages } from './backupMessages.ts'
 export { parseBackupJSON, BackupValidationError } from '../features/backups/parseBackup.ts'
 export { exportData } from '../features/backups/exportData.ts'
-export { createPriceLine } from './priceLine.ts'
+export { createPriceLine } from '../features/pricing/priceLine.ts'
 export { createPrices } from '../features/pricing/prices.ts'
 export { valuation } from '../features/pricing/valuation.ts'
 export { createCatalog } from '../services/catalog.ts'
