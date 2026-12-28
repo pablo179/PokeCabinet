@@ -52,7 +52,7 @@ Pega estas instrucciones al inicio de cada prompt:
 
 **Prompt copiable:**
 
-> Comprueba que [la entrada de producción](../src/pilot/productionBuild.ts) integra [el motor completo](../public/deck-review.js) y que [DeckReport](../src/pilot/DeckReport.tsx) recibe el informe, el progreso, el estado del botón y la acción de actualización mediante sus propiedades. Ejecuta la prueba de regresión de la entrada y verifica con fichas locales que una actualización cambia el informe visible y un fallo conserva la ficha anterior. Mantén los chequeos de estructura que protegen el orden de los scripts, los estilos y la inicialización.
+> Comprueba que [la entrada de producción](../src/pilot/productionBuild.ts) integra [el motor completo](../public/deck-review.js) y que [DeckReport](../src/features/decks/DeckReport.tsx) recibe el informe, el progreso, el estado del botón y la acción de actualización mediante sus propiedades. Ejecuta la prueba de regresión de la entrada y verifica con fichas locales que una actualización cambia el informe visible y un fallo conserva la ficha anterior. Mantén los chequeos de estructura que protegen el orden de los scripts, los estilos y la inicialización.
 
 **Criterio de cierre:** la integración de mazos usa contratos explícitos; el build detecta errores reales y no depende de offsets o frases accidentales del script.
 

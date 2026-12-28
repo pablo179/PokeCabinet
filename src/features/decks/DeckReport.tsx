@@ -1,4 +1,4 @@
-import type { analyze } from '../features/decks/analyze'
+import type { analyze } from './analyze'
 
 export interface DeckReportProps {
   report: ReturnType<typeof analyze>
@@ -40,7 +40,7 @@ export function DeckReport({ report, busy, progress, onRefresh }: DeckReportProp
           <small id="reviewProgress" role="status">
             {progress}
           </small>
-          <div id="reviewRows">
+          <div id="reviewRows" aria-busy={busy}>
             {problems.map(({ rule, status, message }, index) => (
               <div className="check" key={rule + index}>
                 <b className={status}>{status === 'error' ? 'Error' : 'Revisar'}</b>

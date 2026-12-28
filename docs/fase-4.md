@@ -11,7 +11,7 @@ Con `npm run dev` puedes editar las pantallas usando cuentas de prueba en los em
 | Búsqueda, expansión y orden de filas | `src/features/inventory/filterCards.ts` |
 | Registro y destino | `src/pilot/Registration.tsx` |
 | Imagen ampliada, precio y acciones de la carta | `src/pilot/Viewer.tsx` |
-| Avisos por formato y composición del mazo | `src/pilot/DeckReport.tsx` |
+| Avisos por formato y composición del mazo | `src/features/decks/DeckReport.tsx` |
 | Importación y exportación v2 | `src/features/backups/` |
 
 ## Convivencia con la versión estable

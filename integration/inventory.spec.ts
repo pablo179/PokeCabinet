@@ -141,13 +141,38 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(rows).toContainText('Falta al menos un Pokémon básico')
     await expect(basics).toHaveText('0')
     await expect(desktop.locator('#composition .row.total b')).toHaveText('2')
-    await desktop.route('https://api.tcgdex.net/**', (route) =>
-      route.fulfill({ status: 503, json: {} }),
+    // Retener solo esta consulta para comprobar la vista mientras la ficha está pendiente.
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await desktop.route(
+      'https://api.tcgdex.net/**',
+      async (route) => {
+        await pending
+        await route.fulfill({ status: 503, json: {} })
+      },
+      { times: 1 },
     )
-    await refresh.click()
+    try {
+      await refresh.click()
+      await expect(refresh).toBeDisabled()
+      await expect(progress).toContainText('0/1')
+      await expect(rows).toHaveAttribute('aria-busy', 'true')
+      await expect(basics).toHaveText('0')
+    } finally {
+      release()
+    }
     await expect(progress).toContainText('Sin actualizar: 1 de 1')
     await expect(rows).toContainText('Falta al menos un Pokémon básico')
     await expect(basics).toHaveText('0')
+    await expect(rows).toHaveAttribute('aria-busy', 'false')
+    await expect(refresh).toBeEnabled()
+    stage = 'Basic'
+    await refresh.click()
+    await expect(progress).toHaveText('Se actualizaron 1 fichas.')
+    await expect(basics).toHaveText('2')
+    await expect(rows).not.toContainText('Falta al menos un Pokémon básico')
     await desktop.click('#composition summary')
     await desktop.click('#addEnergy')
     await desktop.fill('dialog[open] input[type=number] >> nth=0', '20')

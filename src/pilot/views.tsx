@@ -8,7 +8,7 @@ import {
 } from '../features/inventory/filterCards'
 import { total } from '../features/inventory/model'
 import { Editor, Restore, Adjust, Batch, Remove } from './Dialogs'
-import { DeckReport, type DeckReportProps } from './DeckReport'
+import { DeckReport, type DeckReportProps } from '../features/decks/DeckReport'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'

@@ -218,7 +218,7 @@ Consulta los requisitos y las instrucciones de uso en el [README](../README.md#d
 | Espacio de las tarjetas | `src/application.html`, `src/pilot/Cards.tsx` | Una, dos y tres columnas y última fila incompleta |
 | Iconos o etiquetas de energías | `src/features/energies/energyTypes.ts` | Ocho tipos, SVG disponibles y nombres persistentes intactos |
 | Criterios de orden | `src/features/inventory/filterCards.ts` | Ambos sentidos y registros sin fecha |
-| Reglas de un formato | `public/deck-review.js`, `src/pilot/DeckReport.tsx` | Casos válidos, prohibidos, reimpresiones y datos incompletos |
+| Reglas de un formato | `public/deck-review.js`, `src/features/decks/DeckReport.tsx` | Casos válidos, prohibidos, reimpresiones y datos incompletos |
 | Precios de referencia | `src/features/pricing/valuation.ts` | Cobertura parcial y cálculo en centavos |
 | Consultas externas | `src/services/catalog.ts` | Respuestas tardías, desconexión y caché |
 
