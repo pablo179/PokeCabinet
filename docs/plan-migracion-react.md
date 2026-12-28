@@ -82,7 +82,7 @@ domain-tests/, integration/, tests/  Pruebas de dominio, integración y componen
 scripts/                             Tareas repetibles de desarrollo y comprobación
 ~~~
 
-La integración de producción está en `src/pilot/productionBuild.ts`; el código de sesión y datos comparte la API tipada con las vistas React de `src/pilot/views.tsx`. La compilación genera `dist/` y no publica los recursos de desarrollo ni las pruebas.
+La integración de producción está en `src/build/productionBuild.ts`; el código de sesión y datos comparte la API tipada con las vistas React de `src/pilot/views.tsx`. La compilación genera `dist/` y no publica los recursos de desarrollo ni las pruebas.
 
 ### Responsabilidades y flujo de datos
 

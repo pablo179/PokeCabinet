@@ -1,5 +1,5 @@
-import { emulatorPage } from './src/pilot/emulatorPage'
-import { applicationBuild, runtimeAssets } from './src/pilot/productionBuild'
+import { emulatorPage } from './src/build/emulatorPage'
+import { applicationBuild, runtimeAssets } from './src/build/productionBuild'
 import { buildSync } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
@@ -97,7 +97,7 @@ function pilot(): Plugin {
           if (
             path.endsWith('/src/application.html') ||
             path.endsWith('/sdk.js') ||
-            /\/src\/(features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
+            /\/src\/(build|features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
           ) {
             sdk = localSdk()
             server.ws.send({ type: 'full-reload' })

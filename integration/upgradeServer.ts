@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { buildSync } from 'esbuild'
 import { preview } from 'vite'
-import { emulatorPage } from '../src/pilot/emulatorPage'
+import { emulatorPage } from '../src/build/emulatorPage'
 
 // Última PWA clásica. Solo esta prueba necesita el historial de Git.
 function classicFile(name: string) {

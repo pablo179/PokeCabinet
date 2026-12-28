@@ -75,7 +75,7 @@ test('Rotación y fecha de revisión', () => {
 test('La entrada de producción incorpora el motor completo sin reconstruirlo por fragmentos', async () => {
   const {
     module: { applicationBuild },
-  } = await runnerImport('./src/pilot/productionBuild.ts')
+  } = await runnerImport('./src/build/productionBuild.ts')
   const plugin = applicationBuild()
   const watched = new Set()
   plugin.buildStart.call({ addWatchFile: (file) => watched.add(file) })

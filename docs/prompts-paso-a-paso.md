@@ -18,7 +18,7 @@ Pega estas instrucciones al inicio de cada prompt:
 
 **Prompt copiable:**
 
-> Revisa `git status --short --branch`, los diffs y los últimos commits. No modifiques archivos. Confirma qué cambios locales debo preservar, qué commit está publicado en Hosting, y distingue la entrada de producción (`src/application.html`/`src/pilot/productionBuild.ts`) de la galería (`index.html`/`src/main.tsx`). Ejecuta solo las comprobaciones seguras que correspondan al objetivo. Resume los tests existentes para el módulo afectado y los fallos encontrados. No uses cuentas reales, no publiques y no continúes con implementaciones.
+> Revisa `git status --short --branch`, los diffs y los últimos commits. No modifiques archivos. Confirma qué cambios locales debo preservar, qué commit está publicado en Hosting, y distingue la entrada de producción (`src/application.html`/`src/build/productionBuild.ts`) de la galería (`index.html`/`src/main.tsx`). Ejecuta solo las comprobaciones seguras que correspondan al objetivo. Resume los tests existentes para el módulo afectado y los fallos encontrados. No uses cuentas reales, no publiques y no continúes con implementaciones.
 
 **Criterio de cierre:** el informe distingue cambios preexistentes, código publicado y verificaciones pertinentes; no atribuye fallos previos al cambio nuevo.
 
@@ -52,7 +52,7 @@ Pega estas instrucciones al inicio de cada prompt:
 
 **Prompt copiable:**
 
-> Comprueba que [la entrada de producción](../src/pilot/productionBuild.ts) integra [el motor completo](../public/deck-review.js) y que [DeckReport](../src/features/decks/DeckReport.tsx) recibe el informe, el progreso, el estado del botón y la acción de actualización mediante sus propiedades. Ejecuta la prueba de regresión de la entrada y verifica con fichas locales que una actualización cambia el informe visible y un fallo conserva la ficha anterior. Mantén los chequeos de estructura que protegen el orden de los scripts, los estilos y la inicialización.
+> Comprueba que [la entrada de producción](../src/build/productionBuild.ts) integra [el motor completo](../public/deck-review.js) y que [DeckReport](../src/features/decks/DeckReport.tsx) recibe el informe, el progreso, el estado del botón y la acción de actualización mediante sus propiedades. Ejecuta la prueba de regresión de la entrada y verifica con fichas locales que una actualización cambia el informe visible y un fallo conserva la ficha anterior. Mantén los chequeos de estructura que protegen el orden de los scripts, los estilos y la inicialización.
 
 **Criterio de cierre:** la integración de mazos usa contratos explícitos; el build detecta errores reales y no depende de offsets o frases accidentales del script.
 
@@ -74,7 +74,7 @@ Pega estas instrucciones al inicio de cada prompt:
 
 **Prompt copiable:**
 
-> Actualiza solo la documentación directamente afectada por el cambio. En `docs/analisis-simplificacion.md`, distingue tareas completadas de riesgos aún presentes y enlaza archivos existentes. En esta guía, elimina o adapta únicamente el prompt que haya quedado obsoleto. No marques una tarea como completada por crear un archivo: exige integración funcional y una prueba pertinente. No reabras la migración de pantallas ni propongas retirar `src/application.html`, `public/deck-review.js` o `src/pilot/productionBuild.ts` mientras tengan consumidores. Actualiza `README.md` solo si un comando o procedimiento público cambió. Revisa enlaces y `git diff`.
+> Actualiza solo la documentación directamente afectada por el cambio. En `docs/analisis-simplificacion.md`, distingue tareas completadas de riesgos aún presentes y enlaza archivos existentes. En esta guía, elimina o adapta únicamente el prompt que haya quedado obsoleto. No marques una tarea como completada por crear un archivo: exige integración funcional y una prueba pertinente. No reabras la migración de pantallas ni propongas retirar `src/application.html`, `public/deck-review.js` o `src/build/productionBuild.ts` mientras tengan consumidores. Actualiza `README.md` solo si un comando o procedimiento público cambió. Revisa enlaces y `git diff`.
 
 **Criterio de cierre:** las recomendaciones apuntan al código actual, las tareas terminadas no aparecen como pendientes y cada pendiente tiene un criterio verificable.
 
