@@ -43,11 +43,17 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.fill('#code', 'MEG')
     await expect(desktop.locator('#suggestions button').first()).toContainText('MEG')
     await desktop.click('#suggestions button >> nth=0')
+    // Fichas locales de dos fases para comprobar la consulta automática y la forzada.
+    let stage = 'Basic'
     await desktop.route('https://api.tcgdex.net/**', (route) =>
       route.fulfill({
         json: route.request().url().includes('/sets?')
           ? [{ id: 'test', cardCount: { official: 132 } }]
           : {
+              id: 'test-076',
+              category: 'Pokemon',
+              stage,
+              legal: { standard: true },
               localId: '076',
               name: 'Riolu',
               set: { name: 'Prueba', cardCount: { official: 132 } },
@@ -98,10 +104,33 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
       await openGroup(page, 'Mazo de prueba')
       await expect(page.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('2')
     }
-    await expect(desktop.locator('#composition')).toContainText('Total')
+    const progress = desktop.locator('#reviewProgress')
+    const refresh = desktop.locator('#runReview')
+    const rows = desktop.locator('#reviewRows')
     await desktop.click('#deckChecks summary')
-    await desktop.click('#runReview')
-    await expect(desktop.locator('#reviewProgress')).toContainText(/Sin actualizar|Se actualizaron/)
+    await desktop.click('#composition summary')
+    const basics = desktop
+      .locator('#composition .row')
+      .filter({ hasText: 'Pokémon básicos' })
+      .locator('b')
+    await expect(basics).toHaveText('2')
+    await expect(rows).not.toContainText('Falta al menos un Pokémon básico')
+    await expect(refresh).toBeEnabled()
+    stage = 'Stage1'
+    await refresh.click()
+    await expect(progress).toHaveText('Se actualizaron 1 fichas.')
+    await expect(refresh).toBeEnabled()
+    await expect(rows).toContainText('Falta al menos un Pokémon básico')
+    await expect(basics).toHaveText('0')
+    await expect(desktop.locator('#composition .row.total b')).toHaveText('2')
+    await desktop.route('https://api.tcgdex.net/**', (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    )
+    await refresh.click()
+    await expect(progress).toContainText('Sin actualizar: 1 de 1')
+    await expect(rows).toContainText('Falta al menos un Pokémon básico')
+    await expect(basics).toHaveText('0')
+    await desktop.click('#composition summary')
     await desktop.click('#addEnergy')
     await desktop.fill('dialog[open] input[type=number] >> nth=0', '20')
     await desktop.fill('dialog[open] input[type=number] >> nth=2', '38')
@@ -313,15 +342,69 @@ test('Tema, cuenta y restauración con confirmación segura', async ({ page }) =
     page.setInputFiles('#jsonFile', {
       name: 'copia.json',
       mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(value)),
+      buffer: Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)),
     })
-  const warning = page.waitForEvent('dialog')
-  const invalid = upload({ ...data, totalQuantity: 9 })
-  const dialog = await warning
-  expect(dialog.message()).toContain('No se pudo leer')
-  await dialog.accept()
-  await invalid
-  await expect(page.locator('.tile')).toHaveText(/Carpeta de respaldo/)
+  const revision = () => page.evaluate('store.getSnapshot().inventory.rev')
+  const before = await revision()
+  expect(before).toBeGreaterThan(0)
+  const secret = 'dato-privado@example.invalid'
+  const card = data.cards[0]
+  const cases: [unknown, string][] = [
+    ['{"' + secret + '":', 'JSON válido'],
+    [{ ...data, format: secret }, 'Formato no admitido'],
+    [{ ...data, version: 3 }, 'Versión no admitida'],
+    [{ ...data, groups: [null] }, 'Revisa los grupos'],
+    [{ ...data, cards: [null] }, 'lista de cartas'],
+    [{ ...data, cards: [{ ...card, locations: [{ group: secret, quantity: 3 }] }] }, 'ubicaciones'],
+    [{ ...data, basicEnergies: [null] }, 'energías básicas'],
+    [{ ...data, totalQuantity: '3' }, 'números enteros'],
+    [{ ...data, cards: [card, card] }, 'cartas duplicadas'],
+    [{ ...data, cards: [{ ...card, quantity: 1 }] }, 'suma de sus ubicaciones'],
+    [{ ...data, cards: [{ ...card, name: secret }], totalQuantity: 9 }, 'total del respaldo'],
+  ]
+  async function rejected(value: unknown, message: string) {
+    const warning = page.waitForEvent('dialog', { timeout: 5000 })
+    const invalid = upload(value)
+    const dialog = await warning
+    const text = dialog.message()
+    await dialog.accept()
+    await invalid
+    expect(text).toContain(message)
+    expect(text).not.toContain(secret)
+    expect(text).not.toContain(data.groups[0])
+    expect(text).not.toContain('copia.json')
+    await expect(page.locator('#modal')).toBeHidden()
+    await expect(page.locator('.tile')).toHaveCount(1)
+    await expect(page.locator('.tile')).toContainText('Carpeta de respaldo')
+    expect(await revision()).toBe(before)
+  }
+  for (const [value, message] of cases) await rejected(value, message)
+  const errors: string[] = []
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  await page.evaluate(() => {
+    File.prototype.text = async () => {
+      throw new DOMException('dato-privado@example.invalid', 'NotReadableError')
+    }
+  })
+  await rejected(data, 'No se pudo abrir el archivo')
+  await page.evaluate(() => {
+    File.prototype.text = async () => {
+      throw new SyntaxError('dato-privado@example.invalid')
+    }
+  })
+  await rejected(data, 'error inesperado')
+  expect(errors).toContain('Error inesperado al preparar la importación del respaldo.')
+  expect(errors.join(' ')).not.toContain(secret)
+  await page.evaluate(() => {
+    Reflect.deleteProperty(File.prototype, 'text')
+  })
+  const unchanged = page.waitForEvent('download')
+  await page.click('#download')
+  const current = JSON.parse(await readFile(await (await unchanged).path(), 'utf8'))
+  for (const key of ['groups', 'groupSettings', 'cards', 'basicEnergies', 'totalQuantity'])
+    expect(current[key]).toEqual(data[key])
   await upload(data)
   await page.click('#cancel')
   await expect(page.locator('.tile')).toHaveCount(1)

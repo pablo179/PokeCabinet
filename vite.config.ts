@@ -1,6 +1,5 @@
 import { emulatorPage } from './src/pilot/emulatorPage'
 import { applicationBuild, runtimeAssets } from './src/pilot/productionBuild'
-import { connectDeck } from './src/pilot/connectDeck'
 import { buildSync } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
@@ -12,11 +11,6 @@ const assets = new Map<string, string>()
 for (const file of runtimeAssets) assets.set('/' + file, 'public/' + file)
 assets.set('/deck-review.js', 'public/deck-review.js')
 
-function localAsset(file: string) {
-  return file === 'public/deck-review.js'
-    ? Buffer.from(connectDeck(readFileSync(file, 'utf8')))
-    : readFileSync(file)
-}
 function localHome() {
   const source = readFileSync('src/application.html', 'utf8')
   const html = emulatorPage(source).replace(
@@ -135,7 +129,7 @@ function pilot(): Plugin {
             ? 'image/svg+xml'
             : 'image/' + path.split('.').pop()
         res.setHeader('Content-Type', mime)
-        res.end(localAsset(file))
+        res.end(readFileSync(file))
       })
     },
     async configurePreviewServer() {

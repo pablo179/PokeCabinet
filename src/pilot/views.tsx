@@ -8,7 +8,7 @@ import {
 } from '../features/inventory/filterCards'
 import { total } from '../features/inventory/model'
 import { Editor, Restore, Adjust, Batch, Remove } from './Dialogs'
-import { DeckReport } from './DeckReport'
+import { DeckReport, type DeckReportProps } from './DeckReport'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'
@@ -93,7 +93,7 @@ export function cards(props: Omit<Parameters<typeof Cards>[0], 'toolbar' | 'cont
   mount(target, <Cards {...props} container={target} toolbar={toolbar} />)
 }
 
-export function deck(container: Element, props: Parameters<typeof DeckReport>[0]) {
+export function deck(container: Element, props: DeckReportProps) {
   mount(container, <DeckReport {...props} />)
 }
 

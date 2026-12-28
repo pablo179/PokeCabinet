@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 import { generateWorker } from './precache'
 import { previewPage } from '../preview/previewPage'
-import { connectDeck } from './connectDeck'
 
 export const runtimeAssets = [
   'mark.svg',
@@ -27,10 +26,13 @@ const styles = '/src/pilot/application.css'
 // El adaptador genera un solo módulo para que los controladores y el análisis
 // compartan el ámbito de la sesión sin publicar objetos globales de Firebase.
 function application(source: string, emulated: boolean, preview: boolean) {
-  const blocks = Array.from(source.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1])
+  // El motor necesita el SDK antes de ejecutarse y debe estar disponible al iniciar la sesión.
+  const scripts = Array.from(source.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g))
+  const blocks = scripts.filter((script) => !script[1]).map((script) => script[2])
   const css = source.match(/<style>([\s\S]*?)<\/style>/)?.[1]
   if (
     blocks.length !== 3 ||
+    scripts.at(-2)?.[1] !== './deck-review.js' ||
     !css ||
     !blocks[2].includes(preview ? 'FB.demo.watch(' : 'FB.initializeApp(')
   )
@@ -58,7 +60,7 @@ function application(source: string, emulated: boolean, preview: boolean) {
     "import '" + styles + "'",
     blocks[0],
     blocks[1],
-    connectDeck(readFileSync('public/deck-review.js', 'utf8')),
+    readFileSync('public/deck-review.js', 'utf8'),
     blocks[2],
     // Solo el navegador de los emuladores usa estas lecturas para comprobar la caché y el valor compartido.
     emulated ? 'Object.assign(globalThis,{store,priceFor})' : '',

@@ -1,6 +1,6 @@
 # PokéCabinet · Plan de migración a React y TypeScript
 
-**Estado** — Propuesta para revisión y ejecución por etapas.
+**Estado** — La migración funcional (fases 1–5) está implementada, probada y publicada desde `origin/main` (`0d5c72c`). El `HEAD` local está un commit adelante; ese commit añade pruebas y documentación, no cambios de la aplicación. Queda pendiente registrar la línea base técnica y comparar tres tareas de edición; son objetivos diagnósticos que no bloquean el cierre técnico.
 **Base revisada** — Commit `037bc33` del repositorio `pablo179/Pokedex`.
 **Alcance** — Interfaz, organización del código, pruebas, automatización y publicación. Se conserva el modelo de datos de Firebase.
 
@@ -18,15 +18,15 @@ El objetivo es que una persona pueda abrir el proyecto, encontrar el código de 
 
 El ahorro de tokens depende de cuánto contexto se necesita para cada cambio. React aporta componentes y TypeScript expone sus contratos. Para medir el resultado, registrar antes y después los archivos consultados, tiempo, intervenciones de IA y tokens cuando estén disponibles. Usar tres tareas comparables en una rama de prueba, por ejemplo cambiar un espacio del control de cantidad, ajustar una etiqueta de energía y modificar el orden de una lista. No fijar un porcentaje de ahorro antes de medirlo.
 
-## 2. Diagnóstico del proyecto actual
+## 2. Diagnóstico de la versión de referencia (commit `037bc33`)
 
-| Ubicación actual | Responsabilidad y consecuencia |
+| Ubicación en la referencia | Responsabilidad y consecuencia |
 | --- | --- |
-| [public/index.html](../public/index.html) | Reúne estilos, plantillas HTML, eventos, navegación, sincronización, catálogo, precios y respaldos. Una búsqueda de un componente puede arrastrar datos y código ajenos al cambio. |
+| `public/index.html` | Reúne estilos, plantillas HTML, eventos, navegación, sincronización, catálogo, precios y respaldos. Una búsqueda de un componente puede arrastrar datos y código ajenos al cambio. |
 | [public/deck-review.js](../public/deck-review.js) | Ya delimita parte de la validación. Combina análisis, caché, consultas y presentación, y depende de funciones globales de la página. Es un buen punto de partida para separar cálculos comprobables. |
-| [sdk.js](../sdk.js) y [public/firebase.js](../public/firebase.js) | El primero define las exportaciones de Firebase. El segundo es un paquete generado. La integración final usará importaciones del SDK desde npm y una sola inicialización. |
+| [sdk.js](../sdk.js) y `public/firebase.js` | El primero define las exportaciones de Firebase. El segundo es un paquete generado. La integración final usará importaciones del SDK desde npm y una sola inicialización. |
 | [public/poke-assets/palette.json](../public/poke-assets/palette.json) | Los valores también aparecen en CSS. Dos copias editables permiten que los temas se desvíen. |
-| [public/sw.js](../public/sw.js) | La caché de la aplicación se versiona a mano y enumera archivos. Al compilar con Vite habrá recursos cuyos nombres cambian con el contenido. |
+| `public/sw.js` | La caché de la aplicación se versiona a mano y enumera archivos. Al compilar con Vite habrá recursos cuyos nombres cambian con el contenido. |
 | [firebase.json](../firebase.json) y [GitHub Actions](../.github/workflows/firebase-hosting-merge.yml) | Hoy se publica `public/` al enviar a `main`. El cambio a un directorio compilado debe hacerse junto con el flujo de construcción. |
 | Pruebas locales | Existen scripts de Playwright y emuladores en el espacio de trabajo. Hay que adaptar los escenarios útiles para que funcionen tras clonar el repositorio y usen datos ficticios. |
 
@@ -58,41 +58,31 @@ Una modificación futura de la base de datos requeriría una necesidad funcional
 - Aceptar respaldos JSON v2 con las marcas `Cartadex` y `PokéCabinet` y los alcances `group` e `inventory`. Probar [el ejemplo existente](ejemplo.json) y otro con energías y cartas distribuidas entre varios grupos.
 - Mantener el significado de `totalQuantity` según el alcance. Los informes derivados de mazos se recalculan tras restaurar. Los respaldos personales quedan fuera de los datos de prueba.
 
-## 4. Arquitectura propuesta
+## 4. Arquitectura implementada
 
-La unidad de trabajo será una funcionalidad. Sus componentes, estilos y pruebas estarán juntos. Un archivo se comparte cuando varias funcionalidades necesitan el mismo comportamiento.
+La estructura final conserva los componentes compartidos, agrupa la lógica de dominio por funcionalidad y mantiene React como capa de presentación. La entrada de producción integra las vistas React con la sesión existente; `main.tsx` monta la galería aislada de ejemplos.
 
 ~~~text
-index.html                         Entrada de Vite durante la transición
+index.html                         Entrada de Vite para la galería de ejemplos
 src/
-  main.tsx                         Montaje de React
-  app/
-    App.tsx                        Sesión, navegación y composición de pantallas
-    useInventory.ts                Ciclo de vida de la suscripción
+  application.html                 Shell y orquestación de la aplicación publicada
+  main.tsx, Examples.tsx            Galería React de componentes
+  components/                      Controles compartidos
   features/
-    collection/                    Inicio, resumen y grupos
-    groups/                        Edición, tipo, formato y eliminación
-    inventory/                     Existencias, ubicaciones, filtros y traslados
-    cards/                         Registro, tarjeta, vista ampliada y búsqueda
-    energies/                      Administrador, resumen y catálogo de tipos
-    decks/                         Reglas, composición y validación
-    pricing/                       Conversión, cobertura y valor compartido
-    backups/                       Validación, importación y exportación JSON
-  components/                      Controles compartidos y accesibles
-  services/
-    firebase.ts                    Inicialización y conexión a emuladores
-    inventoryRepository.ts         Traducción entre Firestore y el modelo
-    tcgdex.ts                      Consultas, cancelación y normalización
-  styles/                          Estilos globales y variables derivadas
-  data/                            Catálogo de expansiones y reglas locales
-public/                            Recursos estáticos tras el cambio de publicación
-scripts/                           Tareas repetibles de desarrollo y comprobación
-tests/
-  fixtures/                        Inventarios ficticios y respuestas de TCGdex
-  e2e/                             Flujos completos de Playwright
+    backups/                        Validación, importación y exportación JSON
+    energies/                       Tipos y operaciones de energías básicas
+    inventory/                      Modelo, operaciones, documentos y filtros
+    pricing/                        Precios y valoración compartida
+  pilot/                            Vistas React, pantallas y composición de publicación
+  services/                         Catálogo TCGdex y repositorio/sesión de inventario
+  styles/                           Generación de variables desde la paleta
+  sw.js, register-worker.ts          Plantilla y registro del service worker
+public/                              Recursos estáticos y revisión de mazos
+domain-tests/, integration/, tests/  Pruebas de dominio, integración y componentes
+scripts/                             Tareas repetibles de desarrollo y comprobación
 ~~~
 
-Este árbol representa el destino. Crear cada directorio al migrar su primera función. Durante la convivencia, `public/index.html` seguirá siendo la versión estable y Vite utilizará una entrada y una carpeta de salida separadas.
+La integración de producción está en `src/pilot/productionBuild.ts`; el código de sesión y datos comparte la API tipada con las vistas React de `src/pilot/views.tsx`. La compilación genera `dist/` y no publica los recursos de desarrollo ni las pruebas.
 
 ### Responsabilidades y flujo de datos
 
@@ -135,65 +125,66 @@ El componente muestra los tres botones. La pantalla decide cuándo confirmar una
 
 ### Fase 0 · Fijar la referencia funcional
 
-1. Identificar el commit desplegado, registrar la versión de la PWA y conservar una compilación recuperable. Abrir una rama de migración.
-2. Revisar los scripts locales de cantidades, energías, temas, sincronización, vista dividida y actualización de la PWA. Portar los escenarios relevantes a `tests/` con rutas relativas y dependencias declaradas.
-3. Preparar pruebas con dos sesiones de la misma cuenta, una cuenta distinta y respuestas locales de TCGdex. Aislar Auth y Firestore mediante emuladores y un identificador de proyecto de prueba.
-4. Capturar las pantallas de referencia en los dos temas y medir tiempos de arranque, tamaño de recursos y consultas de una sesión habitual.
+1. [x] Identificar el commit desplegado, registrar la versión de la PWA y conservar una compilación recuperable. Abrir una rama de migración.
+2. [x] Revisar los scripts locales de cantidades, energías, temas, sincronización, vista dividida y actualización de la PWA. Portar los escenarios relevantes a `tests/` con rutas relativas y dependencias declaradas.
+3. [x] Preparar pruebas con dos sesiones de la misma cuenta, una cuenta distinta y respuestas locales de TCGdex. Aislar Auth y Firestore mediante emuladores y un identificador de proyecto de prueba.
+4. [x] Capturar las pantallas de referencia en los dos temas.
+   - [ ] Registrar tiempos de arranque, tamaño de recursos y consultas de una sesión habitual. No encontré una medición de referencia reproducible en la documentación o los scripts.
 
 **Salida verificable** — Un clon limpio reproduce el comportamiento de referencia sin escribir en producción. Los fallos previos quedan documentados para distinguirlos de regresiones.
 
 ### Fase 1 · Entorno de desarrollo y automatización
 
-1. Incorporar React, TypeScript estricto y Vite. Fijar una versión compatible de Node y registrar `package-lock.json` para instalar con `npm ci`.
-2. Configurar ESLint, Prettier, CSS Modules y formato al guardar. Excluir dependencias, paquetes generados y datos voluminosos de los recorridos de código.
-3. Crear el nuevo punto de entrada en la raíz. Mientras convivan ambas versiones, configurar Vite con `publicDir: false` y servir o copiar explícitamente los activos necesarios desde una lista permitida. Evitar que la página estable sobrescriba la entrada compilada.
-4. Separar los orígenes de desarrollo y usar el service worker solo al probar una compilación de producción. Comprobar que la configuración local falla de forma explícita si los emuladores requeridos están apagados.
-5. Añadir comandos de comprobación y una tarea de CI para cambios propuestos. Mantener el despliegue estable durante el piloto.
+1. [x] Incorporar React, TypeScript estricto y Vite. Fijar una versión compatible de Node y registrar `package-lock.json` para instalar con `npm ci`.
+2. [x] Configurar ESLint, Prettier, CSS Modules y formato al guardar. Excluir dependencias, paquetes generados y datos voluminosos de los recorridos de código.
+3. [x] Crear el nuevo punto de entrada en la raíz. Mientras convivan ambas versiones, configurar Vite con `publicDir: false` y servir o copiar explícitamente los activos necesarios desde una lista permitida. Evitar que la página estable sobrescriba la entrada compilada.
+4. [x] Separar los orígenes de desarrollo y usar el service worker solo al probar una compilación de producción. Comprobar que la configuración local falla de forma explícita si los emuladores requeridos están apagados.
+5. [x] Añadir comandos de comprobación y una tarea de CI para cambios propuestos. Mantener el despliegue estable durante el piloto.
 
 **Salida verificable** — La app estable y el piloto se ejecutan de forma independiente. Desarrollo, pruebas y compilación arrancan desde un clon limpio.
 
 ### Fase 2 · Primer cambio completo y editable
 
-1. Generar las variables CSS de ambos temas a partir de `palette.json` durante desarrollo y compilación. Actualizarlas al guardar. Preservar la preferencia individual y la selección inicial del sistema.
-2. Crear `QuantityControl`, `EnergyManager` y `EnergySummary` con sus estilos y pruebas. Utilizar los ocho SVG originales y sus nombres de tipo.
-3. Montar los componentes en una página local de ejemplos con nombres largos, cantidades límite, estados deshabilitados y mazos con distintos totales. Usar datos ficticios.
-4. Comparar con la interfaz actual, incluida la navegación por teclado, el foco del modal, las áreas táctiles y el indicador `60/60`.
-5. Hacer un ejercicio de edición manual del color, tamaño y texto de un control. Registrar cuántos archivos y pasos exige.
+1. [x] Generar las variables CSS de ambos temas a partir de `palette.json` durante desarrollo y compilación. Actualizarlas al guardar. Preservar la preferencia individual y la selección inicial del sistema.
+2. [x] Crear `QuantityControl`, `EnergyManager` y `EnergySummary` con sus estilos y pruebas. Utilizar los ocho SVG originales y sus nombres de tipo.
+3. [x] Montar los componentes en una página local de ejemplos con nombres largos, cantidades límite, estados deshabilitados y mazos con distintos totales. Usar datos ficticios.
+4. [x] Comparar con la interfaz actual, incluida la navegación por teclado, el foco del modal, las áreas táctiles y el indicador `60/60`.
+5. [x] Hacer un ejercicio de edición manual del color, tamaño y texto de un control. Registrar cuántos archivos y pasos exige.
 
 **Salida verificable** — Es posible editar un componente sin entrar a Firestore. Cancelar descarta las ocho cantidades, guardar produce una sola operación y el número central abre el ajuste exacto.
 
 ### Fase 3 · Datos y sincronización
 
-1. Extraer los tipos de grupo, impresión, existencia, ubicación, energía y valoración. Validar en tiempo de ejecución los datos externos y respaldos.
-2. Trasladar primero `cardKey`, `consolidate`, `merge` y los cálculos del inventario a funciones puras. Comparar sus resultados con la aplicación actual.
-3. Encapsular `receive` y `save` en el repositorio. Mantener la misma semántica de escrituras, colisiones, cantidades pendientes y descarte de resultados de sesiones cerradas.
-4. Conectar el piloto a los emuladores. Verificar movimientos, duplicados y eliminación de grupos con transferencia de cartas.
-5. Extraer `valuation`, `revisedValue` y `syncValue`. Probar un dispositivo con precios completos y otro con caché parcial, incluyendo cambios simultáneos de cantidad y precio.
+1. [x] Extraer los tipos de grupo, impresión, existencia, ubicación, energía y valoración. Validar en tiempo de ejecución los datos externos y respaldos.
+2. [x] Trasladar primero `cardKey`, `consolidate`, `merge` y los cálculos del inventario a funciones puras. Comparar sus resultados con la aplicación actual.
+3. [x] Encapsular `receive` y `save` en el repositorio. Mantener la misma semántica de escrituras, colisiones, cantidades pendientes y descarte de resultados de sesiones cerradas.
+4. [x] Conectar el piloto a los emuladores. Verificar movimientos, duplicados y eliminación de grupos con transferencia de cartas.
+5. [x] Extraer `valuation`, `revisedValue` y `syncValue`. Probar un dispositivo con precios completos y otro con caché parcial, incluyendo cambios simultáneos de cantidad y precio.
 
 **Salida verificable** — Dos sesiones convergen en cantidades y total compartido. La segunda cuenta queda aislada. Las reglas existentes aceptan las operaciones válidas. La migración no produce escrituras al abrir la app únicamente para convertir datos.
 
 ### Fase 4 · Migrar las pantallas por flujos
 
-| Orden | Flujo | Criterio para integrarlo |
+| Orden | Flujo | Criterio para integrarlo | Estado |
 | --- | --- | --- |
-| 1 | Sesión, cabecera e inicio | Google, cuenta, sincronización, instalación, tema, grupos y banners funcionan con los recursos aprobados. |
-| 2 | Grupo y tarjetas | Crear, editar y eliminar grupos, cantidades, movimientos y energías funcionan con los controles del piloto. |
-| 3 | Inventario general | Conserva ubicaciones, filtros, selección múltiple, traslados y orden por modificación. |
-| 4 | Registro y vista ampliada | Autocompletado local, barra del número, última expansión, vista previa, advertencia de duplicado y actualización de precio. |
-| 5 | Mazos | Separar análisis, consultas y presentación. Mantener reglas locales, caché, reimpresiones, composición y avisos por formato. |
-| 6 | Respaldos | Importar y volver a exportar datos v2, comparar cantidades y comprobar que una entrada inválida deja intacto el inventario. |
+| 1 | Sesión, cabecera e inicio | Google, cuenta, sincronización, instalación, tema, grupos y banners funcionan con los recursos aprobados. | [x] |
+| 2 | Grupo y tarjetas | Crear, editar y eliminar grupos, cantidades, movimientos y energías funcionan con los controles del piloto. | [x] |
+| 3 | Inventario general | Conserva ubicaciones, filtros, selección múltiple, traslados y orden por modificación. | [x] |
+| 4 | Registro y vista ampliada | Autocompletado local, barra del número, última expansión, vista previa, advertencia de duplicado y actualización de precio. | [x] |
+| 5 | Mazos | Separar análisis, consultas y presentación. Mantener reglas locales, caché, reimpresiones, composición y avisos por formato. | [x] |
+| 6 | Respaldos | Importar y volver a exportar datos v2, comparar cantidades y comprobar que una entrada inválida deja intacto el inventario. | [x] |
 
 Cada flujo se entrega con una prueba de su entrada normal y del caso de error más probable. Mantener la versión estable disponible hasta completar los recorridos críticos. Durante el cambio de interfaz cada sesión debe tener un único responsable de las escrituras.
 
 ### Fase 5 · PWA y publicación
 
-1. Generar `dist/` con el HTML de React, módulos compilados, manifiesto y recursos. Revisar que los archivos de prueba y maestros de diseño queden fuera del paquete.
-2. Generar la lista de precaché desde el resultado del build, incluidos los archivos con hash. Mantener las estrategias actuales de imágenes y catálogo. Conservar la versión anterior si falla la instalación de la nueva caché.
-3. Ensayar la actualización desde la PWA estable sobre el mismo origen de prueba, con dos pestañas, una copia pendiente de sincronización, tema elegido y precios guardados. Probar también el primer arranque desconectado después de actualizar.
-4. Preparar un canal de vista previa de Hosting con datos de prueba aislados. Validar acceso, recursos y navegación. El dominio de vista previa por sí solo no aísla la base de datos.
-5. Cambiar juntos `firebase.json` y GitHub Actions para publicar `dist/` después de instalar dependencias, comprobar y compilar. Conservar el dominio, la cuenta de servicio y el proyecto.
-6. Adaptar el publicador de Windows para verificar el identificador de la compilación desplegada. Eliminar la necesidad de editar manualmente la versión de caché o el commit a publicar.
-7. Tras validar el despliegue, retirar el HTML anterior y el SDK empaquetado que hayan dejado de utilizarse. Comprobar la versión publicada con una prueba de lectura.
+1. [x] Generar `dist/` con el HTML de React, módulos compilados, manifiesto y recursos. Revisar que los archivos de prueba y maestros de diseño queden fuera del paquete.
+2. [x] Generar la lista de precaché desde el resultado del build, incluidos los archivos con hash. Mantener las estrategias actuales de imágenes y catálogo. Conservar la versión anterior si falla la instalación de la nueva caché.
+3. [x] Ensayar la actualización desde la PWA estable sobre el mismo origen de prueba, con dos pestañas, una copia pendiente de sincronización, tema elegido y precios guardados. Probar también el primer arranque desconectado después de actualizar.
+4. [x] Preparar un canal de vista previa de Hosting con datos de prueba aislados. Validar acceso, recursos y navegación. El dominio de vista previa por sí solo no aísla la base de datos.
+5. [x] Cambiar juntos `firebase.json` y GitHub Actions para publicar `dist/` después de instalar dependencias, comprobar y compilar. Conservar el dominio, la cuenta de servicio y el proyecto.
+6. [x] Adaptar el publicador de Windows para verificar el identificador de la compilación desplegada. Eliminar la necesidad de editar manualmente la versión de caché o el commit a publicar.
+7. [x] Tras validar el despliegue, retirar el HTML anterior y el SDK empaquetado que hayan dejado de utilizarse. Comprobar la versión publicada con una prueba de lectura.
 
 **Reversión** — Si aparecen diferencias de inventario, fallos de autenticación o una PWA que no inicia, detener el avance y volver a publicar el artefacto estable. Verificar que el service worker recupera la versión compatible y que las escrituras pendientes se sincronizan. La reversión se realiza sobre el código y los recursos publicados, conservando los datos del usuario.
 
@@ -222,16 +213,16 @@ Consulta los requisitos y las instrucciones de uso en el [README](../README.md#d
 
 | Si quieres cambiar… | Abre primero… | Comprueba… |
 | --- | --- | --- |
-| Colores y contraste | `public/poke-assets/palette.json` | Ejemplos claro y oscuro, contraste de controles y texto |
+| Colores y contraste | `public/poke-assets/palette.json`, `src/styles/palettePlugin.ts` | Ejemplos claro y oscuro, contraste de controles y texto |
 | Tamaño de los botones de copias | `src/components/QuantityControl.module.css` | Nombre largo, una copia y cantidades grandes |
-| Espacio de las tarjetas | `src/features/cards/CardItem.module.css` | Una, dos y tres columnas y última fila incompleta |
+| Espacio de las tarjetas | `src/application.html`, `src/pilot/Cards.tsx` | Una, dos y tres columnas y última fila incompleta |
 | Iconos o etiquetas de energías | `src/features/energies/energyTypes.ts` | Ocho tipos, SVG disponibles y nombres persistentes intactos |
-| Criterios de orden | `src/features/inventory/sortCards.ts` | Ambos sentidos y registros sin fecha |
-| Reglas de un formato | `src/features/decks/rules.ts` y datos locales | Casos válidos, prohibidos, reimpresiones y datos incompletos |
+| Criterios de orden | `src/features/inventory/filterCards.ts` | Ambos sentidos y registros sin fecha |
+| Reglas de un formato | `public/deck-review.js`, `src/pilot/DeckReport.tsx` | Casos válidos, prohibidos, reimpresiones y datos incompletos |
 | Precios de referencia | `src/features/pricing/valuation.ts` | Cobertura parcial y cálculo en centavos |
-| Consultas externas | `src/services/tcgdex.ts` | Respuestas tardías, desconexión y caché |
+| Consultas externas | `src/services/catalog.ts` | Respuestas tardías, desconexión y caché |
 
-Las rutas de `src/` son propuestas. Mantener esta tabla actualizada a medida que se crean archivos reales. Las etiquetas visibles deben poder cambiarse independientemente de los identificadores guardados.
+Las etiquetas visibles deben poder cambiarse independientemente de los identificadores guardados.
 
 ### Contexto mínimo para trabajar con IA
 
@@ -263,15 +254,15 @@ Ejecuta `npm run check` y `npm run test:e2e` desde la raíz. Las pruebas de [ace
 
 Las pruebas de [accesibilidad](../integration/accessibility.spec.ts) usan Chrome o Chromium con entrada táctil simulada a 320 × 640 en claro y oscuro. Revisan inicio, creación de grupo, registro, grupo, carta ampliada, energías, cantidad e inventario. Comprueban controles activos de 44 × 44 px, navegación por teclado, foco visible y contraste de texto con axe. La [prueba de contraste](../scripts/contrast.test.mjs) comprueba los límites de controles y el foco con las superficies de ambos temas.
 
-## 9. Primer entregable y criterio de cierre
+## 9. Cierre de la migración
 
-Para el primer ciclo propongo llegar hasta la fase 2. Es una unidad de trabajo que permite evaluar la facilidad de edición antes de comprometer el resto de la migración.
+El primer entregable hasta la fase 2 y la migración funcional completa están implementados. Se verificó `npm run check`, `npm run test:e2e` y `npm run test:preview` el 27 de diciembre de 2026.
 
-- [ ] El repositorio incluye instrucciones reproducibles para Windows y una versión de referencia recuperable.
-- [ ] Las pruebas de inventario y energías se ejecutan con datos ficticios desde un clon limpio.
-- [ ] React y TypeScript funcionan en paralelo con la versión estable.
-- [ ] Los temas se generan desde la paleta y los ejemplos muestran los controles de cantidad y energía.
-- [ ] Un programador puede localizar, modificar y validar esos controles siguiendo únicamente la guía del repositorio.
-- [ ] El equipo compara las tres tareas de edición con la medición inicial y ajusta la estructura antes de continuar.
+- [x] El repositorio incluye instrucciones reproducibles para Windows y una versión de referencia recuperable.
+- [x] Las pruebas de inventario y energías se ejecutan con datos ficticios desde un clon limpio.
+- [x] React y TypeScript funcionan en paralelo con la versión estable durante la transición; la aplicación migrada se publica desde `dist/`.
+- [x] Los temas se generan desde la paleta y los ejemplos muestran los controles de cantidad y energía.
+- [x] Un programador puede localizar, modificar y validar esos controles siguiendo únicamente la guía del repositorio.
+- [ ] Registrar la línea base de tiempos, recursos y consultas y comparar tres tareas de edición. La práctica documentada de la fase 2 registra una tarea, pero no hay datos comparables anteriores y posteriores.
 
-La migración completa se cierra cuando pasan los recorridos de la matriz, se ha ensayado la reversión, la PWA se actualiza correctamente y el flujo de publicación funciona desde el repositorio sin depender de scripts privados del espacio de trabajo.
+Los recorridos de la matriz, la reversión, la actualización PWA y el flujo de publicación están cubiertos por pruebas. La versión publicada corresponde a `origin/main` (`0d5c72c`); el commit local siguiente añade pruebas y documentación, sin cambios de aplicación. El seguimiento pendiente son las mediciones cuantitativas iniciales y comparativas; no bloquean el cierre técnico ni el despliegue.

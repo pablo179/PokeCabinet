@@ -257,7 +257,7 @@ document.getElementById('themeToggle').onclick=()=>{
 FB.views.toolbar()
 const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
-const {norm,total,cardKey,consolidate,groupSettings,energyCount,energyEntries,parseBackup}=FB
+const {norm,total,cardKey,consolidate,groupSettings,energyCount,energyEntries,parseBackupJSON}=FB
 const count=n=>n+' carta'+(n===1?'':'s')
 
 let db,state,screen='home',current='',timer,busy=false
@@ -282,6 +282,7 @@ function loginScreen(){FB.views.login(async()=>{
 const {priceFor,savePrice,rates}=FB.createPrices(
  (key,refresh)=>{if(state?.rows.some(r=>r.key===key))syncValue(refresh)},
  ()=>notify('Precio disponible solo en esta sesión.'))
+const priceLine=FB.createPriceLine(priceFor,rates)
 const store=FB.createSession(db,priceFor,()=>navigator.onLine,notify)
 const syncValue=store.syncValue
 store.subscribe((snapshot,changed)=>{
@@ -571,15 +572,6 @@ function suggestSets(){
  })
 }
 
-const mxFormat=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})
-const money=cents=>'$'+mxFormat.format(cents/100)+' MXN'
-
-function priceLine(key,full=false){
- const p=priceFor(key)
- if(!p)return 'Sin precio de referencia'
- const label='≈ '+money(p.cents)+' por copia'
- return !full?label:label+' · '+(p.unit==='USD'?'TCGplayer':'Cardmarket')+' '+p.amount+' '+p.unit+' × '+rates[p.unit]+' MXN (tasa fija de referencia 2025)'
-}
 // La clave reservada no es un UUID y queda fuera de los grupos del inventario.
 const valuation=(items,rev)=>FB.valuation(items,rev,priceFor)
 
@@ -746,8 +738,15 @@ function exportJSON(id){
 
 async function importJSON(file){
  try{
-  const data=JSON.parse(await file.text()),restored=parseBackup(data)
-  const single=data.scope==='group',next=structuredClone(state)
+  let text
+  try{ text=await file.text() }
+  catch(error){
+   if(error instanceof DOMException&&['NotReadableError','NotFoundError','SecurityError'].includes(error.name))
+    return alert('No se pudo abrir el archivo. Comprueba que esté disponible y vuelve a seleccionarlo.')
+   throw error
+  }
+  const {scope,totalQuantity,groups,rows}=parseBackupJSON(text),restored={groups,rows}
+  const single=scope==='group',next=structuredClone(state)
   if(single){
    const name=restored.groups[0].name
    if(state.groups.some(g=>norm(g.name)===norm(name)))return alert('Ya existe un grupo con ese nombre. No se importó para evitar duplicar copias.')
@@ -758,11 +757,15 @@ async function importJSON(file){
    next.prefs={}
   }
 
- FB.views.restore({name:file.name,groups:restored.groups.length,quantity:data.totalQuantity,
+ FB.views.restore({name:file.name,groups:restored.groups.length,quantity:totalQuantity,
  single:single?restored.groups[0].name:undefined,previous:state.groups.length+' grupos actuales y sus '+count(total(state.rows)),
  cancel:()=>modal.close(),submit:()=>save(next,'Importación completada',()=>go('home'),null,!single)})
 
- }catch{alert('No se pudo leer el respaldo de PokéCabinet. Revisa el formato, los grupos y las cantidades. No se modificó el inventario.')}
+ }catch(error){
+  if(error instanceof FB.BackupValidationError)return alert(FB.backupMessages[error.code]+' No se modificó el inventario.')
+  console.error('Error inesperado al preparar la importación del respaldo.')
+  alert('Ocurrió un error inesperado al preparar la importación. Vuelve a intentarlo. No se modificó el inventario.')
+ }
 }
 
 

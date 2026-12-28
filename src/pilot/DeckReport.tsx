@@ -1,14 +1,14 @@
-interface Report {
-  errors: number
-  warnings: number
-  oldestLookup: string | null
-  checks: { status: 'ok' | 'warning' | 'error'; rule: string; message: string }[]
-  composition: Record<string, number>
-  total: number
+import type { analyze } from '../features/decks/analyze'
+
+export interface DeckReportProps {
+  report: ReturnType<typeof analyze>
+  busy: boolean
+  progress: string
+  onRefresh: () => Promise<void>
 }
 
-export function DeckReport({ report, format }: { report: Report; format?: string }) {
-  const { errors, warnings, checks, composition, total, oldestLookup } = report
+export function DeckReport({ report, busy, progress, onRefresh }: DeckReportProps) {
+  const { errors, warnings, checks, composition, total, oldestLookup, format } = report
   const counts = [
     errors ? errors + (errors === 1 ? ' error' : ' errores') : '',
     warnings ? warnings + (warnings === 1 ? ' aviso' : ' avisos') : '',
@@ -28,10 +28,18 @@ export function DeckReport({ report, format }: { report: Report; format?: string
           </span>
         </summary>
         <div className="report">
-          <button type="button" className="primary" id="runReview">
+          <button
+            type="button"
+            className="primary"
+            id="runReview"
+            disabled={busy}
+            onClick={onRefresh}
+          >
             Actualizar validación
           </button>
-          <small id="reviewProgress" role="status" />
+          <small id="reviewProgress" role="status">
+            {progress}
+          </small>
           <div id="reviewRows">
             {problems.map(({ rule, status, message }, index) => (
               <div className="check" key={rule + index}>

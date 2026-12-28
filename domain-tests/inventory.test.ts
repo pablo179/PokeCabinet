@@ -14,7 +14,12 @@ import {
 } from '../src/features/inventory/model.ts'
 import { setQuantity, transfer, removeGroup } from '../src/features/inventory/operations.ts'
 import { decodeInventory, planChanges, prepareCommit } from '../src/features/inventory/documents.ts'
-import { parseBackup } from '../src/features/backups/parseBackup.ts'
+import {
+  BackupValidationError,
+  parseBackupJSON,
+  parseBackup,
+  type BackupErrorCode,
+} from '../src/features/backups/parseBackup.ts'
 import { exportData } from '../src/features/backups/exportData.ts'
 import {
   shouldSync,
@@ -146,18 +151,86 @@ test('Respaldo v2, formato histórico y energías por grupo', () => {
   assert.equal(energyCount(parseBackup(group).groups[0]), 12)
   assert.equal(total(parseBackup(example).rows), example.totalQuantity)
   assert.equal(total(parseBackup({ ...backup, format: 'Cartadex' }).rows), 7)
-  assert.throws(() => parseBackup({ ...backup, totalQuantity: 8 }))
-  assert.throws(() => parseBackup({ ...backup, cards: [...backup.cards, ...backup.cards] }))
-  assert.throws(() =>
-    parseBackup({ ...backup, basicEnergies: [...backup.basicEnergies, ...backup.basicEnergies] }),
+  assert.deepEqual(
+    parseBackupJSON(JSON.stringify(group)).rows.map((row) => row.qty),
+    [4],
   )
-  assert.throws(() => parseBackup({ ...backup, groupSettings: [null, null] }))
-  assert.throws(() =>
-    parseBackup({
-      ...backup,
-      cards: [{ ...backup.cards[0], locations: [{ group: 'Otra', quantity: 7 }] }],
-    }),
-  )
+})
+
+test('El respaldo distingue errores corregibles sin revelar los datos', () => {
+  const backup = exportData(fixture(), '', fakeReview)
+  const card = backup.cards[0],
+    location = card.locations[0],
+    setting = backup.groupSettings[0]
+  const secret = 'dato-privado@example.invalid'
+  const cases: [BackupErrorCode, unknown][] = [
+    ['UNSUPPORTED_FORMAT', null],
+    ['UNSUPPORTED_FORMAT', { ...backup, format: secret }],
+    ['UNSUPPORTED_FORMAT', { ...backup, scope: 'other' }],
+    ['UNSUPPORTED_VERSION', { ...backup, version: 3 }],
+    ['INVALID_GROUP', { ...backup, scope: 'group' }],
+    ['INVALID_GROUP', { ...backup, groups: [secret, null] }],
+    ['INVALID_GROUP', { ...backup, groupSettings: [null, null] }],
+    ['INVALID_GROUP', { ...backup, groupSettings: [setting] }],
+    [
+      'INVALID_GROUP',
+      { ...backup, groupSettings: [{ ...setting, kind: 'constructor' }, backup.groupSettings[1]] },
+    ],
+    [
+      'INVALID_GROUP',
+      { ...backup, groupSettings: [{ ...setting, format: secret }, backup.groupSettings[1]] },
+    ],
+    ['DUPLICATE_GROUP', { ...backup, groups: ['A', 'a'] }],
+    ['DUPLICATE_SETTINGS', { ...backup, groupSettings: [setting, setting] }],
+    ['INVALID_CARD', { ...backup, cards: [null] }],
+    ['INVALID_CARD', { ...backup, cards: [{ ...card, number: '1/2/3' }] }],
+    ['DUPLICATE_CARD', { ...backup, cards: [card, { ...card, number: '76' }] }],
+    ['INVALID_LOCATION', { ...backup, cards: [{ ...card, locations: [] }] }],
+    ['INVALID_LOCATION', { ...backup, cards: [{ ...card, locations: [null] }] }],
+    [
+      'INVALID_LOCATION',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, group: secret }] }] },
+    ],
+    [
+      'INVALID_LOCATION',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, number: '077' }] }] },
+    ],
+    ['DUPLICATE_LOCATION', { ...backup, cards: [{ ...card, locations: [location, location] }] }],
+    [
+      'INVALID_QUANTITY',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, quantity: 0 }] }] },
+    ],
+    ['CARD_QUANTITY_MISMATCH', { ...backup, cards: [{ ...card, quantity: 8 }] }],
+    ['INVALID_ENERGY', { ...backup, basicEnergies: [null] }],
+    [
+      'INVALID_ENERGY',
+      { ...backup, basicEnergies: [{ ...backup.basicEnergies[0], type: secret }] },
+    ],
+    [
+      'INVALID_QUANTITY',
+      { ...backup, basicEnergies: [{ ...backup.basicEnergies[0], quantity: 1000000 }] },
+    ],
+    [
+      'DUPLICATE_ENERGY',
+      { ...backup, basicEnergies: [...backup.basicEnergies, ...backup.basicEnergies] },
+    ],
+    ['INVALID_QUANTITY', { ...backup, totalQuantity: '7' }],
+    ['INVALID_QUANTITY', { ...backup, cards: [{ ...card, quantity: 0.25 }] }],
+    ['TOTAL_MISMATCH', { ...backup, totalQuantity: 8 }],
+  ]
+  for (const [code, input] of cases) {
+    assert.throws(
+      () => parseBackup(input),
+      (error) =>
+        error instanceof BackupValidationError && error.code === code && error.message === code,
+      code,
+    )
+  }
+  assert.throws(() => parseBackupJSON('{"' + secret + '":'), {
+    name: 'BackupValidationError',
+    code: 'INVALID_JSON',
+    message: 'INVALID_JSON',
+  })
 })
 
 test('Una caché incompleta conserva el total, los traslados mantienen cobertura y las revisiones detectan conflictos', () => {
