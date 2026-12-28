@@ -1,18 +1,22 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { buildSync } from 'esbuild'
 import { preview } from 'vite'
 import { emulatorPage } from '../src/pilot/emulatorPage'
 
-// El HTML y el SW originales se sirven desde public/. Solo se adapta Firebase
+// Última PWA clásica. Solo esta prueba necesita el historial de Git.
+function classicFile(name: string) {
+  return execFileSync('git', ['show', '037bc336c80d5f60bb0ac03f01d249656b5063c5:' + name])
+}
+
 // en memoria para aislar la cuenta y pausar Firestore sin bloquear la descarga del SW.
 export async function staging() {
-  const stable = emulatorPage(readFileSync('public/index.html', 'utf8'))
+  const stable = emulatorPage(classicFile('public/index.html').toString())
   if (!stable.includes('navigator.serviceWorker.register('))
     throw Error('Falta el registro de la PWA estable')
   const sdk = buildSync({
     stdin: {
       contents:
-        readFileSync('sdk.js', 'utf8') +
+        classicFile('sdk.js').toString() +
         '\nexport {connectAuthEmulator} from "firebase/auth"\nexport {connectFirestoreEmulator,disableNetwork} from "firebase/firestore"',
       resolveDir: process.cwd(),
     },
@@ -53,7 +57,7 @@ export async function staging() {
                 ? stable
                 : name === 'firebase.js'
                   ? sdk
-                  : readFileSync('public/' + name),
+                  : classicFile('public/' + name),
             )
           })
         },

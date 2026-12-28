@@ -142,7 +142,7 @@ Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma d
 
 El [símbolo vectorial](public/poke-assets/mark.svg) acompaña al nombre en la cabecera. Los iconos de instalación incluyen variantes para Android e iOS. Las [fuentes de diseño](docs/poke-assets) se conservan fuera del directorio que se publica en Firebase Hosting.
 
-La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [index.html](public/index.html) y verifica el contraste de textos, controles y estados de foco.
+La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [index.html](src/application.html) y verifica el contraste de textos, controles y estados de foco.
 
 ## Piloto de React y TypeScript
 
@@ -160,7 +160,7 @@ Abre [el piloto](http://127.0.0.1:5173/) cuando aparezca el enlace de Vite. Auth
 - Si ya tienes los emuladores en marcha, ejecuta `npm run dev:app`. Para iniciarlos por separado usa `npm run emulators`.
 - En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea npm.ps1. Si Java está fuera del PATH configura `JAVA_HOME`. En Windows también se buscan los JDK instalados en `Program Files/Java`.
 
-- Edita la galería en `src/Examples.tsx` y sus estilos en `src/App.module.css`. El inicio del piloto se genera desde `public/index.html` con la configuración de prueba de `vite.config.ts`. Instala las extensiones sugeridas por VS Code para formatear al guardar.
+- Edita la galería en `src/Examples.tsx` y sus estilos en `src/App.module.css`. El inicio del piloto se genera desde `src/application.html` con la configuración de prueba de `vite.config.ts`. Instala las extensiones sugeridas por VS Code para formatear al guardar.
 - Ejecuta `npm run format` para aplicar Prettier y `npm run check` para verificar formato, ESLint, tipos estrictos y compilación.
 - Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). Esta vista usa el proyecto de Firebase de la versión estable. Tras la primera carga completa, el service worker conserva los recursos de la aplicación para abrirla sin conexión.
 - Para repetir la prueba automática, detén los emuladores manuales con Ctrl+C y ejecuta `npm run test:pilot` después de `npm run check`. La tarea inicia y detiene sus propios emuladores. GitHub Actions ejecuta estas verificaciones en Ubuntu y macOS al enviar la rama `piloto/fases-1-2` o abrir una solicitud de cambios.
@@ -200,7 +200,7 @@ El repositorio de GitHub conserva el nombre histórico `Pokedex`. La aplicación
 La interfaz utiliza HTML, CSS y JavaScript. El SDK de Firebase ya está empaquetado en el repositorio. Para servir la aplicación basta con Git y Python 3, o con otro servidor HTTP estático.
 
 ```sh
-git clone https://github.com/pablo179/Pokedex.git
+git clone https://github.com/pablo179/PokeCabinet.git
 cd Pokedex
 python -m http.server 8000 --bind 127.0.0.1 --directory public
 ```
@@ -214,19 +214,19 @@ Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `pyth
 1. Crea un proyecto de Firebase y registra una aplicación web.
 2. En Authentication, habilita [Google](https://firebase.google.com/docs/auth/web/google-signin) y autoriza `localhost` y el dominio de tu aplicación.
 3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
-4. En [public/index.html](public/index.html), reemplaza el objeto de `FB.initializeApp(...)` por la configuración web de tu proyecto. Revisa también [.firebaserc](.firebaserc) y el flujo de despliegue antes de publicar un fork.
+4. En [src/application.html](src/application.html), reemplaza el objeto de `FB.initializeApp(...)` por la configuración web de tu proyecto. Revisa también [.firebaserc](.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
 
 ### Estructura del repositorio
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| [public/index.html](public/index.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
+| [src/application.html](src/application.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
 | [public/deck-review.js](public/deck-review.js) | Validación, composición y caché de fichas de mazos. |
-| [public/sw.js](public/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
+| [src/sw.js](src/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
 | [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
-| [sdk.js](sdk.js) | Exportaciones del SDK utilizadas para generar `public/firebase.js`. |
+| [sdk.js](sdk.js) | Exportaciones de Firebase que utiliza Vite. |
 | [firestore.rules](firestore.rules) | Autorización por usuario y validación de escrituras. |
 | [firebase.json](firebase.json) | Directorio público y configuración de Firebase Hosting. |
 | [Flujo de GitHub Actions](.github/workflows/firebase-hosting-merge.yml) | Publicación de Hosting al actualizar `main`. |
@@ -241,14 +241,7 @@ La aplicación escucha la colección `users/{uid}/inventory` de la cuenta activa
 
 Las reglas exigen acceso mediante Google y coincidencia del UID con la ruta. Cada cuenta puede gestionar su propio inventario. La configuración web de Firebase es visible en el navegador. Nunca incluyas claves privadas de cuentas de servicio, tokens ni respaldos personales en el repositorio.
 
-### Regenerar el SDK
-
-Solo hace falta al cambiar las dependencias o las exportaciones de `sdk.js`. Desde la raíz, con Node.js y npm disponibles, ejecuta:
-
-```sh
-npm install --no-save --package-lock=false firebase@13.5.1 esbuild@0.28.2
-npx esbuild sdk.js --bundle --minify --global-name=FB --outfile=public/firebase.js
-```
+Vite empaqueta las exportaciones de `sdk.js` durante la compilación. La prueba de actualización requiere el historial de Git con el commit `037bc33`.
 
 ## Comprobaciones antes de publicar
 
@@ -263,12 +256,12 @@ npx esbuild sdk.js --bundle --minify --global-name=FB --outfile=public/firebase.
 
 En Windows, abre `Publicar-PokeCabinet.cmd` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `node scripts/release.mjs --verify`.
 
-Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/Pokedex/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica esa carpeta en el canal `live` de Firebase Hosting.
+Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica esa carpeta en el canal `live` de Firebase Hosting.
 
 1. Ejecuta `npm run check` para validar el paquete localmente. Vite genera la versión de caché automáticamente.
 2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.
 3. Si cambiaste las reglas, publícalas por separado en Firestore. El flujo actual solo despliega Hosting.
-4. Comprueba el resultado en [GitHub Actions](https://github.com/pablo179/Pokedex/actions) y abre el [sitio publicado](https://coucat-c1433.web.app/).
+4. Comprueba el resultado en [GitHub Actions](https://github.com/pablo179/PokeCabinet/actions) y abre el [sitio publicado](https://coucat-c1433.web.app/).
 
 ## Solución de problemas
 
@@ -281,7 +274,7 @@ Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/P
 
 ## Contribuciones
 
-Para [reportar un problema](https://github.com/pablo179/Pokedex/issues), indica navegador, dispositivo, pasos para reproducirlo y resultado esperado. Usa datos ficticios y oculta el correo electrónico en las capturas. Para proponer cambios, abre una rama y describe en el pull request cómo verificaste el comportamiento en móvil y escritorio.
+Para [reportar un problema](https://github.com/pablo179/PokeCabinet/issues), indica navegador, dispositivo, pasos para reproducirlo y resultado esperado. Usa datos ficticios y oculta el correo electrónico en las capturas. Para proponer cambios, abre una rama y describe en el pull request cómo verificaste el comportamiento en móvil y escritorio.
 
 ## Créditos y licencia
 

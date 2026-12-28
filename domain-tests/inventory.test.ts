@@ -2,7 +2,6 @@ import { visibleCards, expansions } from '../src/features/inventory/filterCards.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { runInNewContext } from 'node:vm'
 import {
   cardKey,
   consolidate,
@@ -26,7 +25,6 @@ import {
 } from '../src/features/pricing/valuation.ts'
 import { energyTypes } from '../src/features/energies/energyTypes.ts'
 
-const original = readFileSync('public/index.html', 'utf8').replaceAll('\r', '')
 const example = JSON.parse(readFileSync('docs/ejemplo.json', 'utf8'))
 const fakeReview = { read: () => null, analyze: () => ({}) }
 const noPrice = () => undefined
@@ -57,19 +55,24 @@ function fixture(): Inventory {
 }
 
 test('La identidad, la consolidación y los totales coinciden con la versión estable', () => {
-  const extract = (name: string) => {
-    const start = original.indexOf('function ' + name + '(')
-    assert(start >= 0)
-    return original.slice(start, original.indexOf('\n}', start) + 2)
+  for (const [number, normalized] of [
+    ['076/132', '76'],
+    ['76', '76'],
+    ['TG001/TG30', 'TG1'],
+    ['000', '0'],
+    ['XY002a', 'XY2a'],
+    ['A01', 'A1'],
+  ]) {
+    assert.equal(cardKey('MEG', number), JSON.stringify(['MEG', normalized]))
   }
-  const classic = runInNewContext(
-    [extract('cardKey'), extract('consolidate'), '({cardKey,consolidate})'].join('\n'),
-  )
-  for (const number of ['076/132', '76', 'TG001/TG30', '000', 'XY002a', 'A01']) {
-    assert.equal(cardKey('MEG', number), classic.cardKey('MEG', number))
-  }
-  assert.deepEqual(consolidate(stock), JSON.parse(JSON.stringify(classic.consolidate(stock))))
   const state = fixture()
+  assert.deepEqual(
+    state.rows.map(({ number, qty }) => [number, qty]),
+    [
+      ['076/132', 3],
+      ['076/132', 4],
+    ],
+  )
   assert.equal(total(state.rows), 7)
   assert.equal(energyCount(state.groups[1]), 12)
   assert.equal(inventoryCards(state).length, 1)

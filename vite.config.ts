@@ -1,11 +1,10 @@
 import { emulatorPage } from './src/pilot/emulatorPage'
 import { applicationBuild, runtimeAssets } from './src/pilot/productionBuild'
-import { connectDeck } from './src/pilot/connectScreens'
+import { connectDeck } from './src/pilot/connectDeck'
 import { buildSync } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import { palettePlugin } from './src/styles/palettePlugin'
-import { connectInventory } from './src/pilot/connectInventory'
 import react from '@vitejs/plugin-react'
 import { emulators } from './firebase.pilot.json'
 
@@ -19,14 +18,11 @@ function localAsset(file: string) {
     : readFileSync(file)
 }
 function localHome() {
-  const source = readFileSync('public/index.html', 'utf8')
-  const html = emulatorPage(connectInventory(source))
-    .replace("navigator.serviceWorker.register('./sw.js')", 'Promise.resolve()')
-    .replace('src="./firebase.js"', 'src="./local-sdk.js"')
-    .replace(
-      '<title>PokéCabinet · Mis cartas</title>',
-      '<title>PokéCabinet · Pruebas locales</title>',
-    )
+  const source = readFileSync('src/application.html', 'utf8')
+  const html = emulatorPage(source).replace(
+    '<title>PokéCabinet · Mis cartas</title>',
+    '<title>PokéCabinet · Pruebas locales</title>',
+  )
   if (html.includes('serviceWorker.register(')) throw Error('Desactiva el worker en desarrollo')
   return html
 }
@@ -105,7 +101,7 @@ function pilot(): Plugin {
         server.watcher.on('change', (file) => {
           const path = file.replaceAll('\\', '/')
           if (
-            path.endsWith('/public/index.html') ||
+            path.endsWith('/src/application.html') ||
             path.endsWith('/sdk.js') ||
             /\/src\/(features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
           ) {

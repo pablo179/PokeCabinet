@@ -236,14 +236,9 @@ button:disabled,button.primary:disabled,nav #add:disabled,#batch .primary:disabl
  .headerActions{gap:5px}
 }
 </style>
-<header><span class="brand"><img src="./poke-assets/mark.svg" alt="">PokéCabinet</span><div class="headerActions">
-<button type="button" id="themeToggle" aria-label="Cambiar tema">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path class="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
-<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
-</svg></button>
-<button id="installApp" title="Instalar app" aria-label="Instalar app PokéCabinet"><span>Instalar app</span><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button></div></header>
+<header></header><script src="./local-sdk.js"></script>
 <script>
+FB.views.shell()
 applyTheme()
 systemTheme.addEventListener('change',applyTheme)
 document.getElementById('themeToggle').onclick=()=>{
@@ -252,73 +247,65 @@ document.getElementById('themeToggle').onclick=()=>{
  try{localStorage.setItem(themeKey,chosenTheme)}catch{}
 }
 </script>
-<aside><small id="offline" role="status"></small><details id="profile" hidden><summary>Cuenta</summary><div class="stack"><b id="account"></b><button id="logout">Cerrar sesión</button></div></details></aside><main id="app">Abriendo inventario…</main>
-<nav><button id="home">▦ PokéCabinet</button><button class="add" id="add">＋ Agregar carta</button></nav>
+<aside></aside>
+<main id="app">Abriendo inventario…</main>
+<nav>
+</nav>
 <dialog id="viewer" aria-labelledby="cardTitle"></dialog><dialog id="modal"></dialog><div role="status" id="toast"></div>
-<script src="./deck-review.js"></script><script src="./firebase.js"></script><script>
+<script src="./deck-review.js"></script><script>
 'use strict'
+FB.views.toolbar()
 const $=id=>document.getElementById(id), app=$('app'), modal=$('modal')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
-const norm=x=>x.trim().replace(/\s+/g,' ').toUpperCase()
+const {norm,total,cardKey,consolidate,groupSettings,energyCount,energyEntries,parseBackup}=FB
 const count=n=>n+' carta'+(n===1?'':'s')
-const total=rows=>rows.reduce((s,r)=>s+r.qty,0)
+
 let db,state,screen='home',current='',timer,busy=false
 function notify(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3600)}
-function consolidate(records){
- const merged=new Map(),names=new Map()
- for(const {code,number,name,qty,group} of records){
-  const key=cardKey(code,number),index=JSON.stringify([group,key])
-  if(name&&!names.has(key))names.set(key,name)
-  const row=merged.get(index)||{code,number,name,qty:0,group,key}
-  if(!row.number.includes('/')&&number.includes('/'))row.number=number
-  row.qty+=qty
-  if(!Number.isSafeInteger(row.qty)||row.qty<=0)throw Error('Cantidad inválida')
-  merged.set(index,row)
- }
- return Array.from(merged.values(),r=>({...r,name:names.get(r.key)||''}))
-}
+
 const firebaseApp=FB.initializeApp({"apiKey":"AIzaSyCNwLu1CGs1DeaT5-BLhMot9lJDKX5yAvA","authDomain":"coucat-c1433.firebaseapp.com","databaseURL":"","messagingSenderId":"544718895395","projectId":"coucat-c1433","storageBucket":"coucat-c1433.firebasestorage.app"})
 const auth=FB.getAuth(firebaseApp)
 db=FB.initializeFirestore(firebaseApp,{localCache:FB.persistentLocalCache({tabManager:FB.persistentMultipleTabManager()})})
 // EMULATORS
-let unsubscribe,inventoryRef,latest,session=0,pending=false,fromCache=true,problem='',prefs={}
+let session=0,pending=false,fromCache=true,problem='',sharedValue=null
 const nav=document.querySelector('nav')
 nav.style.display='none'
-const deckArt='<img class="deckArt" src="./poke-assets/mark.svg" alt="">'
-function loginScreen(){
- app.innerHTML=`<section class="welcome">
- <div class="cover">${deckArt}</div>
- <div class="welcomeBody"><h1>Tu colección de cartas</h1>
- <p>Organiza tus grupos y consulta dónde está cada copia, desde el celular o la computadora.</p>
- <button id="signin"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12h-9" stroke="#4285f4" stroke-width="4"/><circle cx="12" cy="12" r="9" fill="none" stroke="#4285f4" stroke-width="4" stroke-dasharray="8 50"/><circle cx="12" cy="12" r="9" fill="none" stroke="#34a853" stroke-width="4" stroke-dasharray="15 45" transform="rotate(49 12 12)"/><circle cx="12" cy="12" r="9" fill="none" stroke="#fbbc05" stroke-width="4" stroke-dasharray="9 51" transform="rotate(143 12 12)"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ea4335" stroke-width="4" stroke-dasharray="17 43" transform="rotate(200 12 12)"/></svg>Continuar con Google</button>
- <small>Usa un dispositivo de confianza. PokéCabinet conserva una copia local para consultar tus cartas sin conexión.</small></div></section>`
- $('signin').onclick=async()=>{
+function loginScreen(){FB.views.login(async()=>{
   try{
    const provider=new FB.GoogleAuthProvider()
    provider.setCustomParameters({prompt:'select_account'})
    await FB.signInWithPopup(auth,provider)
   }catch(e){if(e.code!=='auth/popup-closed-by-user')alert('No se pudo iniciar sesión. Comprueba tu conexión y permite las ventanas emergentes. '+e.code)}
- }
+ })
 }
-function receive(snap){
- latest=snap
- pending=snap.metadata.hasPendingWrites
- fromCache=snap.metadata.fromCache
- problem=''
- statusPWA()
- if(busy)return
- const meta=snap.docs.find(d=>d.id==='meta')?.data()
- if(!meta&&fromCache&&!state){app.textContent='Esperando conexión para cargar el inventario…';return}
 
- const groups=Object.entries(meta?.groups||{}).filter(([id])=>/^[0-9a-f-]{36}$/i.test(id)).map(([id,g])=>({id,name:g.name,order:g.order,energy:g.energy||{},...groupSettings(g)})).sort((a,b)=>a.order-b.order)
- const records=snap.docs.filter(d=>d.id!=='meta').map(d=>d.data())
- const changed=!state||state.rev!==(meta?.rev||0)||snap.docChanges().some(c=>c.doc.id!=='meta')
- sharedValue=readValue(meta)
- if(!changed){showValue();syncValue();return}
+const {priceFor,savePrice,rates}=FB.createPrices(
+ (key,refresh)=>{if(state?.rows.some(r=>r.key===key))syncValue(refresh)},
+ ()=>notify('Precio disponible solo en esta sesión.'))
+const store=FB.createSession(db,priceFor,()=>navigator.onLine,notify)
+const syncValue=store.syncValue
+store.subscribe((snapshot,changed)=>{
  const previous=state
- state={groups,rows:consolidate(records),rev:meta?.rev||0,prefs}
- for(const r of state.rows)r.modified=meta?.groups?._modified?.[r.group]?.[modifiedKey(r)]||0
- syncValue()
+ state=snapshot.inventory
+ pending=snapshot.pending
+ fromCache=snapshot.fromCache
+ problem=snapshot.error?'Sin acceso a Firestore':''
+ busy=snapshot.busy
+ sharedValue=snapshot.value
+ statusPWA()
+ if(snapshot.error){
+ nav.style.display='none'
+ modal.close()
+ $('viewer').close()
+ FB.views.message('No se pudo abrir el inventario. Revisa los datos y los permisos. '+snapshot.error)
+ return
+ }
+ if(!state){
+ if(fromCache&&auth.currentUser)FB.views.message('Esperando conexión para cargar el inventario…')
+ return
+ }
+ if(!changed){showValue();return}
+ const groups=state.groups
  nav.style.display=''
  if(previous&&modal.open){modal.close();notify('El inventario cambió. Revisa las cantidades.')}
  if($('viewer').open)$('viewer').close()
@@ -326,105 +313,41 @@ function receive(snap){
  if(screen==='add'&&$('entry')&&groups.length){
   $('dest').innerHTML=options($('dest').value);preview();destinationPanel()
  }else render()
-}
+})
 FB.onAuthStateChanged(auth,user=>{
  const token=++session
- clearTimeout(valueTimer);refreshPending=false;sharedValue=null
- unsubscribe?.();latest=null;state=null;busy=false;pending=false;fromCache=true;problem='';prefs={}
+ store.close()
  current='';screen='home';viewOptions={}
  modal.close();$('viewer').close();nav.style.display='none'
- $('account').textContent=user?.email||''
- $('profile').hidden=!user;$('profile').open=false
+
  statusPWA()
  if(!user)return loginScreen()
- app.textContent='Abriendo inventario…'
- inventoryRef=FB.collection(db,'users',user.uid,'inventory')
- unsubscribe=FB.onSnapshot(inventoryRef,{includeMetadataChanges:true},s=>{if(token===session)receive(s)},err=>{
-  if(token!==session)return
-  problem='Sin acceso a Firestore'
-  statusPWA()
-  state=null;nav.style.display='none';modal.close();$('viewer').close()
-  app.textContent='No se pudo abrir el inventario. Revisa las reglas de Firestore y vuelve a cargar la página. '+err.code
+ FB.views.message('Abriendo inventario…')
+ store.connect(user.uid)
  })
-})
-$('logout').onclick=()=>{
+function logout(){
  if(busy||pending)return alert('Espera a que se sincronicen los cambios antes de cerrar sesión.')
  FB.signOut(auth)
 }
 // Índice compacto por grupo. Las claves de campo de Firestore no admiten puntos sin escapar.
-const modifiedKey=r=>encodeURIComponent(r.key).replaceAll('.','%2E')
-function rowId(r){return r.group+'_'+encodeURIComponent(r.key)}
-function fields(r){return {group:r.group,code:r.code,number:r.number,name:r.name,qty:r.qty}}
+
 async function save(next,msg,after,addition=null,replaceAll=false){
  if(busy||!state)return
- if(!addition&&(pending||!navigator.onLine||fromCache))return alert('Espera a tener conexión y terminar la sincronización. Puedes seguir registrando cartas en tus grupos.')
- const token=session,ref=inventoryRef,meta=FB.doc(ref,'meta')
- const previous=state
- if(addition){
-  const batch=FB.writeBatch(db)
-  const patch={rev:FB.increment(1)}
-  const unit=unitForChange(sharedValue,previous,addition.key)
-  if(sharedValue?.rev===previous.rev&&(unit||!previous.rows.some(r=>r.key===addition.key))){
-   patch['groups._valuation.rev']=FB.increment(1)
-   patch['groups._valuation.total']=FB.increment(addition.qty)
-   if(unit){
-    patch['groups._valuation.cents']=FB.increment(unit*addition.qty)
-    patch['groups._valuation.priced']=FB.increment(addition.qty)
-   }
-  }
-  patch['groups._modified.'+addition.group+'.'+modifiedKey(addition)]=Date.now()
-  batch.update(meta,patch)
-  const data=fields(addition)
-  if(!data.name&&previous.rows.some(r=>r.key===addition.key&&r.group===addition.group))delete data.name
-  batch.set(FB.doc(ref,rowId(addition)),{...data,qty:FB.increment(addition.qty)},{merge:true})
-  prefs=next.prefs
-  batch.commit().catch(err=>{
-   if(token!==session)return
-   alert('No se pudo guardar '+addition.code+' '+addition.number+' '+addition.qty+'. Comprueba el grupo y vuelve a intentarlo. '+err.code)
-  })
-  state.prefs=prefs
-  after();notify(navigator.onLine?msg:'Guardada localmente. Pendiente de sincronizar.')
-  return
- }
- busy=true
- statusPWA()
- let sharedAfterSave
- const before=new Map(previous.rows.map(r=>[rowId(r),fields(r)]))
- const changes=[]
- const modified=Date.now()
- for(const r of next.rows){
-  const id=rowId(r),data=fields(r)
-  if(JSON.stringify(data)!==JSON.stringify(before.get(id))){
-   r.modified=modified
-   changes.push([id,data])
-  }
-  before.delete(id)
- }
+ const token=session
  try{
-  await FB.runTransaction(db,async tx=>{
-   const snapshot=await tx.get(meta)
-   if((snapshot.data()?.rev||0)!==next.rev)throw Error('stale')
-   const groups=Object.fromEntries(next.groups.map((g,i)=>[g.id,{name:g.name,order:i,energy:g.energy||{},...groupSettings(g)}]))
-   for(const r of next.rows){
-    if(r.modified)((groups._modified??={})[r.group]??={})[modifiedKey(r)]=r.modified
-   }
-   groups._valuation=revisedValue(replaceAll?null:readValue(snapshot.data()),previous,next)
-   tx.set(meta,{groups,rev:next.rev+1})
-   sharedAfterSave=groups._valuation
-   for(const id of before.keys())tx.delete(FB.doc(ref,id))
-   for(const [id,data] of changes)tx.set(FB.doc(ref,id),data)
-  },{maxAttempts:2})
-  if(token!==session)return
-  busy=false;sharedValue=sharedAfterSave;next.rev++;prefs=next.prefs;state=next;syncValue();modal.close();after();notify(msg)
-  if(latest?.docs.find(d=>d.id==='meta')?.data().rev>state.rev)receive(latest)
+ const saved=await store.save(next,addition,replaceAll)
+ if(!saved||token!==session)return
+ modal.close()
+ after()
+ notify(addition&&!navigator.onLine?'Guardada localmente. Pendiente de sincronizar.':msg)
  }catch(err){
-  if(token!==session)return
-  busy=false;modal.close()
-  if(latest)receive(latest)
-  alert(err.message==='stale'?'Otro dispositivo modificó el inventario. Revisa las cantidades y vuelve a intentarlo.':'No se guardó el cambio. Comprueba la conexión y los permisos. '+(err.code||''))
- }finally{if(token===session)statusPWA()}
+ if(token!==session)return
+ modal.close()
+ if(err.message==='offline')return alert('Espera a tener conexión y terminar la sincronización. Puedes seguir registrando cartas en tus grupos.')
+ if(err.message==='stale')return alert('Otro dispositivo modificó el inventario. Revisa las cantidades y vuelve a intentarlo.')
+ alert('No se guardó el cambio. Comprueba la conexión y los permisos. '+(err.code||err.message))
+ }
 }
-
 
 const group=id=>state.groups.find(g=>g.id===id)
 const rows=id=>state.rows.filter(r=>r.group===id)
@@ -432,45 +355,27 @@ const options=(selected,omit)=>state.groups.filter(g=>g.id!==omit).map(g=>`<opti
 function go(page,id=''){if(!state||busy)return;viewOptions={};screen=page;current=id;render();window.scrollTo(0,0)}
 $('home').onclick=()=>go('home')
 $('add').onclick=()=>screen==='add'&&$('number')?$('number').focus():go('add',current)
+
+function screenActions(id){
+ return {go,edit,download:exportJSON,restore:importJSON,saveEnergy(energy){
+ const next=structuredClone(state)
+ next.groups.find(g=>g.id===id).energy=energy
+ save(next,'Energías básicas actualizadas',render)
+ }}
+}
 function render(){
  $('home').className=screen==='add'?'':'active'
  if(screen==='add'&&state.groups.length){
-  if(!$('entry'))return register()
-  preview();destinationPanel();return
+ if(!$('entry'))return register()
+ preview();destinationPanel();return
  }
  if(screen==='inventory')return inventory()
  if(screen==='group')return detail()
- app.innerHTML=`<section class="hero" aria-labelledby="collectionTitle">
- <img class="deckArt" alt="" src="./poke-assets/banner-cards-480.webp" srcset="./poke-assets/banner-cards-480.webp 480w, ./poke-assets/banner-cards-960.webp 960w" sizes="(max-width: 690px) calc(33.3vw - 8px), 220px" width="480" height="338" draggable="false">
- <div><h1 id="collectionTitle">Mi colección</h1><b>${total(state.rows)}</b> ${total(state.rows)===1?"carta":"cartas"}<br><span>${new Set(state.rows.map(r=>r.key)).size} distintas · ${state.groups.length} grupos</span></div></section>
- <div class="stack">${estimate(state.rows)}<div class="row"><h2 style="margin:0">Mis grupos</h2><button class="primary" id="new">＋ Crear grupo</button></div>
- <button id="general" class="row wrap"><strong>Inventario general</strong><span>Ver todo →</span></button>
+ FB.views.home({state,adding:screen==='add',actions:screenActions()})
+ showValue()
+}
 
- ${state.groups.length?'<input id="find" type="search" placeholder="Buscar grupo" aria-label="Buscar grupo"><div class="grid" id="list"></div>':`<div class="empty"><h2>${screen==='add'?'Elige dónde guardar tus cartas':'Crea tu primer grupo'}</h2><p>Usa el nombre de una caja, una carpeta o un mazo.</p><button id="start">Crear mi primer grupo</button></div>`}<details class="backup"><summary>Respaldo del inventario</summary> <div class="pair"><button id="download">↓ Exportar JSON</button><button id="restore">↑ Importar JSON</button></div><input hidden type="file" accept=".json,application/json" id="jsonFile"></details></div>`
- $('general').onclick=()=>go('inventory')
- $('download').onclick=()=>exportJSON()
- $('restore').onclick=()=>$('jsonFile').click()
- $('jsonFile').onchange=e=>{
-  const file=e.target.files[0]
-  e.target.value=''
-  if(file)importJSON(file)
- }
- $('new').onclick=()=>edit()
- if($('start')){$('start').onclick=()=>edit();return}
- function list(){
- $('list').innerHTML=state.groups.map(g=>norm(g.name).includes(norm($('find').value))?`<button class="tile" data-id="${g.id}"><img class="groupIcon" alt="" src="./poke-assets/${groupIcons[groupSettings(g).kind]}">${esc(g.name)}${deckStatus(g,rows(g.id),true)}</button>`:'').join('')||'Sin coincidencias'
- }
- $('find').oninput=list;list()
- $('list').onclick=e=>{const b=e.target.closest('button');if(b)go('group',b.dataset.id)}
-}
-function popup(title,body,label,submit){
- modal.innerHTML=`<form><h2>${title}</h2>${body}<div class="row"><button type="button" id="cancel">Cancelar</button><button class="primary${label==='Eliminar'?' destructive':''}">${label}</button></div></form>`
- $('cancel').onclick=()=>modal.close()
- modal.querySelector('form').onsubmit=e=>{e.preventDefault();submit()}
- modal.showModal()
-}
-const groupIcons={collection:'group-collection.svg',official:'group-deck-official.svg',casual:'group-deck-informal.svg'}
-const groupKinds={collection:'Colección',official:'Mazo oficial de juego',casual:'Mazo informal de juego'}
+
 const deckFormats={standard:'Estándar',expanded:'Expandido'}
 // https://www.pokemon.com/us/pokemon-tcg-banned-card-list/ · 2026-12-23
 const bans={
@@ -493,45 +398,26 @@ function bannedPrint(r,format){
  number=number.replace(/^([A-Z]*)0+(?=\d)/,'$1')
  return bans[format][code]?.includes(number)===true
 }
-function groupSettings(g){
- const kind=Object.hasOwn(groupKinds,g?.kind)?g.kind:'collection'
- return kind==='official'?{kind,format:g.format==='expanded'?'expanded':'standard'}:{kind}
-}
-function deckStatus(g,items,compact=false){
- const {kind,format}=groupSettings(g)
- const size=total(items)+energyCount(g)
- if(kind==='collection')return compact?'<small class="groupType">'+groupKinds[kind]+'</small><small>'+count(size)+'</small>':''
- const diff=60-size
- const message=diff===0?'Cantidad completa':(diff>0?(diff===1?'Falta ':'Faltan '):(diff===-1?'Sobra ':'Sobran '))+count(Math.abs(diff))
- const badge=`<small class="deckSize ${diff?'warn':'done'}"><span style="white-space:nowrap">${size}/60</span> · ${message}</small>`
- if(compact)return '<small class="groupType">'+groupKinds[kind]+(format?'<span class="groupFormat">'+deckFormats[format]+'</span>':'')+'</small>'+badge
- return `<div class="deckStatus" role="status">${badge}${format?'<small class="deckSource">'+deckFormats[format]+'</small>':''}</div>`
-}
+
 
 function confirmGroupDeletion(id){
  const items=rows(id),g=group(id)
  if(items.length&&state.groups.length===1)return alert('Crea otro grupo para recibir las cartas antes de eliminar este.')
  modal.close()
- popup('Eliminar grupo',`<p>Se eliminará «${esc(g.name)}».${energyCount(g)?' También se quitarán las energías básicas asignadas al grupo.':''}</p>${items.length?`<label>Transferir ${count(total(items))} a<select id="target">${options('',id)}</select></label>`:''}`,'Eliminar',()=>{
- const next=structuredClone(state)
- next.groups=next.groups.filter(g=>g.id!==id)
- next.rows=next.rows.filter(r=>r.group!==id)
- items.forEach(r=>merge(next,{...r,group:$('target').value}))
+ FB.views.remove({group:g,groups:state.groups,quantity:total(items),cancel:()=>modal.close(),submit:()=>{
+ const next=FB.removeGroup(state,id,$('target')?.value)
  save(next,'Grupo eliminado',()=>go('home'))
- })
- }
-
+ }})
+}
 function edit(id,inline=false){
- const settings=groupSettings(group(id))
- popup(id?'Editar grupo':'Crear grupo',`<label>Nombre del grupo<input id="title" maxlength="60" required autofocus value="${esc(group(id)?.name||'')}" placeholder="Ej. Carpeta azul"></label>
- <label>Tipo de grupo<select id="kind">${Object.entries(groupKinds).map(([key,text])=>`<option value="${key}" ${settings.kind===key?'selected':''}>${text}</option>`).join('')}</select></label>
- <label id="formatField">Formato<select id="deckFormat">${Object.entries(deckFormats).map(([key,label])=>`<option value="${key}" ${settings.format===key?'selected':''}>${label}</option>`).join('')}</select></label>
- <small id="kindHint"></small>`,id?'Guardar':'Crear',()=>{
+
+ FB.views.editor({group:group(id),remove:()=>{modal.close();confirmGroupDeletion(id)},cancel:()=>modal.close(),submit:()=>{
+
  const name=$('title').value.trim()
  if(norm(name)==='INVENTARIO GENERAL'&&group(id)?.name!==name)return alert('Inventario general es el nombre reservado para todos los grupos.')
  if(!name||state.groups.some(g=>g.id!==id&&norm(g.name)===norm(name)))return alert('Escribe un nombre único.')
  const next=structuredClone(state),gid=id||crypto.randomUUID()
- const updated={id:gid,name,...groupSettings({kind:$('kind').value,format:$('deckFormat').value})}
+ const updated={id:gid,name,energy:group(id)?.energy??{},...groupSettings({kind:$('kind').value,format:$('deckFormat').value})}
  if(id){
   const existing=next.groups.find(g=>g.id===id)
   delete existing.format
@@ -542,307 +428,50 @@ function edit(id,inline=false){
  else if(screen==='add')go('add',gid)
  else render()
  })
- })
- if(id){
-  modal.insertAdjacentHTML('beforeend','<div class="deleteGroup"><button type="button" class="danger" id="delete">Eliminar grupo</button></div>')
-  $('delete').onclick=()=>confirmGroupDeletion(id)
- }
- function updateKind(){
-  const kind=$('kind').value
-  $('formatField').style.display=kind==='official'?'grid':'none'
-  $('deckFormat').disabled=kind!=='official'
-  $('kindHint').textContent={
-   collection:'Para cajas y carpetas, sin límite de cartas.',
-   official:'60 cartas, copias, Pokémon básico, reglas especiales y legalidad del formato.',
-   casual:'60 cartas, copias, Pokémon básico y reglas especiales. Sin rotación ni prohibiciones.'
-  }[kind]
- }
- $('kind').onchange=updateKind
- updateKind()
+ }})
 }
-function merge(data,row){
- const old=data.rows.find(r=>r.group===row.group&&r.key===row.key)
- if(old)old.qty+=row.qty
- else data.rows.push({...row})
-}
+function merge(data,row){data.rows=FB.merge(data.rows,row)}
 let viewOptions={}
 const compareText=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare
-function setupFilters(data,list){
- const fields=[['code','Expansión','Todas']]
- const fieldsHTML=fields.map(([key,label,all])=>{
-  const values=[...new Set(data.map(r=>r[key]))].sort(compareText)
-  if(!values.includes(viewOptions[key]))viewOptions[key]=''
-  return `<label>${label}<select id="filter-${key}"><option value="">${all}</option>${values.map(v=>`<option ${viewOptions[key]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
- }).join('')
- $('find').insertAdjacentHTML('afterend',`<section class="stack" style="gap:8px">
- <div class="pair">${fieldsHTML}<label>Ordenar por<select id="order">
- <optgroup label="Última modificación">
- <option value="-modified">Más recientes</option>
- <option value="modified">Más antiguas</option>
- </optgroup>
- <option value="name">Nombre A–Z</option><option value="-name">Nombre Z–A</option>
- <option value="number">Número ↑</option><option value="-number">Número ↓</option>
- <option value="-qty">Cantidad ↓</option><option value="qty">Cantidad ↑</option>
- </select></label></div>
- <div class="row"><small id="matches" role="status"></small><button id="resetView" class="plain">Limpiar filtros</button></div></section>`)
- $('order').value=viewOptions.order||'name'
- $('find').value=viewOptions.query||''
- $('find').oninput=()=>{viewOptions.query=$('find').value;list()}
- for(const [key] of fields)$('filter-'+key).onchange=e=>{viewOptions[key]=e.target.value;list()}
- $('order').onchange=e=>{viewOptions.order=e.target.value;list()}
- $('resetView').onclick=()=>{
-  for(const [key] of fields)$('filter-'+key).value=''
-  $('find').value=''
-  viewOptions={order:$('order').value}
-  list()
- }
- list()
-}
-function visibleCards(data){
- const {code,order='name',query=''}=viewOptions
- const search=norm(query)
- const result=data.map((r,i)=>({r,i})).filter(({r})=>
-  (!code||r.code===code)&&
-  norm([r.name,r.code,r.number,...(r.locations||[]).map(l=>l.name)].join(' ')).includes(search))
- const direction=order.startsWith('-')?-1:1
- const byNumber=(a,b)=>compareText(a.number.split('/')[0],b.number.split('/')[0])
- const byName=(a,b)=>compareText(a.name||a.code,b.name||b.code)
- result.sort(({r:a},{r:b})=>{
-  if(order.endsWith('modified')){
-   if(Boolean(a.modified)!==Boolean(b.modified))return a.modified?-1:1
-   if(a.modified&&b.modified&&a.modified!==b.modified)return direction*(a.modified-b.modified)
-  }
-  const diff=order.endsWith('qty')?a.qty-b.qty:order.endsWith('number')?byNumber(a,b):byName(a,b)
-  return direction*diff||byName(a,b)||byNumber(a,b)||compareText(a.code,b.code)
- })
- $('matches').textContent=count(result.reduce((n,x)=>n+x.r.qty,0))+' de '+total(data)
- return result
-}
-function selectionControls(data){
- const list=$('list'),selected=new Set()
- list.insertAdjacentHTML('beforebegin','<small class="holdHint">Mantén pulsada una carta para seleccionar varias.</small><section id="batch" hidden><b id="picked"></b><button id="clearBatch">Cancelar</button><button class="primary" id="moveBatch">Mover</button></section>')
- const bar=$('batch')
- function paint(){
-  bar.hidden=!selected.size
-  $('picked').textContent=selected.size+' selec.'
-  list.classList.toggle('selecting',selected.size>0)
-  for(const b of list.querySelectorAll('.openCard')){
-   const i=Number(b.dataset.index),box=b.parentElement
-   let input=box.querySelector('.pick')
-   if(!input){
-    input=document.createElement('input')
-    input.type='checkbox';input.className='pick'
-    input.setAttribute('aria-label','Seleccionar '+[data[i].name,data[i].code,data[i].number].join(' '))
-    input.onchange=()=>toggle(i)
-    b.before(input)
-   }
-   input.checked=selected.has(i)
-   box.classList.toggle('chosen',input.checked)
-  }
- }
- function toggle(i){
-  if(selected.has(i))selected.delete(i)
-  else selected.add(i)
-  paint()
- }
- $('clearBatch').onclick=()=>{selected.clear();paint()}
- $('moveBatch').onclick=()=>moveSelection([...selected].map(i=>data[i]))
- let hold,origin,held
- function clearHold(){clearTimeout(hold);origin=null}
- list.onpointerdown=e=>{
-  clearHold();held=null
-  const b=e.target.closest('.openCard')
-  if(!b||!e.isPrimary||e.pointerType==='mouse')return
-  origin=[e.clientX,e.clientY]
-  hold=setTimeout(()=>{
-   if(!b.isConnected)return
-   held=b;toggle(Number(b.dataset.index))
-  },500)
- }
- list.onpointermove=e=>{if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>10)clearHold()}
- list.onpointercancel=list.onpointerup=clearHold
- list.oncontextmenu=e=>{if(e.target.closest('.openCard')&&(origin||held))e.preventDefault()}
- list.addEventListener('click',e=>{
-  const b=e.target.closest('.openCard')
-  if(!b||(!selected.size&&held!==b))return
-  e.stopPropagation()
-  if(held!==b)toggle(Number(b.dataset.index))
-  held=null
- },true)
- return paint
-}
+function setupFilters(data,list){FB.views.filter(data,viewOptions,list)}
 function activeGroup(){return screen==='add'?$('dest')?.value:current}
 function moveSelection(cards){
  const current=activeGroup()
  if(state.groups.length<2)return alert('Crea otro grupo para recibir las cartas.')
  const keys=new Set(cards.map(c=>c.key))
  const sources=state.rows.filter(r=>keys.has(r.key)&&(!current||r.group===current))
- const body=sources.map((r,i)=>`<div class="batchRow"><label><span>${esc(r.name||r.code)} · ${esc(r.code+' '+r.number)}</span>
- 
- <small>Desde ${esc(group(r.group).name)} · ${count(r.qty)}</small>
- <input type="number" inputmode="numeric" min="0" max="${r.qty}" value="1" required id="units${i}"></label></div>`).join('')
- popup('Mover selección',`<label>Grupo de destino<select id="target">${options('',current)}</select></label>
- <small>Indica cuántas copias mover de cada ubicación. Usa 0 para omitirla.</small>
- <button type="button" id="allCopies">Todas las copias</button><div id="batchRows" class="stack">${body}</div><strong id="batchCount" role="status"></strong>`, 'Mover',()=>{
-  const dest=$('target').value
-  const next=structuredClone(state),amounts=new Map()
-  sources.forEach((r,i)=>{if(r.group!==dest)amounts.set(r,$('units'+i).valueAsNumber)})
-  const moves=[]
-  state.rows.forEach((r,i)=>{
-   const n=amounts.get(r)
-   if(!n)return
-   next.rows[i].qty-=n
-   moves.push({...r,group:dest,qty:n})
-  })
-  if(!moves.length||next.rows.some(r=>!Number.isSafeInteger(r.qty)||r.qty<0))return
-  next.rows=next.rows.filter(r=>r.qty)
-  for(const r of moves)merge(next,r)
-  save(next,count(total(moves))+' → '+group(dest).name,render)
- })
- function update(all=false){
-  let sum=0
-  sources.forEach((r,i)=>{
-   const input=$('units'+i)
-   input.disabled=r.group===$('target').value
-   input.closest('.batchRow').hidden=input.disabled
-   if(input.disabled)return
-   if(all)input.value=r.qty
-   sum+=input.valueAsNumber
-  })
-  $('batchCount').textContent=sum>0?'A mover: '+count(sum):'Elige otro destino o indica una cantidad.'
-  modal.querySelector('.primary').disabled=!(sum>0)
- }
- $('target').onchange=()=>update()
- $('batchRows').oninput=()=>update()
- $('allCopies').onclick=()=>update(true)
- update()
+
+ FB.views.batch({groups:state.groups,exclude:current,sources,cancel:()=>modal.close(),transfer:(moves,dest)=>{
+ const next=FB.transfer(state,moves,dest)
+ save(next,count(total(moves))+' → '+group(dest).name,render)
+ }})
 }
-const energyTypes=[
- ["Planta","grass"],
- ["Fuego","fire"],
- ["Agua","water"],
- ["Rayo","lightning"],
- ["Psíquica","psychic"],
- ["Lucha","fighting"],
- ["Oscura","dark"],
- ["Metálica","metal"]
-]
-function energyEntries(g){
- return energyTypes.filter(([type])=>Number.isSafeInteger(g.energy?.[type])&&g.energy[type]>0)
-  .map(([type,icon])=>({type,icon,quantity:g.energy[type]}))
-}
-function energyCount(g){return energyEntries(g).reduce((n,e)=>n+e.quantity,0)}
-function energyLabel(n){return n===1?'1 energía básica':n+' energías básicas'}
-function energySection(g){
- const entries=energyEntries(g)
- if(!entries.length)return ''
- return `<section class="energies"><h2>Energías básicas</h2><div class="row wrap">${entries.map(({type,icon,quantity})=>
-  `<button data-energy="${type}" aria-label="Ajustar energía ${type}, ${quantity}">${energyIcon(icon)}${type} ${quantity}</button>`).join('')}</div></section>`
-}
-function energyIcon(icon){
- return `<img class="energyIcon" src="./poke-assets/energy-${icon}.svg" width="28" height="28" alt="">`
-}
-function energyDialog(g,editing){
- const cards=total(rows(g.id))
- const controls=energyTypes.map(([type,icon],i)=>`
-  <div class="energyRow">
-   <label for="energy-${i}">${energyIcon(icon)}${type}</label>
-   <div class="segments">
-    <button type="button" aria-label="Restar una energía de tipo ${type}">−</button>
-    <input id="energy-${i}" required type="number" inputmode="numeric" min="0" max="999999" step="1" value="${g.energy?.[type]||0}">
-    <button type="button" aria-label="Sumar una energía de tipo ${type}">+</button>
-   </div>
-  </div>`).join('')
- popup('Energías básicas',`<div class="energyRows">${controls}</div>
-  <output id="energyHint" aria-live="polite"></output>
-  <small>Usa 0 para retirar un tipo. Registra las energías especiales en «Agregar carta».</small>`,'Guardar',()=>{
-   if(!update())return
-   const next=structuredClone(state)
-   const dest=next.groups.find(x=>x.id===g.id)
-   dest.energy=Object.fromEntries(energyTypes.map(([type],i)=>[type,inputs[i].valueAsNumber]).filter(([,n])=>n>0))
-   save(next,'Energías básicas actualizadas',render)
-  })
- const inputs=[...modal.querySelectorAll('.energyRow input')]
- const submit=modal.querySelector('.primary')
- function update(){
-  let sum=0,valid=true,changed=false
-  inputs.forEach((input,i)=>{
-   const n=input.valueAsNumber
-   valid=valid&&input.validity.valid
-   sum+=n
-   if(n!==(g.energy?.[energyTypes[i][0]]||0))changed=true
-   input.previousElementSibling.disabled=n===0
-   input.nextElementSibling.disabled=n===999999
-  })
-  $('energyHint').textContent=valid?energyLabel(sum)+' · Total del grupo: '+count(cards+sum):'Usa cantidades enteras entre 0 y 999999.'
-  submit.disabled=!valid||!changed
-  return valid&&changed
- }
- inputs.forEach(input=>{
-  input.previousElementSibling.onclick=()=>{input.stepDown();update()}
-  input.nextElementSibling.onclick=()=>{input.stepUp();update()}
-  input.oninput=update
- })
- update()
- const index=energyTypes.findIndex(([type])=>type===editing)
- if(index>=0)inputs[index].focus()
- else $('cancel').focus({preventScroll:true})
- modal.scrollTop=0
- if(index>=0)inputs[index].scrollIntoView({block:'nearest'})
-}
+
 
 function detail(){
  const g=group(current),items=rows(current)
- app.innerHTML=`<div class="stack"><section class="groupTitle">
- <small class="kindLabel">${groupKinds[groupSettings(g).kind]}</small>
- <h1>${esc(g.name)}</h1>
- <small id="groupCount">${energyCount(g)?`<strong>${count(total(items)+energyCount(g))}</strong> · ${total(items)} registradas + ${energyLabel(energyCount(g))}`:count(total(items))+' · '+(items.length===1?'1 carta distinta':items.length+' cartas distintas')}</small>
- ${deckStatus(g,items)}
- <div class="groupTools"><button id="back">‹ PokéCabinet</button><button id="rename">Editar grupo</button></div>
- </section>${groupSettings(g).kind==='collection'?'':'<section id="deckReview"></section>'}${estimate(items)}
- <button id="here" class="primary">＋ Agregar carta a este grupo</button>
- <button id="addEnergy">Administrar energías básicas</button>
- ${energySection(g)}
- <button id="download">↓ Exportar grupo en JSON</button>
- <input id="find" type="search" aria-label="Buscar carta" placeholder="Buscar por nombre, código o número">
- <div id="list" class="stack cardList"></div></div>`
- $('back').onclick=()=>go('home');$('here').onclick=()=>go('add',current)
+ FB.views.groupPage({group:g,items,actions:screenActions(current)})
  deckReview.mount(g,items)
- $('addEnergy').onclick=()=>energyDialog(g)
- for(const b of app.querySelectorAll('[data-energy]'))b.onclick=()=>energyDialog(g,b.dataset.energy)
- $('download').onclick=()=>exportJSON(current)
- $('rename').onclick=()=>edit(current)
+ showValue()
  mountCards(items)
 }
+function drawCards(data,general,location){
+ FB.views.cards({data,move:moveSelection,location,adjust:r=>{if(!busy)adjust(r,true)},open:(r,controls)=>{if(!busy)showCard(r,controls,location)},entries:FB.views.filtered(data,viewOptions),size:data.length,general,price:priceLine,change:(r,qty)=>{
+ if(busy||!state.rows.includes(r))return
+ if(!qty&&r.qty===1&&!confirm('¿Retirar la última copia de '+(r.name||r.code+' '+r.number)+' de este grupo?'))return
+ save(FB.setQuantity(state,r,qty),'Cantidad actualizada',()=>refreshCard(r))
+ }})
+}
+
 function mountCards(items){
- function list(){
- $('list').innerHTML=visibleCards(items).map(({r,i})=>`<article class="box editableCard">
-  <button class="plain openCard" data-index="${i}" title="Ampliar carta"><strong>${esc(r.name||r.code)}</strong>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button>
-  <div class="cardActions">
-   <div class="segments" role="group" aria-label="Cantidad de ${esc(r.name||r.code+' '+r.number)}">
-    <button aria-label="Quitar una copia" data-index="${i}" data-step="-1">−</button>
-    <button class="qty" data-index="${i}" title="Ajustar cantidad" aria-label="Ajustar cantidad, ${r.qty}">${r.qty}</button>
-    <button aria-label="Agregar una copia" data-index="${i}" data-step="1">+</button>
-   </div>
-   <button data-index="${i}" data-move="1">Mover →</button>
-  </div>
- </article>`).join('')||(items.length?'Sin coincidencias':'<div class="empty">Aún no hay cartas registradas con expansión y número.</div>')
- }
- const paintSelection=selectionControls(items)
- setupFilters(items,()=>{list();paintSelection()})
- $('list').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return
- const r=items[b.dataset.index]
- if(b.classList.contains('openCard'))return showCard(r,b.nextElementSibling)
- cardAction(r,b)}
+ setupFilters(items,()=>drawCards(items,false))
 }
 function cardAction(r,b){
  if(!r||busy)return
  if(!b.dataset.step)return adjust(r,!!b.dataset.move)
  const qty=r.qty+Number(b.dataset.step)
  if(!qty&&!confirm('¿Retirar la última copia de '+(r.name||r.code+' '+r.number)+' de este grupo?'))return
- const next=structuredClone(state)
- next.rows[state.rows.indexOf(r)].qty=qty
- next.rows=next.rows.filter(x=>x.qty>0)
+ const next=FB.setQuantity(state,r,qty)
  const filter=$('find')?.value||''
  save(next,qty?'Cantidad actualizada: '+qty:'Última copia retirada',()=>{
   refreshCard(r,filter)
@@ -857,30 +486,12 @@ function refreshCard(r,filter=$('find')?.value||''){
  else viewer.querySelector('.qty').textContent=updated.qty
 }
 function inventory(){
- const groups=new Map(state.groups.map(g=>[g.id,g.name]))
- const entries=new Map()
- for(const row of state.rows){
-  if(!entries.has(row.key))entries.set(row.key,{...row,qty:0,locations:[]})
-  const card=entries.get(row.key)
-  card.modified=Math.max(card.modified||0,row.modified||0)
-  card.qty+=row.qty
-  card.locations.push({id:row.group,name:groups.get(row.group),qty:row.qty})
- }
- const cards=[...entries.values()].sort((a,b)=>(a.name||a.code).localeCompare(b.name||b.code,'es',{numeric:true}))
- app.innerHTML=`<div class="stack"><div><button id="back">‹ PokéCabinet</button></div>
- <div><h1>Inventario general</h1>${count(total(state.rows))} · ${cards.length} cartas distintas</div>${estimate(state.rows)}
- <input id="find" type="search" aria-label="Buscar en el inventario" placeholder="Nombre, expansión, número o grupo">
- <small>Selecciona una ubicación para gestionar sus copias.</small>
- <div id="list" class="stack cardList"></div></div>`
- $('back').onclick=()=>go('home')
- function list(){
-  $('list').innerHTML=visibleCards(cards).map(({r,i})=>{
-   return `<article class="box"><button class="plain openCard" data-index="${i}" title="Ampliar carta"><span class="row"><strong>${esc(r.name||r.code)}</strong><b class="qty">${r.qty}</b></span>${esc(r.code+' '+r.number)}<small class="unitPrice" data-key="${esc(r.key)}">${priceLine(r.key)}</small></button>
-   <div class="row wrap" style="justify-content:flex-start">${r.locations.map(l=>`<button data-group="${l.id}" data-card="${i}" style="overflow-wrap:anywhere;background:var(--surfaceElevated)">${esc(l.name)} ${l.qty} →</button>`).join('')}</div></article>`
-  }).join('')||(cards.length?'Sin coincidencias':'<div class="empty">Las cartas que registres en tus grupos aparecerán aquí.</div>')
- }
- const paintSelection=selectionControls(cards)
- setupFilters(cards,()=>{list();paintSelection()})
+
+ const cards=FB.inventoryCards(state)
+ FB.views.inventoryPage({state,distinct:cards.length,back:()=>go('home')})
+ showValue()
+ setupFilters(cards,()=>drawCards(cards,true,openLocation))
+
  function openLocation(b){
   const card=cards[b.dataset.card]
   if($('viewer').open)$('viewer').close()
@@ -890,105 +501,31 @@ function inventory(){
   target?.scrollIntoView({block:'center'})
   target?.focus({preventScroll:true})
  }
- $('list').onclick=e=>{
-  const b=e.target.closest('button')
-  if(!b)return
-  if(b.dataset.group)return openLocation(b)
-  showCard(cards[b.dataset.index],b.nextElementSibling,openLocation)
- }
 }
-async function showCard(r,controls,openLocation){
- const viewer=$('viewer')
- viewer.innerHTML=`<div class="row"><strong id="cardTitle">${esc(r.name||r.code)}</strong><b class="qty" aria-live="polite">${r.qty}</b><button autofocus>Cerrar</button></div><p role="status">Cargando imagen…</p><img hidden alt="Carta ampliada"><small>${esc([r.code,r.number].join(' · '))}</small>`
- viewer.insertAdjacentHTML('beforeend','<div class="pricePanel"><div><strong id="viewerPrice"></strong><small id="priceSource"></small></div><button type="button" id="refreshPrice">Actualizar precio</button><small id="priceResult" role="status"></small></div>')
- const refresh=$('refreshPrice'),result=$('priceResult')
- function paintPrice(){
-  $('viewerPrice').textContent=priceLine(r.key)
-  $('priceSource').textContent=priceLine(r.key,true).slice(priceLine(r.key).length+3)
-  for(const el of document.querySelectorAll('.unitPrice'))if(el.dataset.key===r.key)el.textContent=priceLine(r.key)
-  const summary=document.querySelector('.estimate')
-  if(summary){
-   const expanded=summary.open
-   summary.outerHTML=estimate(current?rows(current):state.rows)
-   document.querySelector('.estimate').open=expanded
-  }
- }
- paintPrice()
- async function lookupCard(signal,fresh=false){
-  const lang='es-mx'
-  const query='sets?abbreviation.official='+encodeURIComponent('eq:'+r.code)
-  let sets=await catalog(lang+'/'+query,signal)
-  if(!sets?.length&&lang!=='en')sets=await catalog('en/'+query,signal)
-  const [local,denom]=r.number.split('/')
-  if(denom)sets=sets?.filter(s=>Number(denom)===s.cardCount?.official)
-  if(sets?.length!==1)throw Error()
-  return cardDetails(sets[0].id,local,signal,fresh)
- }
- let updating
- refresh.onclick=async()=>{
-  refresh.disabled=true
-  refresh.textContent='Consultando…'
-  result.textContent=''
-  updating=new AbortController()
-  const timeout=setTimeout(()=>updating.abort(),10000)
-  try{
-   const card=await lookupCard(updating.signal,true)
-   if(!viewer.open||!refresh.isConnected||updating.signal.aborted)return
-   if(!card||cardKey(r.code,card.localId)!==r.key||!savePrice(r.key,card.pricing,true)){
-    result.textContent='TCGdex no devolvió un precio disponible.'
-    return
-   }
-   paintPrice()
-   result.textContent='Precio actualizado · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})
-  }catch{
-   result.textContent=(navigator.onLine?'No se pudo consultar TCGdex.':'Sin conexión.')+(priceFor(r.key)?' Se conserva el precio anterior.':' Inténtalo de nuevo más tarde.')
-  }finally{
-   clearTimeout(timeout)
-   refresh.disabled=false
-   refresh.textContent='Actualizar precio'
-  }
- }
- const actions=openLocation?controls.cloneNode(true):document.createElement('div')
- if(!openLocation)actions.innerHTML=`<div class="row wrap"><div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><button style="width:44px" aria-label="Quitar una copia" data-step="-1">−</button><button>Ajustar cantidad</button><button style="width:44px" aria-label="Agregar una copia" data-step="1">+</button></div><button data-move="1">Mover →</button></div>`
- viewer.append(actions)
- actions.onclick=e=>{
-  const button=e.target.closest('button')
-  if(button&&openLocation)return openLocation(button)
-  if(button)cardAction(rows(r.group).find(item=>item.key===r.key),button)
- }
- const image=viewer.querySelector('img'),status=viewer.querySelector('p')
- const controller=new AbortController()
- const timer=setTimeout(()=>controller.abort(),12000)
- viewer.querySelector('button').onclick=()=>viewer.close()
- viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
- viewer.addEventListener('close',()=>{clearTimeout(timer);controller.abort();updating?.abort();image.removeAttribute('src')},{once:true})
- viewer.showModal()
- viewer.scrollTop=0
- try{
-  const card=await lookupCard(controller.signal)
-  if(card&&!controller.signal.aborted&&refresh.isConnected&&viewer.open&&savePrice(r.key,card.pricing))paintPrice()
-  if(!card?.image?.startsWith('https://assets.tcgdex.net/')||controller.signal.aborted)throw Error()
-  image.alt=card.name
-  image.crossOrigin='anonymous'
-  image.src=card.image+'/high.webp'
-  await image.decode()
-  status.hidden=true;image.hidden=false
- }catch{status.textContent='No se pudo cargar la imagen. Revisa tu conexión o la disponibilidad de esta carta en TCGdex.'}
- finally{clearTimeout(timer)}
+
+function showCard(r,controls,openLocation){
+ const viewer=$('viewer'),index=controls.querySelector('[data-card]')?.dataset.card
+ FB.views.viewer(viewer,{card:r,catalog,cardDetails,hasPrice:()=>!!priceFor(r.key),close:()=>viewer.close(),
+ locate:openLocation?button=>{button.dataset.card=index;openLocation(button)}:undefined,
+ adjust:(step,move)=>cardAction(rows(r.group).find(item=>item.key===r.key),{dataset:{step,move}}),
+ price:full=>priceLine(r.key,full),store:(pricing,fresh)=>{
+ const cached=savePrice(r.key,pricing,fresh)
+ if(!cached)return false
+ for(const el of document.querySelectorAll('.unitPrice'))if(el.dataset.key===r.key)el.textContent=priceLine(r.key)
+ showValue()
+ return true
+ }})
 }
+
 function adjust(r,move){
  const current=r.group
  if(move&&state.groups.length<2)return alert('Crea otro grupo en PokéCabinet para mover copias.')
- popup(move?'Mover copias':'Ajustar cantidad',`<p>${esc([r.name,r.code,r.number].join(' '))} · ${r.qty}</p>
- ${move?`<label>Destino<select id="target">${options('',current)}</select></label>`:''}
- <label>${move?'Copias a mover':'Cantidad final en este grupo (0 para retirar)'}<input required type="number" inputmode="numeric" id="amount" min="${move?1:0}" max="${move?r.qty:999999999}" value="${move?1:r.qty}"></label>`,move?'Mover':'Guardar',()=>{
- const n=$('amount').valueAsNumber,next=structuredClone(state),item=next.rows[state.rows.indexOf(r)]
+ FB.views.adjust({card:r,groups:state.groups,move,cancel:()=>modal.close(),submit:()=>{
+ const n=$('amount').valueAsNumber
  if(!move&&!n&&!confirm('¿Retirar todas estas copias del inventario de este grupo?'))return
- item.qty=move?r.qty-n:n
- if(move)merge(next,{...r,group:$('target').value,qty:n})
- next.rows=next.rows.filter(r=>r.qty>0)
+ const next=move?FB.transfer(state,[{...r,qty:n}],$('target').value):FB.setQuantity(state,r,n)
  save(next,move?'Copias trasladadas':'Cantidad actualizada',()=>refreshCard(r))
- })
+ }})
 }
 const expansionList=[["DLR", "Dominio Delta", "Delta Reign"], ["30C", "Celebración 30.º Aniversario", "30th Celebration"], ["30C", "Colección Clásica del 30.º Aniversario", "30th Classic Collection"], ["PBL", "Tinieblas Umbrías", "Pitch Black"], ["CRI", "Caos Creciente", "Chaos Rising"], ["POR", "Equilibrio Perfecto", "Perfect Order"], ["ASC", "Ascenso Heroico", "Ascended Heroes"], ["PFL", "Llamaradas Fantasmales", "Phantasmal Flames"], ["MEP", "MEP Black Star Promos", "MEP Black Star Promos"], ["MEG", "Megaevolución", "Mega Evolution"], ["MEE", "Megaevolución Energía", "Mega Evolution Energy"], ["BLK", "Fulgor Negro", "Black Bolt"], ["WHT", "Llama Blanca", "White Flare"], ["DRI", "Rivales Predestinados", "Destined Rivals"], ["JTG", "Aventuras Compartidas", "Journey Together"], ["PRE", "Evoluciones Prismáticas", "Prismatic Evolutions"], ["MCD24", "Colección de McDonald's 2024", "McDonald's Collection 2024"], ["SSP", "Chispas Fulgurantes", "Surging Sparks"], ["SCR", "Corona Astral", "Stellar Crown"], ["SFA", "Fabula Sombría", "Shrouded Fable"], ["TWM", "Mascarada Crepuscular", "Twilight Masquerade"], ["TEF", "Fuerzas Temporales", "Temporal Forces"], ["PAF", "Destinos de Paldea", "Paldean Fates"], ["PAR", "Brecha Paradójica", "Paradox Rift"], ["MFB", "My First Battle", "My First Battle"], ["MEW", "151", "151"], ["OBF", "Llamas Obsidianas", "Obsidian Flames"], ["MCD23", "Colección de McDonald's 2023", "McDonald's Collection 2023"], ["PAL", "Evoluciones en Paldea", "Paldea Evolved"], ["SVP", "SVP Black Star Promos", "SVP Black Star Promos"], ["SVE", "Escarlata y Púrpura Energía", "Scarlet & Violet Energy"], ["SVI", "Escarlata y Púrpura", "Scarlet & Violet"], ["CRZ:GG", "Cenit Supremo Galería de Galar", "Crown Zenith Galarian Gallery"], ["CRZ", "Cenit Supremo", "Crown Zenith"], ["SIT:TG", "Tempestad Plateada Galería de Entrenador", "Silver Tempest Trainer Gallery"], ["SIT", "Tempestad Plateada", "Silver Tempest"], ["LOR", "Origen Perdido", "Lost Origin"], ["LOR:TG", "Origen Perdido Galería de Entrenador", "Lost Origin Trainer Gallery"], ["MCD22", "Colección de McDonald's 2022", "McDonald's Collection 2022"], ["PGO", "Pokémon GO", "Pokémon GO"], ["ASR", "Resplandor Astral", "Astral Radiance"], ["ASR:TG", "Resplandor Astral Galería de Entrenador", "Astral Radiance Trainer Gallery"], ["BRS", "Astros Brillantes", "Brilliant Stars"], ["BRS:TG", "Astros Brillantes Galería de Entrenador", "Brilliant Stars Trainer Gallery"], ["FST", "Golpe Fusión", "Fusion Strike"], ["CEL", "Celebraciones", "Celebrations"], ["CEL:CC", "Celebraciones Colección Clásica", "Celebrations Classic Collection"], ["EVS", "Cielos Evolutivos", "Evolving Skies"], ["CRE", "Reinado Escalofriante", "Chilling Reign"], ["BST", "Estilos de Combate", "Battle Styles"], ["SHF:SV", "Destinos Brillantes Tesoro Brillante", "Shining Fates Shiny Vault"], ["SHF", "Destinos Brillantes", "Shining Fates"], ["MCD21", "Colección de McDonald's 2021", "McDonald's Collection 2021"], ["VIV", "Voltaje Vívido", "Vivid Voltage"], ["CPA", "Camino de Campeones", "Champion's Path"], ["FUT20", "Pokémon Futsal 2020", "Pokémon Futsal 2020"], ["DAA", "Oscuridad Incandescente", "Darkness Ablaze"], ["RCL", "Choque Rebelde", "Rebel Clash"], ["SSH", "Espada y Escudo", "Sword & Shield"], ["CEC", "Eclipse Cósmico", "Cosmic Eclipse"], ["MCD19", "McDonald's Collection 2019", "McDonald's Collection 2019"], ["HIF", "Destinos Ocultos", "Hidden Fates"], ["UNM", "Mentes Unidas", "Unified Minds"], ["UNB", "Vínculos Indestructibles", "Unbroken Bonds"], ["DET", "Detective Pikachu", "Detective Pikachu"], ["TEU", "Union de Aliados", "Team Up"], ["LOT", "Truenos Perdidos", "Lost Thunder"], ["MCD18", "McDonald's Collection 2018", "McDonald's Collection 2018"], ["DRM", "Majestad De Dragones", "Dragon Majesty"], ["CES", "Tormenta Celestial", "Celestial Storm"], ["FLI", "Luz Prohibida", "Forbidden Light"], ["UPR", "Ultraprisma", "Ultra Prism"], ["CIN", "Invasión Carmesí", "Crimson Invasion"], ["SLG", "Leyendas Luminosas", "Shining Legends"], ["BUS", "Sombras Ardientes", "Burning Shadows"], ["MCD17", "McDonald's Collection 2017", "McDonald's Collection 2017"], ["GRI", "Albor de Guadianes", "Guardians Rising"], ["TK10L", "Kit de Entrenador Sol y Luna (Lycanroc)", "SM trainer Kit (Lycanroc)"], ["TK10A", "Kit de Entrenador Sol y Luna (Raichu de Alola)", "SM trainer Kit (Alolan Raichu)"], ["SUM", "Sol y Luna", "Sun & Moon"], ["SMP", "SL Cartas de promoción", "SM Black Star Promos"], ["EVO", "Evoluciones", "Evolutions"], ["MCD16", "McDonald's Collection 2016", "McDonald's Collection 2016"], ["STS", "Asedio de Vapor", "Steam Siege"], ["FCO", "Destinos Enfrentados", "Fates Collide"], ["TK9S", "Kit de Entrenador XY (Suicune)", "XY trainer Kit (Suicune)"], ["TK9P", "Kit de Entrenador XY (Pikachu Enmascarada)", "XY trainer Kit (Pikachu Libre)"], ["GEN", "Generaciones", "Generations"], ["BKP", "TURBOLímite", "BREAKpoint"], ["MCD15", "McDonald's Collection 2015", "McDonald's Collection 2015"], ["BKT", "Turbo Impulso", "BREAKthrough"], ["AOR", "Antiguos Orígenes", "Ancient Origins"], ["ROS", "Cielos Rugientes", "Roaring Skies"], ["TK8A", "Kit de Entrenador XY (Latias)", "XY trainer Kit (Latias)"], ["TK8O", "Kit de Entrenador XY (Latios)", "XY trainer Kit (Latios)"], ["DCR", "Double Crisis", "Double Crisis"], ["PRC", "Duelos Primigenios", "Primal Clash"], ["PHF", "Fuerzas Fantasmales", "Phantom Forces"], ["TK7B", "Kit de Entrenador XY (Wigglytuff)", "XY trainer Kit (Wigglytuff)"], ["TK7A", "Kit de Entrenador XY (Bisharp)", "XY trainer Kit (Bisharp)"], ["FFI", "Puños Furiosos", "Furious Fists"], ["MCD14", "McDonald's Collection 2014", "McDonald's Collection 2014"], ["FLF", "Destellos de Fuego", "Flashfire"], ["TK6S", "Kit de Entrenador XY (Pikachu Enmascarada)", "XY trainer Kit (Sylveon)"], ["TK6N", "Kit de Entrenador XY (Noivern)", "XY trainer Kit (Noivern)"], ["XY", "XY", "XY"], ["KSS", "Kalos Starter Set", "Kalos Starter Set"], ["LTR", "Tesoros Legendarios", "Legendary Treasures"], ["XYP", "XY Cartas de promoción", "XY Black Star Promos"], ["PLB", "Explosión Plasma", "Plasma Blast"], ["PLF", "Glaciación Plasma", "Plasma Freeze"], ["PLS", "Tormenta Plasma", "Plasma Storm"], ["BCR", "Fronteras Cruzadas", "Boundaries Crossed"], ["DRV", "Tesoro de Dragones", "Dragon Vault"], ["DRX", "Dragones Majestuosos", "Dragons Exalted"], ["MCD12", "Colección de McDonald's 2012", "McDonald's Collection 2012"], ["DEX", "Oscuros Exploradores", "Dark Explorers"], ["NXD", "Próximos Destinos", "Next Destinies"], ["NVI", "Nobles Victorias", "Noble Victories"], ["TK5E", "Kit de Entrenador BW (Excadrill)", "BW trainer Kit (Excadrill)"], ["TK5Z", "Kit de Entrenador XY (Pikachu Enmascarada)", "BW trainer Kit (Zoroark)"], ["EP", "Fuerzas Emergentes", "Emerging Powers"], ["MCD11", "Colección de McDonald's 2011", "McDonald's Collection 2011"], ["BWP", "NB Promo", "BW Black Star Promos"], ["BLW", "Negro y Blanco", "Black & White"], ["COL", "Call of Legends", "Call of Legends"], ["TRI", "Triumphant", "Triumphant"], ["UND", "Undaunted", "Undaunted"], ["UL", "Liberados", "Unleashed"], ["TK4R", "Kit de Entrenador HeatGold & SoulSilver (Raichu)", "HS trainer Kit (Raichu)"], ["TK4G", "Kit de Entrenador HeatGold & SoulSilver (Gyarados)", "HS trainer Kit (Gyarados)"], ["PR-HS", "HGSS Black Star Promos", "HGSS Black Star Promos"], ["HS", "HeartGold SoulSilver", "HeartGold SoulSilver"], ["RM", "Pokémon Rumble", "Pokémon Rumble"], ["AR", "Arceus", "Arceus"], ["SV", "Supreme Victors", "Supreme Victors"], ["RR", "Rising Rivals", "Rising Rivals"], ["P9", "POP Series 9", "POP Series 9"], ["PL", "Platino", "Platinum"], ["SF", "Frente Tormentoso", "Stormfront"], ["P8", "POP Series 8", "POP Series 8"], ["LA", "Despertar de las Leyendas", "Legends Awakened"], ["MD", "Majestic Dawn", "Majestic Dawn"], ["P7", "POP Series 7", "POP Series 7"], ["GE", "Grandes Encuentros", "Great Encounters"], ["SW", "Maravillas Secretas", "Secret Wonders"], ["P6", "POP Series 6", "POP Series 6"], ["TK3M", "Kit de Entrenador Diamante & Perla (Manaphy)", "DP trainer Kit (Manaphy)"], ["TK3L", "Kit de Entrenador Diamante & Perla (Lucario)", "DP trainer Kit (Lucario)"], ["MT", "Tesoros Misteriosos", "Mysterious Treasures"], ["PR-DPP", "DP Black Star Promos", "DP Black Star Promos"], ["DP", "Diamante & Perla", "Diamond & Pearl"], ["P5", "POP Series 5", "POP Series 5"], ["PK", "Power Keepers", "Power Keepers"], ["DF", "Dragon Frontiers", "Dragon Frontiers"], ["CG", "Crystal Guardians", "Crystal Guardians"], ["P4", "POP Series 4", "POP Series 4"], ["HP", "Holon Phantoms", "Holon Phantoms"], ["P3", "POP Series 3", "POP Series 3"], ["TK2P", "Kit de Entrenador EX (Plusle)", "EX trainer Kit 2 (Plusle)"], ["TK2M", "Kit de Entrenador EX (Ninun)", "EX trainer Kit 2 (Minun)"], ["LM", "Legend Maker", "Legend Maker"], ["DS", "Delta Species", "Delta Species"], ["UF", "EX Fuerzas Ocultas", "Unseen Forces"], ["P2", "POP Series 2", "POP Series 2"], ["EM", "Emerald", "Emerald"], ["DX", "Deoxys", "Deoxys"], ["TR", "Team Rocket Returns", "Team Rocket Returns"], ["RG", "FireRed & LeafGreen", "FireRed & LeafGreen"], ["P1", "POP Series 1", "POP Series 1"], ["TK1O", "Kit de Entrenador EX (Latios)", "EX trainer Kit (Latios)"], ["TK1A", "Kit de Entrenador EX (Latias)", "EX trainer Kit (Latias)"], ["HL", "Hidden Legends", "Hidden Legends"], ["MA", "Team Magma vs Team Aqua", "Team Magma vs Team Aqua"], ["DR", "Dragon", "Dragon"], ["PR-NP", "Nintendo Black Star Promos", "Nintendo Black Star Promos"], ["SS", "Sandstorm", "Sandstorm"], ["RS", "Rubí & Zafiro", "Ruby & Sapphire"], ["SK", "Skyridge", "Skyridge"], ["AQ", "Aquapolis", "Aquapolis"], ["EX", "Expedition Base Set", "Expedition Base Set"], ["LC", "Legendary Collection", "Legendary Collection"], ["N4", "Neo Destiny", "Neo Destiny"], ["N3", "Neo Revelation", "Neo Revelation"], ["SI", "Southern Islands", "Southern Islands"], ["N2", "Neo Discovery", "Neo Discovery"], ["N1", "Neo Genesis", "Neo Genesis"], ["G2", "Gym Challenge", "Gym Challenge"], ["G1", "Gym Heroes", "Gym Heroes"], ["RO", "Team Rocket", "Team Rocket"], ["B2", "Base Set 2", "Base Set 2"], ["FO", "Fósil", "Fossil"], ["PR", "Wizards Black Star Promos", "Wizards Black Star Promos"], ["JU", "Jungla", "Jungle"], ["BS", "Edición Básica", "Base Set"]]
 function suggestSets(){
@@ -1033,40 +570,10 @@ function suggestSets(){
   if(!panel.contains(e.relatedTarget)&&e.relatedTarget!==input)setTimeout(()=>{if(!panel.contains(document.activeElement)&&document.activeElement!==input)close()},120)
  })
 }
-const rates={USD:19.21,EUR:21.71}
+
 const mxFormat=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})
 const money=cents=>'$'+mxFormat.format(cents/100)+' MXN'
-const priceCache=new Map()
-function priceFor(key){
- if(!priceCache.has(key)){
-  try{
-   const p=JSON.parse(localStorage.getItem('cartadex.price.'+key))
-   if(p&&Number.isSafeInteger(p.cents)&&p.cents>0&&['USD','EUR'].includes(p.unit))priceCache.set(key,p)
-  }catch{}
- }
- return priceCache.get(key)
-}
-function savePrice(key,pricing,refresh=false){
- const saved=priceFor(key)
- if(saved&&!refresh)return saved
- if(!pricing)return
- const tcg=pricing.tcgplayer,cm=pricing.cardmarket
- const options=[]
- if(tcg?.unit==='USD'){
-  for(const finish of ['normal','holofoil','reverse-holofoil',...Object.keys(tcg)]){
-   options.push([tcg[finish]?.marketPrice,'USD'])
-  }
- }
- if(cm?.unit==='EUR')options.push([cm.avg,'EUR'],[cm.trend,'EUR'],[cm['avg-holo'],'EUR'])
- for(const [amount,unit] of options){
-  if(!Number.isFinite(amount)||amount<=0)continue
-  const p={cents:Math.round(amount*rates[unit]*100),amount,unit}
-  priceCache.set(key,p)
-  try{localStorage.setItem('cartadex.price.'+key,JSON.stringify(p))}catch{notify('Precio disponible solo en esta sesión.')}
-  if(state?.rows.some(r=>r.key===key))syncValue(refresh)
-  return p
- }
-}
+
 function priceLine(key,full=false){
  const p=priceFor(key)
  if(!p)return 'Sin precio de referencia'
@@ -1074,127 +581,17 @@ function priceLine(key,full=false){
  return !full?label:label+' · '+(p.unit==='USD'?'TCGplayer':'Cardmarket')+' '+p.amount+' '+p.unit+' × '+rates[p.unit]+' MXN (tasa fija de referencia 2025)'
 }
 // La clave reservada no es un UUID y queda fuera de los grupos del inventario.
-let sharedValue=null,valueTimer,refreshPending=false
-function readValue(meta){
- const v=meta?.groups?._valuation
- return v&&[v.cents,v.priced,v.total,v.rev].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.priced<=v.total?v:null
-}
-function valuation(items,rev){
- let cents=0,priced=0
- for(const r of items){
-  const p=priceFor(r.key)
-  if(p){cents+=p.cents*r.qty;priced+=r.qty}
- }
- return {cents,priced,total:total(items),rev}
-}
-function unitForChange(old,previous,key){
- // Si solo existe una impresión valorada, el total determina su precio exacto.
- if(old?.rev===previous.rev&&old.priced>0&&old.priced===old.total&&previous.rows.every(r=>r.key===key)&&old.cents%old.total===0)return old.cents/old.total
- return priceFor(key)?.cents
-}
-function revisedValue(old,previous,next){
- const value=valuation(next.rows,next.rev+1)
- if(!old||!value.total)return value
- const delta=new Map()
- for(const r of previous.rows)delta.set(r.key,(delta.get(r.key)||0)-r.qty)
- for(const r of next.rows)delta.set(r.key,(delta.get(r.key)||0)+r.qty)
- const changes=[...delta].filter(([,qty])=>qty)
- if(!changes.length)return old.rev===previous.rev?{...old,rev:value.rev}:old
- if(old.rev===previous.rev&&old.priced===old.total){
-  let cents=old.cents
-  for(const [key,qty] of changes){
-   const unit=unitForChange(old,previous,key)
-   if(!unit)return value.priced===value.total?value:old
-   cents+=unit*qty
-  }
-  if(cents>0)return {...value,cents,priced:value.total}
- }
- return value.priced>=Math.min(old.priced,value.total)?value:old
-}
+const valuation=(items,rev)=>FB.valuation(items,rev,priceFor)
+
 function showValue(){
- const el=document.querySelector('.estimate')
- if(!el||!state||current)return
- const open=el.open
- el.outerHTML=estimate(state.rows)
- const updated=document.querySelector('.estimate')
- if(updated)updated.open=open
-}
-function syncValue(refresh=false){
- if(refresh)refreshPending=true
- if(!state||busy||pending||fromCache||!navigator.onLine)return
- const value=valuation(state.rows,state.rev)
- const old=sharedValue
- if(!value.total||!value.priced){refreshPending=false;return}
- if(old){
-  if(value.priced<Math.min(old.priced,value.total)){refreshPending=false;return}
-  if(old.rev===value.rev&&value.priced===old.priced&&(!refreshPending||old.cents===value.cents)){refreshPending=false;return}
- }
- clearTimeout(valueTimer)
- const token=session,ref=FB.doc(inventoryRef,'meta')
- valueTimer=setTimeout(async()=>{
-  if(token!==session||state?.rev!==value.rev||busy||pending||fromCache)return
-  refreshPending=false
-  try{
-   await FB.runTransaction(db,async tx=>{
-    const meta=(await tx.get(ref)).data()
-    const remote=readValue(meta)
-    if(token!==session||meta?.rev!==value.rev||remote?.cents!==old?.cents||remote?.priced!==old?.priced||remote?.rev!==old?.rev)return
-    tx.update(ref,{'groups._valuation':value})
-   })
-  }catch{if(token===session)notify('No se pudo sincronizar la valoración. Se conservan los precios locales.')}
- },250)
-}
-function estimate(items){
- const global=items===state.rows
- const v=global&&sharedValue||valuation(items,state.rev)
- const {cents,priced,total:n}=v
- if(!items.length)return ''
- const stale=global&&sharedValue&&v.rev!==state.rev
- const label=stale?'Última valoración · ':''
- const source=global?(sharedValue?'Total compartido entre tus dispositivos.':'Estimación local.'):'Estimación de este grupo con precios de este dispositivo.'
- return `<details class="estimate"><summary>${label}${priced?'≈ '+money(cents):'Sin precios guardados'} · ${priced} de ${count(n)}${stale?' · Pendiente de recalcular':''}</summary><small>${source} ${stale?'Abre la app con conexión en el dispositivo que conserva los precios. ':''}Incluye las copias con precio, sin filtros. Los precios individuales se guardan localmente. Se prioriza TCGplayer y se usa Cardmarket como alternativa. Tasas fijas de referencia de 2025: 1 USD = 19.21 MXN y 1 EUR ≈ 21.71 MXN.</small></details>`
+ if(!state)return
+ const global=!current||screen==='inventory'
+ const value=global&&sharedValue||valuation(global?state.rows:rows(current),state.rev)
+ FB.views.estimate({value,global,shared:!!sharedValue,stale:global&&!!sharedValue&&value.rev!==state.rev})
 }
 
 
-// Comparte las respuestas de TCGdex entre el formulario y la vista ampliada.
-const catalogCache=new Map()
-const catalogStore='cartadex:'+new URL('./',location.href).href+':catalog'
-async function cardDetails(setId,local,signal,fresh=false){
- const prefix='/sets/'+encodeURIComponent(setId)+'/'
- const short=local.replace(/^([A-Z]*)0+(?=\d)/,'$1')
- const token=prefix+short
- if(!fresh&&catalogCache.has(token))return catalogCache.get(token)
- const aliases=[...new Set([local,short,...(/^\d+$/.test(short)?[short.padStart(3,'0'),short.padStart(2,'0')]:[])])]
- if(!fresh&&window.caches){
-  try{
-   const store=await caches.open(catalogStore)
-   for(const locale of ['es-mx','en']){
-    for(const alias of aliases){
-     const hit=await store.match('https://api.tcgdex.net/v2/'+locale+prefix+encodeURIComponent(alias))
-     if(!hit)continue
-     const card=await hit.json()
-     if(card?.name&&cardKey('',card.localId)===cardKey('',local)){
-      catalogCache.set(token,card)
-      return card
-     }
-    }
-   }
-  }catch{} // El navegador puede denegar el almacenamiento persistente.
- }
- const path=prefix+encodeURIComponent(local)
- const card=await catalog('es-mx'+path,signal,fresh)||await catalog('en'+path,signal,fresh)
- if(card?.name)catalogCache.set(token,card)
- return card
-}
-async function catalog(path,signal,refresh=false){
- if(!refresh&&catalogCache.has(path))return catalogCache.get(path)
- const response=await fetch('https://api.tcgdex.net/v2/'+path,{signal,credentials:'omit',cache:refresh?'reload':'default'})
- if(response.status===404)return null
- if(!response.ok)throw Error('TCGdex')
- const data=await response.json()
- catalogCache.set(path,data)
- return data
-}
+const {cardDetails,catalog}=FB.createCatalog()
 function enableLookup(){
  const form=$('entry'),status=$('lookup'),name=$('name'),number=$('number')
  let delayed,request,manualName=false,autoName=false
@@ -1289,19 +686,7 @@ function destinationPanel(){
  panel.scrollTop=viewOptions.order==='modified'?panel.scrollHeight:0
 }
 function register(destination=current||state.prefs.group){
- app.innerHTML=`<div class="entryLayout"><section id="destinationPanel" class="stack" aria-label="Cartas del grupo de destino"></section><form class="box" id="entry"><div class="row"><h1 style="margin:0">Agregar carta</h1><button type="button" id="return"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Volver</button></div>
- <div class="row"><label style="flex:1">Grupo de destino<select id="dest">${options(destination)}</select></label><button type="button" id="new" style="align-self:end">＋ Grupo</button></div>
- <div class="pair"><label>Expansión<input required id="code" autocomplete="off" aria-controls="suggestions" aria-expanded="false" maxlength="24" placeholder="MEG" value="${esc(state.prefs.code||'')}" autocapitalize="characters"></label>
- <label>Número<input required id="number" inputmode="numeric" maxlength="24" placeholder="076/132" autocomplete="off"></label></div>
- <div id="suggestions" hidden></div>
- <small>Escribe 076 o 076132. La barra se añade sola.</small>
- <small id="lookup" role="status"></small>
- <label>Nombre (opcional)<input id="name" maxlength="100" placeholder="Riolu"></label>
-
-
- <label for="qty">Cantidad</label><div class="stepper"><button type="button" id="less" aria-label="Restar una copia">−</button><input type="number" inputmode="numeric" required min="1" max="999999" value="1" id="qty"><button type="button" id="more" aria-label="Sumar una copia">+</button></div>
- <div role="status" id="warning"></div><button class="primary" id="submit">Guardar carta</button>
- </form></div>`
+ FB.views.registration({state,destination})
  $('dest').onchange=destinationPanel
  destinationPanel()
  suggestSets()
@@ -1348,27 +733,8 @@ function preview(){
  $('warning').innerHTML=same.length?`<div class="notice"><b>Ya registrada · ${esc(same[0].name||same[0].number)}</b><br>${same.map(x=>esc(group(x.group).name)+' '+x.qty).join(' · ')}<br>Total de esta carta: ${total(same)} → ${total(same)+n}<br>Se sumarán ${n} en ${esc(group(r.group).name)}.</div>`:''
  $('submit').textContent=same.length?'Sumar '+count(n):'Guardar carta'
 }
-function cardKey(code,number){
- return JSON.stringify([code,number.split('/')[0].replace(/^([A-Z]*)0+(?=\d)/,'$1')])
-}
 function exportJSON(id){
- const groups=id?[group(id)]:state.groups
- const names=new Map(groups.map(g=>[g.id,g.name]))
- const items=id?rows(id):state.rows
- const cards=new Map()
- for(const r of items){
-  if(!cards.has(r.key))cards.set(r.key,{name:r.name,expansion:r.code,number:r.number,quantity:0,locations:[]})
-  const card=cards.get(r.key)
-  card.metadata=deckReview.read(r.key)||null
-  card.quantity+=r.qty
-  const location={group:names.get(r.group),quantity:r.qty}
-  if(r.number!==card.number)location.number=r.number
-  card.locations.push(location)
- }
- const basicEnergies=groups.flatMap(g=>energyEntries(g).map(({type,quantity})=>({group:g.name,type,quantity})))
- const data={format:'PokéCabinet',version:2,scope:id?'group':'inventory',exportedAt:new Date().toISOString(),
- groups:[...names.values()],groupSettings:groups.map(g=>({group:g.name,...groupSettings(g)})),totalQuantity:total(items)+(id?energyCount(groups[0]):0),cards:[...cards.values()],basicEnergies}
- data.deckReports=groups.filter(g=>groupSettings(g).kind!=='collection').map(g=>deckReview.analyze(g,rows(g.id)))
+ const data=FB.exportData(state,id,deckReview)
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}))
  const a=document.createElement('a')
  a.href=url
@@ -1377,63 +743,7 @@ function exportJSON(id){
  setTimeout(()=>URL.revokeObjectURL(url),60000)
  notify('JSON generado con '+count(data.totalQuantity))
 }
-function parseBackup(data){
- function check(ok){if(!ok)throw Error()}
- function valid(s,max,optional=false){return typeof s==='string'&&s.length<=max&&s.trim()===s&&(optional||s.length>0)}
- check(['PokéCabinet','Cartadex'].includes(data.format)&&data.version===2&&['group','inventory'].includes(data.scope))
- check(Array.isArray(data.groups)&&Array.isArray(data.cards))
- check(data.scope!=='group'||data.groups.length===1)
- const ids=new Map(),names=new Set(),keys=new Set(),records=[]
- for(const name of data.groups){
-  check(valid(name,60)&&!names.has(norm(name)))
-  names.add(norm(name));ids.set(name,crypto.randomUUID())
- }
- for(const c of data.cards){
-  const {name,expansion:code,number,locations}=c
-  check(valid(name,100,true)&&valid(code,72)&&norm(code)===code)
 
-  const numberKey=n=>{
-   check(valid(n,72)&&/^[^\s/]+(?:\/[^\s/]+)?$/.test(n)&&norm(n)===n)
-   return cardKey(code,n)
-  }
-  const key=numberKey(number)
-  const unique=key
-  check(!keys.has(unique)&&Array.isArray(locations)&&locations.length>0)
-  keys.add(unique)
-  let sum=0
-  const used=new Set()
-  for(const l of locations){
-   const qty=l.quantity,printed=l.number===undefined?number:l.number
-   check(ids.has(l.group)&&!used.has(l.group)&&Number.isSafeInteger(qty)&&qty>0&&numberKey(printed)===key)
-   used.add(l.group);sum+=qty
-   records.push({name,code,number:printed,key,qty,group:ids.get(l.group)})
-  }
-  check(sum===c.quantity)
- }
- const groups=[...ids].map(([name,id])=>({name,id,energy:{}}))
- const byName=new Map(groups.map(g=>[g.name,g]))
- if(data.groupSettings!==undefined){
-  check(Array.isArray(data.groupSettings)&&data.groupSettings.length===groups.length)
-  const seen=new Set()
-  for(const config of data.groupSettings){
-   check(byName.has(config.group)&&!seen.has(config.group)&&Object.hasOwn(groupKinds,config.kind))
-   if(config.format!==undefined)check(Object.hasOwn(deckFormats,config.format))
-   Object.assign(byName.get(config.group),groupSettings(config))
-   seen.add(config.group)
-  }
- }
- const entries=data.basicEnergies===undefined?[]:data.basicEnergies
- check(Array.isArray(entries))
- for(const {group:name,type,quantity} of entries){
-  const dest=byName.get(name)
-  check(dest&&energyTypes.some(([t])=>t===type)&&!Object.hasOwn(dest.energy,type))
-  check(Number.isSafeInteger(quantity)&&quantity>0&&quantity<=999999)
-  dest.energy[type]=quantity
- }
- const expected=total(records)+(data.scope==='group'?energyCount(groups[0]):0)
- check(Number.isSafeInteger(data.totalQuantity)&&expected===data.totalQuantity)
- return {groups,rows:consolidate(records)}
-}
 async function importJSON(file){
  try{
   const data=JSON.parse(await file.text()),restored=parseBackup(data)
@@ -1447,41 +757,23 @@ async function importJSON(file){
    Object.assign(next,restored)
    next.prefs={}
   }
-  const summary=single?'Se añadirá el grupo «'+esc(restored.groups[0].name)+'» sin modificar los grupos actuales.':
-   'Se reemplazarán los '+state.groups.length+' grupos actuales y sus '+count(total(state.rows))+'. Exporta una copia antes de continuar si deseas conservarlos.'
-  popup(single?'Importar grupo':'Restaurar inventario',
-   '<p>'+esc(file.name)+'</p><strong>'+restored.groups.length+' grupo(s) · '+count(data.totalQuantity)+'</strong><div class="notice">'+summary+'</div>',
-   single?'Añadir grupo':'Reemplazar inventario',()=>save(next,'Importación completada',()=>go('home'),null,!single))
-  $('cancel').focus()
+
+ FB.views.restore({name:file.name,groups:restored.groups.length,quantity:data.totalQuantity,
+ single:single?restored.groups[0].name:undefined,previous:state.groups.length+' grupos actuales y sus '+count(total(state.rows)),
+ cancel:()=>modal.close(),submit:()=>save(next,'Importación completada',()=>go('home'),null,!single)})
+
  }catch{alert('No se pudo leer el respaldo de PokéCabinet. Revisa el formato, los grupos y las cantidades. No se modificó el inventario.')}
 }
 
-const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone
-const installButton=$('installApp')
-let installEvent,ready=false
-installButton.hidden=!!standalone()
+
 function statusPWA(){
- $('offline').dataset.state=problem?'error':pending||!navigator.onLine?'waiting':busy||fromCache?'busy':'synced'
- $('offline').textContent=problem||(!auth.currentUser?'':busy?'Guardando…':pending?'Cambios pendientes de sincronizar':!navigator.onLine?'Sin conexión · Inventario en caché':fromCache?'Conectando con Firestore…':'● Sincronizado')
+ const user=auth.currentUser
+ FB.views.sync({signedIn:!!user,email:user?.email,error:problem,pending,busy,fromCache,logout})
 }
 window.addEventListener('online',statusPWA)
 window.addEventListener('offline',statusPWA)
-if('serviceWorker' in navigator&&isSecureContext){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ready=true;statusPWA()}).catch(statusPWA)
- setTimeout(statusPWA,12000)
-}else statusPWA()
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
-window.addEventListener('appinstalled',()=>{installButton.hidden=true;installEvent=null})
-installButton.onclick=async()=>{
- if(installEvent){
-  const promptEvent=installEvent;installEvent=null
-  await promptEvent.prompt()
-  return
- }
- modal.innerHTML='<h2>Instalar PokéCabinet</h2><p><b>iPhone o iPad</b><br>En Safari, pulsa Compartir y selecciona Agregar a inicio. Activa Abrir como app web si aparece.</p><p><b>Android</b><br>En Chrome, abre el menú ⋮ y pulsa Agregar a la pantalla principal e Instalar.</p><p>Inicia sesión con la misma cuenta de Google en cada dispositivo.</p><button class="primary">Entendido</button>'
- modal.querySelector('button').onclick=()=>modal.close()
- modal.showModal()
-}
+statusPWA()
+
 </script></html>
 
 

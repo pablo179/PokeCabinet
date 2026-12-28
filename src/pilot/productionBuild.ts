@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 import { generateWorker } from './precache'
 import { previewPage } from '../preview/previewPage'
-import { connectInventory } from './connectInventory'
-import { connectDeck } from './connectScreens'
+import { connectDeck } from './connectDeck'
 
 export const runtimeAssets = [
   'mark.svg',
@@ -79,7 +78,7 @@ export function applicationBuild(target?: 'hosting-preview' | (() => string)): P
     enforce: 'pre',
     buildStart() {
       for (const file of [
-        'public/index.html',
+        'src/application.html',
         'public/deck-review.js',
         'public/' + webManifest,
         'src/sw.js',
@@ -87,7 +86,7 @@ export function applicationBuild(target?: 'hosting-preview' | (() => string)): P
         this.addWatchFile(file)
       const source = pilotHome
         ? pilotHome()
-        : connectInventory(readFileSync('public/index.html', 'utf8'))
+        : readFileSync('src/application.html', 'utf8').replaceAll('\r', '')
       app = application(preview ? previewPage(source) : source, !!pilotHome, preview)
     },
     transformIndexHtml: { order: 'pre', handler: () => app.markup },
