@@ -426,6 +426,8 @@ test('Tema, cuenta y restauración con confirmación segura', async ({ page }) =
   await upload(data)
   await page.click('#cancel')
   await expect(page.locator('.tile')).toHaveCount(1)
+  await expect(page.locator('.tile')).toContainText('15 cartas')
+  expect(await revision()).toBe(before)
   await upload(data)
   await saveDialog(page)
   await expect(page.locator('.tile')).toHaveCount(1)

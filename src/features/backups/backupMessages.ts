@@ -1,4 +1,4 @@
-import type { BackupErrorCode } from '../features/backups/parseBackup.ts'
+import type { BackupErrorCode } from './parseBackup.ts'
 
 export const backupMessages: Record<BackupErrorCode, string> = {
   INVALID_JSON:

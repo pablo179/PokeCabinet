@@ -9,7 +9,7 @@ export {
   energyEntries,
   energyCount,
 } from '../features/inventory/model.ts'
-export { backupMessages } from './backupMessages.ts'
+export { backupMessages } from '../features/backups/backupMessages.ts'
 export { parseBackupJSON, BackupValidationError } from '../features/backups/parseBackup.ts'
 export { exportData } from '../features/backups/exportData.ts'
 export { createPriceLine } from '../features/pricing/priceLine.ts'
