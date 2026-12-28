@@ -33,6 +33,32 @@ async function verify(commit) {
   const [worker, html] = await Promise.all([download('sw.js'), download('index.html')])
   if (sha256(worker) !== release.worker || sha256(html) !== release.html)
     throw Error('El HTML o el service worker difieren de la compilación')
+  const manifest = JSON.parse((await download('manifest.webmanifest')).toString())
+  const modules = Array.from(
+    html.toString().matchAll(/(?:src|href)="\.?\/?(assets\/[\w.-]+\.(?:js|css))"/g),
+    (match) => match[1],
+  )
+  if (
+    !modules.some((path) => path.endsWith('.js')) ||
+    !modules.some((path) => path.endsWith('.css')) ||
+    !manifest.icons?.length
+  )
+    throw Error('Faltan recursos de inicio')
+  const resources = new Set([
+    ...modules,
+    ...manifest.icons.map((icon) => icon.src.replace(/^\.\//, '')),
+    'poke-assets/mark.svg',
+  ])
+  const entries = JSON.parse(
+    worker.toString().match(/const \{ version, entries \} = (\{.*\})/)?.[1] ?? '{}',
+  ).entries
+  const hashes = new Map(entries)
+  for (const path of resources) {
+    if (!hashes.has(path)) throw Error('Falta en precaché: ' + path)
+    const bytes = await download(path)
+    if ('sha256-' + createHash('sha256').update(bytes).digest('base64') !== hashes.get(path))
+      throw Error('Recurso distinto: ' + path)
+  }
   console.log('Versión verificada en', site, commit, release.worker)
 }
 
@@ -57,8 +83,17 @@ async function publish() {
 try {
   const mode = process.argv[2]
   if (mode === '--stamp') stamp(git('rev-parse', 'HEAD'))
-  else if (mode === '--verify') await verify(git('rev-parse', 'HEAD'))
-  else if (!mode) await publish()
+  else if (mode === '--verify') {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await verify(git('rev-parse', 'HEAD'))
+        break
+      } catch (error) {
+        if (attempt === 6) throw error
+        await wait(4000)
+      }
+    }
+  } else if (!mode) await publish()
   else throw Error('Opción desconocida')
 } catch (error) {
   console.error(error.message)

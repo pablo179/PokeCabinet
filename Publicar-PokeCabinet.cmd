@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
-node scripts/release.mjs
+call npm.cmd run release
 set "result=%errorlevel%"
 pause
 exit /b %result%

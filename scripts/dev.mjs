@@ -10,7 +10,6 @@ import { once } from 'node:events'
 
 const windows = process.platform === 'win32'
 function prepareJava() {
-  if (spawnSync('java', ['-version']).status === 0) return
   const candidates = []
   if (process.env.JAVA_HOME) candidates.push(process.env.JAVA_HOME)
   if (windows && process.env.ProgramFiles) {
@@ -28,6 +27,7 @@ function prepareJava() {
       return
     }
   }
+  if (spawnSync('java', ['-version']).status === 0) return
   throw Error('Instala Java 21 o superior y configura JAVA_HOME o PATH.')
 }
 
@@ -94,7 +94,7 @@ async function split() {
   }
 }
 
-async function start(emulatorsOnly = false) {
+async function start(emulatorsOnly = false, command = 'node scripts/dev.mjs ready') {
   prepareJava()
   const args = [
     emulatorsOnly ? 'emulators:start' : 'emulators:exec',
@@ -104,12 +104,12 @@ async function start(emulatorsOnly = false) {
     'auth,firestore',
     '--project',
     'demo-pokecabinet',
-    ...(emulatorsOnly ? [] : ['node scripts/dev.mjs ready']),
+    ...(emulatorsOnly ? [] : [command]),
   ]
   const firebase = spawn(
     process.execPath,
     ['node_modules/firebase-tools/lib/bin/firebase.js', ...args],
-    { stdio: 'inherit' },
+    { stdio: 'inherit', env: mode === 'test' ? { ...process.env, CI: 'true' } : process.env },
   )
   // Firebase recibe Ctrl+C en la misma consola y espera el cierre de Firestore.
   process.on('SIGINT', () => {})
@@ -140,6 +140,8 @@ if (mode === 'panel') {
       await serve()
     }
   } else await serve()
+} else if (mode === 'test') {
+  await start(false, 'npm run verify:pilot')
 } else if (mode === 'emulators') {
   await start(true)
 } else if (

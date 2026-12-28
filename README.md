@@ -191,23 +191,33 @@ Con las dependencias instaladas, ejecuta `npm run ui` y abre [los ejemplos](http
 - Cambia los colores en [palette.json](public/poke-assets/palette.json). Vite genera los dos temas y actualiza el CSS al guardar.
 - Edita el [control de copias](src/components/QuantityControl.tsx) y sus [estilos](src/components/QuantityControl.module.css).
 - Consulta el [ejercicio y la comparación con la versión estable](docs/fase-2.md).
-- Para las pruebas instala Chromium una vez con `npx playwright install chromium` y ejecuta `npm test`. Para probar energías usa `npm test -- -g Energías`. Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm test` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd test` en PowerShell. El servidor de pruebas usa el puerto 5175.
+- Para las pruebas instala Chromium una vez con `npx playwright install chromium` y ejecuta `npm run test:ui`. Para probar energías usa `npm test -- energies`. Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm run test:ui` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd run test:ui` en PowerShell. El servidor de pruebas usa el puerto 5175.
 
 ## Desarrollo local
 
-El repositorio de GitHub conserva el nombre histórico `Pokedex`. La aplicación se instala como **PokéCabinet**.
-
-La interfaz utiliza HTML, CSS y JavaScript. El SDK de Firebase ya está empaquetado en el repositorio. Para servir la aplicación basta con Git y Python 3, o con otro servidor HTTP estático.
+Usa Node.js de `.nvmrc` y npm. Para Firestore necesitas JDK 21 o posterior (CI usa Temurin 25). Configura `JAVA_HOME` o agrega Java a PATH. Firebase CLI se instala desde el lockfile con `npm ci`. La primera ejecución descarga el emulador de Firestore. Para las pruebas de navegador instala Chromium con `npx playwright install chromium` o usa `npx playwright install --with-deps chromium` en Linux.
 
 ```sh
 git clone https://github.com/pablo179/PokeCabinet.git
-cd Pokedex
-python -m http.server 8000 --bind 127.0.0.1 --directory public
+cd PokeCabinet
+npm ci
+npm run dev
 ```
 
-Abre [localhost:8000](http://localhost:8000/). En Windows puedes sustituir `python` por `py`. El acceso directo por `file://` no permite probar la PWA completa.
+| Tarea | Comando |
+| --- | --- |
+| App con Auth y Firestore locales, recarga al guardar | `npm run dev` |
+| Galería con datos ficticios y selector de tema | `npm run ui` |
+| Formatear fuentes | `npm run format` |
+| Pruebas unitarias completas o por módulo | `npm test`, `npm test -- energies`, `npm test -- inventory` |
+| Validar antes de enviar | `npm run check` |
+| Recorridos con datos de prueba, emuladores y Playwright | `npm run test:e2e` |
+| Compilar y servir la PWA de producción con Firebase real | `npm run build` y después `npm run preview` |
+| Comprobar Hosting mediante lectura | `npm run release:verify` |
 
-> **Atención:** la configuración incluida apunta al proyecto real `coucat-c1433`. Servir los archivos en localhost no aísla Firestore. Para desarrollar con datos ficticios, configura primero un proyecto independiente.
+En Windows abre Iniciar-PokeCabinet.cmd, Verificar-PokeCabinet.cmd o Publicar-PokeCabinet.cmd desde el clon. Ejecutan respectivamente `npm run dev`, `npm run check` y `npm run release`. Para repetir un fallo ejecuta el comando del último encabezado de npm. Por ejemplo, `npm run check:contrast`, `npm run check:assets`, `npm run check:rules`, `npm run test:ui` o `npm run test:pilot`. Cierra el entorno de desarrollo antes de usar los mismos puertos de prueba. Las pruebas usan cuentas y cartas ficticias con respuestas locales de TCGdex.
+
+Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambios visuales en ambos temas y contrasta cualquier cambio de rotación o prohibiciones con las fuentes oficiales. La validación automática comprueba el formato. La primera sustitución de la versión estable requiere autorización humana. En main, Actions conserva y publica el mismo dist/ verificado y revisa el commit, HTML, service worker y recursos de inicio en Hosting.
 
 ### Configurar un proyecto propio
 
@@ -254,7 +264,7 @@ Vite empaqueta las exportaciones de `sdk.js` durante la compilación. La prueba 
 
 ## Despliegue
 
-En Windows, abre `Publicar-PokeCabinet.cmd` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `node scripts/release.mjs --verify`.
+En Windows, abre `Publicar-PokeCabinet.cmd` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `npm run release:verify`.
 
 Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica esa carpeta en el canal `live` de Firebase Hosting.
 

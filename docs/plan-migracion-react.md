@@ -199,9 +199,9 @@ Cada flujo se entrega con una prueba de su entrada normal y del caso de error m�
 
 ## 6. Automatizaciones de uso diario
 
-Los siguientes comandos son entregables de la migración. El proyecto revisado todavía usa el flujo estático documentado en el [README](../README.md).
+Consulta los requisitos y las instrucciones de uso en el [README](../README.md#desarrollo-local).
 
-| Acción | Comando propuesto | Resultado esperado |
+| Acción | Comando | Resultado esperado |
 | --- | --- | --- |
 | Preparar un clon | `npm ci` | Instala las versiones registradas en el repositorio. |
 | Desarrollar | `npm run dev` | Arranca la app y el entorno de prueba con recarga inmediata. |

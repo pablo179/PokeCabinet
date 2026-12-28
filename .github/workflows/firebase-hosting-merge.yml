@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -20,6 +22,12 @@ jobs:
       - run: npm ci
       - name: Comprobar y compilar dist/
         run: npm run check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - name: Identificar la compilación de Hosting
         run: node scripts/release.mjs --stamp
       - uses: actions/upload-artifact@v4
@@ -33,4 +41,4 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433 }}'
           channelId: live
           projectId: coucat-c1433
-
+      - run: npm run release:verify

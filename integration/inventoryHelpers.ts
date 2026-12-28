@@ -2,7 +2,13 @@ import pilot from '../firebase.pilot.json' with { type: 'json' }
 import { expect, type Page } from '@playwright/test'
 
 export async function signIn(page: Page, url: string, email?: string) {
-  await page.route('https://*.tcgdex.net/**', (route) => route.abort())
+  await page.route('https://*.tcgdex.net/**', (route) =>
+    route.fulfill({
+      status: 404,
+      headers: { 'access-control-allow-origin': '*' },
+      json: { error: 'Sin ficha de prueba' },
+    }),
+  )
   await page.goto(url)
   await expect(page.locator('#signin')).toBeVisible()
   const popup = page.waitForEvent('popup')
