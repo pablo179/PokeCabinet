@@ -13,7 +13,6 @@ export default [
       'public/**',
       'docs/**',
       'coverage/**',
-      'sdk.js',
       'src/data/**',
       '**/*.generated.*',
       '**/*.min.*',

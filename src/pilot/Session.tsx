@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useTheme, type ThemeSettings } from '../theme'
+import styles from './Header.module.css'
+import type { Identity, SessionStore, User } from '../services/sessionState'
+import { useSyncExternalStore, useEffect, useRef, useState } from 'react'
 import { Modal } from '../components/Modal'
 type InstallEvent = Event & { prompt: () => Promise<void> }
 function installed() {
@@ -28,7 +31,8 @@ function Installation({ close }: { close: () => void }) {
     </Modal>
   )
 }
-export function Header() {
+export function Header({ theme }: { theme: ThemeSettings }) {
+  const { toggle, label } = useTheme(theme)
   const [standalone, setInstalled] = useState(installed)
   const [instructions, setInstructions] = useState(false)
   const event = useRef<InstallEvent | null>(null)
@@ -64,12 +68,19 @@ export function Header() {
   }
   return (
     <>
-      <span className="brand">
+      <span className={styles.brand}>
         <img src="./poke-assets/mark.svg" alt="" />
         PokéCabinet
       </span>
-      <div className="headerActions">
-        <button type="button" id="themeToggle" aria-label="Cambiar tema">
+      <div className={styles.actions}>
+        <button
+          type="button"
+          id="themeToggle"
+          className={styles.theme}
+          onClick={toggle}
+          aria-label={label}
+          title={label}
+        >
           <svg
             width="22"
             height="22"
@@ -81,8 +92,8 @@ export function Header() {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path className="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
-            <g className="sun">
+            <path className={styles.moon} d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
+            <g className={styles.sun}>
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
             </g>
@@ -90,6 +101,7 @@ export function Header() {
         </button>
         <button
           id="installApp"
+          className={styles.install}
           hidden={standalone}
           onClick={install}
           title="Instalar app"
@@ -116,39 +128,50 @@ export function Header() {
   )
 }
 
-export interface SyncStatus {
-  preview?: boolean
-  email?: string
-  signedIn: boolean
-  error: string
-  pending: boolean
-  busy: boolean
-  fromCache: boolean
-  logout: () => void
+function listenNetwork(change: () => void) {
+  window.addEventListener('online', change)
+  window.addEventListener('offline', change)
+  return () => {
+    window.removeEventListener('online', change)
+    window.removeEventListener('offline', change)
+  }
 }
+const isOnline = () => navigator.onLine
+
 export function Account({
-  preview,
-  email,
-  signedIn,
-  error,
-  pending,
-  busy,
-  fromCache,
-  logout,
-}: SyncStatus) {
+  identity,
+  store,
+  user,
+}: {
+  identity: Identity
+  store: SessionStore
+  user: User | null
+}) {
+  const {
+    pending,
+    busy,
+    fromCache,
+    error: code,
+  } = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const online = useSyncExternalStore(listenNetwork, isOnline)
+  const error = code ? 'Sin acceso a Firestore' : ''
+  const preview = identity.preview
+  const signedIn = !!user
+  const email = user?.email
+  function logout() {
+    const latest = store.getSnapshot()
+    if (latest.busy || latest.pending)
+      return alert('Espera a que se sincronicen los cambios antes de cerrar sesión.')
+    identity.signOut()
+  }
+
   return (
     <>
       <small
         id="offline"
         role="status"
         data-state={
-          error
-            ? 'error'
-            : pending || !navigator.onLine
-              ? 'waiting'
-              : busy || fromCache
-                ? 'busy'
-                : 'synced'
+          error ? 'error' : pending || !online ? 'waiting' : busy || fromCache ? 'busy' : 'synced'
         }
       >
         {preview
@@ -160,13 +183,13 @@ export function Account({
                 ? 'Guardando…'
                 : pending
                   ? 'Cambios pendientes de sincronizar'
-                  : !navigator.onLine
+                  : !online
                     ? 'Sin conexión · Inventario en caché'
                     : fromCache
                       ? 'Conectando con Firestore…'
                       : '● Sincronizado')}
       </small>
-      <details key={email} id="profile" hidden={!signedIn}>
+      <details key={user?.uid} id="profile" hidden={!signedIn}>
         <summary>Cuenta</summary>
         <div className="stack">
           <b id="account">{email}</b>
@@ -178,11 +201,21 @@ export function Account({
     </>
   )
 }
-export function Navigation() {
+export function Navigation({
+  adding,
+  home,
+  add,
+}: {
+  adding: boolean
+  home: () => void
+  add: () => void
+}) {
   return (
     <>
-      <button id="home">▦ PokéCabinet</button>
-      <button className="add" id="add">
+      <button id="home" className={adding ? '' : 'active'} onClick={home}>
+        ▦ PokéCabinet
+      </button>
+      <button className="add" id="add" onClick={add}>
         ＋ Agregar carta
       </button>
     </>

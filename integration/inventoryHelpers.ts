@@ -10,6 +10,9 @@ export async function signIn(page: Page, url: string, email?: string) {
     }),
   )
   await page.goto(url)
+  return chooseAccount(page, email)
+}
+export async function chooseAccount(page: Page, email?: string) {
   await expect(page.locator('#signin')).toBeVisible()
   const popup = page.waitForEvent('popup')
   await page.click('#signin')

@@ -2,14 +2,10 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import ts from 'typescript'
-import { runnerImport } from 'vite'
-import { runInNewContext } from 'node:vm'
-import { specialFlags } from '../src/features/decks/specialFlags.ts'
-import { analyze } from '../src/features/decks/analyze.ts'
-import { cardKey, norm } from '../src/features/inventory/model.ts'
+import { cardKey } from '../src/features/inventory/model.ts'
+import { createDeckReview } from '../src/services/deckReview.js'
 
-const deck = readFileSync('public/deck-review.js', 'utf8')
-const html = readFileSync('src/application.html', 'utf8')
+const deck = readFileSync('src/services/deckReview.js', 'utf8')
 
 // Inspeccionar literales sin ejecutar el código de la aplicación.
 function literal(source, name) {
@@ -44,7 +40,7 @@ function list(node, pattern) {
   return values
 }
 test('Formato de prohibiciones', () => {
-  const formats = fields(literal(html.split('<script>').at(-1), 'bans'))
+  const formats = fields(literal(deck, 'bans'))
   assert.deepEqual([...formats.keys()].sort(), ['expanded', 'standard'])
   for (const rules of formats.values())
     for (const [code, numbers] of fields(rules)) {
@@ -57,7 +53,7 @@ test('Rotación y fecha de revisión', () => {
   // eligibility sigue en el servicio y el informe comprueba la rotación tras la búsqueda.
   const analysis = readFileSync('src/features/decks/analyze.ts', 'utf8')
   const ranges = [deck, analysis].map((source) => {
-    const match = source.match(/\[A-([A-Z])\]/)
+    const match = source.match(/\^\[A-([A-Z])\]\$/)
     assert(match, 'Falta el rango de rotación')
     return match[1]
   })
@@ -72,44 +68,21 @@ test('Rotación y fecha de revisión', () => {
   assert.equal(new Date(date.text).toISOString().slice(0, 10), date.text)
 })
 
-test('La entrada de producción incorpora el motor completo sin reconstruirlo por fragmentos', async () => {
-  const {
-    module: { applicationBuild },
-  } = await runnerImport('./src/build/productionBuild.ts')
-  const plugin = applicationBuild()
-  const watched = new Set()
-  plugin.buildStart.call({ addWatchFile: (file) => watched.add(file) })
-  assert(watched.has('public/deck-review.js'))
-  const code = plugin.load('/src/pilot/application.js')
-  assert(
-    code.includes(deck),
-    'La compilación debe usar el mismo motor que el servidor de desarrollo',
-  )
+test('El motor compartido entrega lectura, captura, informe y montaje', () => {
+  const engineApi = engine([])
+  assert.deepEqual(Object.keys(engineApi).sort(), ['analyze', 'capture', 'mount', 'read'])
 })
 
 // Se usan los textos y las prohibiciones locales de la aplicación.
-// El contexto no tiene fetch ni acceso al almacenamiento del navegador.
+// Las pruebas usan un catálogo y un almacenamiento locales.
 function engine(entries, services = {}) {
-  const rules = html.slice(
-    html.indexOf('const deckFormats='),
-    html.indexOf('\n}', html.indexOf('function bannedPrint(')) + 2,
-  )
   const cards = new Map(entries.map(([key, meta]) => [key, meta]))
   const localStorage = {
     getItem(key) {
       return JSON.stringify(cards.get(key.split('.').at(-1)) ?? null)
     },
   }
-  return runInNewContext(
-    [html.match(/const count=n=>[^\r\n]+/)[0], rules, deck, 'deckReview'].join('\n'),
-    {
-      FB: { analyze, specialFlags },
-      localStorage,
-      norm,
-      cardKey,
-      ...services,
-    },
-  )
+  return createDeckReview({ storage: localStorage, ...services })
 }
 
 function review(entries, group = { kind: 'casual' }) {
@@ -121,8 +94,7 @@ function review(entries, group = { kind: 'casual' }) {
     number,
   }))
   const result = api.analyze({ name: 'Prueba', energy: {}, ...group }, rows)
-  // Los objetos del contexto de la PWA tienen prototipos de otro ámbito.
-  return globalThis.structuredClone(result)
+  return result
 }
 
 const basic = {
@@ -293,24 +265,12 @@ function mountedEngine(catalog) {
   const reports = []
   const container = { isConnected: true }
   const api = engine([], {
-    $: (id) => {
-      assert.equal(id, 'deckReview')
-      return container
-    },
-    FB: {
-      analyze,
-      specialFlags,
-      views: {
-        deck: (target, props) => {
-          assert.equal(target, container)
-          reports.push(props)
-        },
-      },
+    getContainer: () => container,
+    renderDeck: (target, props) => {
+      assert.equal(target, container)
+      reports.push(props)
     },
     navigator: { onLine: true },
-    AbortController: globalThis.AbortController,
-    setTimeout: globalThis.setTimeout,
-    clearTimeout: globalThis.clearTimeout,
     catalog,
   })
   return { api, reports }

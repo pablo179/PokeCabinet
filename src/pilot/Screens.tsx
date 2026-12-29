@@ -1,4 +1,8 @@
-import { useRef, useState } from 'react'
+import { Cards, type CardActions, type CardsProps } from './Cards'
+import { Restore } from './Dialogs'
+import { prepareRestore } from '../features/backups/prepareRestore'
+import { createPortal } from 'react-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   energyCount,
   total,
@@ -108,14 +112,56 @@ export function Estimate({
   )
 }
 
-type Actions = {
-  go: (page: string, id?: string) => void
+export type Actions = {
+  go: (page: 'home' | 'group' | 'inventory' | 'add', id?: string) => void
   edit: (id?: string) => void
   download: (id?: string) => void
-  restore: (file: File) => void
+  restore: (next: Inventory, replaceAll: boolean) => Promise<void>
   saveEnergy: (energy: Energies) => void
 }
-function Backup({ actions }: { actions: Actions }) {
+type RestoreDraft = Extract<Awaited<ReturnType<typeof prepareRestore>>, { next: Inventory }>
+function Backup({ state, actions }: { state: Inventory; actions: Actions }) {
+  const [draft, setDraft] = useState<RestoreDraft | null>(null)
+  const saving = useRef(false)
+  const modal = document.getElementById('modal') as HTMLDialogElement
+  useLayoutEffect(() => {
+    if (!draft) return
+    function closed() {
+      if (!modal.open) setDraft(null)
+    }
+    modal.addEventListener('close', closed)
+    modal.showModal()
+    modal.querySelector<HTMLButtonElement>('#cancel')?.focus()
+    return () => {
+      modal.removeEventListener('close', closed)
+      modal.close()
+    }
+  }, [draft, modal])
+  async function load(file: File) {
+    try {
+      const result = await prepareRestore(file, state)
+      if (!input.current) return
+      if ('error' in result) return alert(result.error)
+      setDraft(result)
+    } catch {
+      if (!input.current) return
+      console.error('Error inesperado al preparar la importación del respaldo.')
+      alert(
+        'Ocurrió un error inesperado al preparar la importación. Vuelve a intentarlo. No se modificó el inventario.',
+      )
+    }
+  }
+  async function confirmRestore() {
+    if (!draft || saving.current || !modal.open) return
+    saving.current = true
+    try {
+      await actions.restore(draft.next, !draft.single)
+    } finally {
+      saving.current = false
+      setDraft(null)
+    }
+  }
+
   const input = useRef<HTMLInputElement>(null)
   return (
     <details className="backup">
@@ -137,9 +183,22 @@ function Backup({ actions }: { actions: Actions }) {
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
-          if (file) actions.restore(file)
+          if (file) void load(file)
         }}
       />
+      {draft &&
+        createPortal(
+          <Restore
+            name={draft.name}
+            groups={draft.groups}
+            quantity={draft.quantity}
+            single={draft.single}
+            previous={state.groups.length + ' grupos actuales y sus ' + count(total(state.rows))}
+            cancel={() => modal.close()}
+            submit={confirmRestore}
+          />,
+          modal,
+        )}
     </details>
   )
 }
@@ -147,7 +206,10 @@ export function Home({
   state,
   adding,
   actions,
+  estimate,
 }: {
+  estimate: import('react').ReactNode
+
   state: Inventory
   adding: boolean
   actions: Actions
@@ -178,7 +240,9 @@ export function Home({
         </div>
       </section>
       <div className="stack">
-        <div id="valuation" style={{ display: 'contents' }} />
+        <div id="valuation" style={{ display: 'contents' }}>
+          {estimate}
+        </div>
         <div className="row">
           <h2 style={{ margin: 0 }}>Mis grupos</h2>
           <button className="primary" id="new" onClick={() => actions.edit()}>
@@ -229,34 +293,25 @@ export function Home({
             </button>
           </div>
         )}
-        <Backup actions={actions} />
+        <Backup state={state} actions={actions} />
       </div>
-    </>
-  )
-}
-function Listing({ general = false }: { general?: boolean }) {
-  return (
-    <>
-      <input
-        id="find"
-        type="search"
-        aria-label={general ? 'Buscar en el inventario' : 'Buscar carta'}
-        placeholder={
-          general ? 'Nombre, expansión, número o grupo' : 'Buscar por nombre, código o número'
-        }
-      />
-      {general && <small>Selecciona una ubicación para gestionar sus copias.</small>}
-      <div id="list" className="stack cardList" />
     </>
   )
 }
 export function InventoryPage({
   state,
-  distinct,
+  items,
+  cardActions,
+  location,
   back,
+  estimate,
 }: {
+  estimate: import('react').ReactNode
+
   state: Inventory
-  distinct: number
+  items: CardsProps['data']
+  cardActions: CardActions
+  location: NonNullable<CardsProps['location']>
   back: () => void
 }) {
   return (
@@ -268,18 +323,25 @@ export function InventoryPage({
       </div>
       <div>
         <h1>Inventario general</h1>
-        {count(total(state.rows))} · {distinct} cartas distintas
+        {count(total(state.rows))} · {items.length} cartas distintas
       </div>
-      <div id="valuation" style={{ display: 'contents' }} />
-      <Listing general />
+      <div id="valuation" style={{ display: 'contents' }}>
+        {estimate}
+      </div>
+      <Cards data={items} actions={cardActions} location={location} />
     </div>
   )
 }
 export function GroupPage({
   group,
   items,
+  cardActions,
   actions,
+  estimate,
 }: {
+  estimate: import('react').ReactNode
+
+  cardActions: CardActions
   group: Group
   items: Row[]
   actions: Actions
@@ -315,7 +377,9 @@ export function GroupPage({
         </div>
       </section>
       {group.kind !== 'collection' && <section id="deckReview" />}
-      <div id="valuation" style={{ display: 'contents' }} />
+      <div id="valuation" style={{ display: 'contents' }}>
+        {estimate}
+      </div>
       <button id="here" className="primary" onClick={() => actions.go('add', group.id)}>
         ＋ Agregar carta a este grupo
       </button>
@@ -338,7 +402,7 @@ export function GroupPage({
       <button id="download" onClick={() => actions.download(group.id)}>
         ↓ Exportar grupo en JSON
       </button>
-      <Listing />
+      <Cards data={items} actions={cardActions} />
     </div>
   )
 }

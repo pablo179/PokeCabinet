@@ -1,7 +1,7 @@
-import pilot from '../../firebase.pilot.json' with { type: 'json' }
+import pilot from '../firebase.pilot.json' with { type: 'json' }
 
 // La versión clásica y React deben usar el mismo proyecto, clave de persistencia y emuladores.
-export function emulatorPage(source: string) {
+export function classicPage(source: string) {
   const { emulators } = pilot
   const config = {
     projectId: 'demo-pokecabinet',
@@ -28,7 +28,7 @@ export function emulatorPage(source: string) {
     !html.includes('FB.connectFirestoreEmulator(') ||
     html.includes('coucat-c1433')
   ) {
-    throw Error('Revisa el aislamiento del inicio local en emulatorPage.ts')
+    throw Error('Revisa el aislamiento del inicio local en classicPage.ts')
   }
   return html
 }

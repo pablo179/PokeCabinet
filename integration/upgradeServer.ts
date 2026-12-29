@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { buildSync } from 'esbuild'
 import { preview } from 'vite'
-import { emulatorPage } from '../src/build/emulatorPage'
+import { classicPage } from './classicPage'
 
 // Última PWA clásica. Solo esta prueba necesita el historial de Git.
 function classicFile(name: string) {
@@ -10,7 +10,7 @@ function classicFile(name: string) {
 
 // en memoria para aislar la cuenta y pausar Firestore sin bloquear la descarga del SW.
 export async function staging() {
-  const stable = emulatorPage(classicFile('public/index.html').toString())
+  const stable = classicPage(classicFile('public/index.html').toString())
   if (!stable.includes('navigator.serviceWorker.register('))
     throw Error('Falta el registro de la PWA estable')
   const sdk = buildSync({

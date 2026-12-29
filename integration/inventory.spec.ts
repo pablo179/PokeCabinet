@@ -99,11 +99,20 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.click('#here')
     await desktop.fill('#code', 'MEG')
     await desktop.fill('#number', '076')
+    await desktop.fill('#name', 'Mi edición manual')
     await expect(desktop.locator('#lookup .unitPrice')).toContainText(
       updatedPrice + ' · TCGplayer 2 USD',
     )
-    await desktop.click('#return')
+    const warning = desktop.locator('#warning')
+    await expect(warning).toContainText('3 → 4')
+    await expect(desktop.locator('#name')).toHaveValue('Mi edición manual')
+    await expect(desktop.locator('#name')).toBeFocused()
     await mobile.locator('.cardActions [aria-label^="Sumar una copia"]').tap()
+    await expect(warning).toContainText('4 → 5')
+    await expect(desktop.locator('#name')).toHaveValue('Mi edición manual')
+    await expect(desktop.locator('#number')).toHaveValue('076')
+    await expect(desktop.locator('#name')).toBeFocused()
+    await desktop.click('#return')
     await expect(desktop.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('4')
     await desktop.click('.cardActions [title="Ajustar cantidad"]')
     await desktop.fill('dialog[open] [name=quantity]', '5')
@@ -144,12 +153,23 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await mobile.fill('#find', 'inexistente')
     await expect(mobile.locator('#list')).toHaveText('Sin coincidencias')
     await mobile.fill('#find', 'Caja azul')
+    await mobile.selectOption('#order', '-modified')
+    await expect(mobile.locator('#matches')).toHaveText('5 cartas de 5')
+    const card = mobile.locator('#list .openCard')
+    await card.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+    await expect(mobile.locator('#picked')).toContainText('1 selec.')
+    await card.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true })
+    await card.dispatchEvent('click')
+    await expect(mobile.locator('#viewer')).not.toBeVisible()
+    await expect(mobile.locator('#batch')).toBeVisible()
+    await mobile.click('#clearBatch')
     await mobile.click('.openCard')
     await expect(mobile.locator('#viewer')).toBeVisible()
     await expect(mobile.locator('#viewer p')).toContainText('No se pudo')
     await mobile.click('#refreshPrice')
     await expect(mobile.locator('#priceResult')).toContainText(/No se pudo|Sin conexión/)
     await mobile.locator('#viewer [data-group]').first().click()
+    await expect(mobile.locator('#list .openCard')).toBeFocused()
     await expect(mobile.locator('.groupTitle')).toBeVisible()
     await desktop.click('#back')
     await expect(desktop.locator('#collectionTitle')).toBeVisible()
@@ -165,6 +185,7 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.selectOption('#target', { label: 'Caja azul' })
     await desktop.click('#allCopies')
     await saveDialog(desktop)
+    await expect(desktop.locator('#batch')).toBeHidden()
     await expect(desktop.locator('[data-group]')).toHaveCount(1)
     await expect(desktop.locator('#list .qty')).toHaveText('5')
   } finally {
@@ -211,7 +232,7 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
     // Inyectar el precio ya consultado sin depender de la red de TCGdex.
     const price = (amount: number) =>
       first.evaluate(
-        'savePrice(state.rows[0].key,{tcgplayer:{unit:"USD",normal:{marketPrice:' +
+        'savePrice(store.getSnapshot().inventory.rows[0].key,{tcgplayer:{unit:"USD",normal:{marketPrice:' +
           amount +
           '}}},true).cents',
       ) as Promise<number>
@@ -271,6 +292,16 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
     await add(second, '076')
     await expect(second.locator(quantity)).toHaveText('5')
     await expect(second.locator('#offline')).toHaveAttribute('data-state', 'waiting')
+    await second.click('#profile summary')
+    const warning = second.waitForEvent('dialog', { timeout: 5000 })
+    const logout = second.click('#logout')
+    const blocked = await warning
+    const reason = blocked.message()
+    await blocked.accept()
+    await logout
+    expect(reason).toBe('Espera a que se sincronicen los cambios antes de cerrar sesión.')
+    await expect(second.locator('#account')).toHaveText(email!)
+    await second.click('#profile summary')
     await expect(first.locator('#collectionTitle + b')).toHaveText('4')
     await second.context().setOffline(false)
     await expect(first.locator('#collectionTitle + b')).toHaveText('5', { timeout: 15000 })

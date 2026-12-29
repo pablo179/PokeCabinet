@@ -1,12 +1,13 @@
 import { defineConfig } from '@playwright/test'
-
 export default defineConfig({
-  testDir: 'tests',
-  timeout: 30000,
+  testDir: 'integration',
+  workers: 3,
+  timeout: 60000,
   use: {
-    baseURL: 'http://127.0.0.1:5175',
     channel: process.env.PILOT_BROWSER || undefined,
-    hasTouch: true,
+    baseURL: 'http://127.0.0.1:5193/',
+    locale: 'en-US',
+    serviceWorkers: 'block',
   },
-  globalSetup: './tests/startExamples.ts',
+  globalSetup: './integration/startPilot.ts',
 })

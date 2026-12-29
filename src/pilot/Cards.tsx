@@ -1,46 +1,50 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useRef, useEffect } from 'react'
 import { QuantityControl } from '../components/QuantityControl'
 import type { Row } from '../features/inventory/model'
-import type { CardWithLocations } from '../features/inventory/filterCards'
+import { CardFilters, matchSummary } from './CardFilters'
+import {
+  expansions,
+  visibleCards,
+  type SearchOptions,
+  type CardWithLocations,
+} from '../features/inventory/filterCards'
 
 type Card = CardWithLocations
-type Props = {
-  toolbar: Element
-  container: Element
-  move: (items: Card[]) => void
-  data: Card[]
-  open: (item: Row, controls: Element) => void
+export type CardActions = {
+  move: (items: Card[], completed: () => void) => void
+  open: (item: Row) => void
   adjust: (item: Row) => void
-  location: (button: HTMLButtonElement) => void
-  entries: { r: Card; i: number }[]
-  size: number
-  general: boolean
   price: (key: string) => string
   change: (item: Row, qty: number) => void
 }
-export function Cards({
-  data,
-  entries,
-  size,
-  general,
-  price,
-  change,
-  container,
-  toolbar,
-  move,
-  open,
-  adjust,
-  location,
-}: Props) {
-  const [selected, setSelected] = useState<Set<number>>(() => new Set())
+export type CardsProps = {
+  data: Card[]
+  actions: CardActions
+  location?: (key: string, group: string) => void
+  destination?: boolean
+  options?: SearchOptions
+  apply?: (options: SearchOptions) => void
+}
+export function Cards({ data, actions, location, destination, options, apply }: CardsProps) {
+  const [local, setLocal] = useState<SearchOptions>({})
+  const filters = options ?? local
+  const update = apply ?? setLocal
+  const codes = expansions(data)
+  const code = codes.includes(filters.code ?? '') ? filters.code : ''
+  const current = { ...filters, code }
+  const entries = visibleCards(data, current)
+  const general = !!location
+  const { price, change, move, open, adjust } = actions
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const picked = data.filter((row) => selected.has(row.key))
+  const selecting = picked.length > 0
   const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
-  const held = useRef<number | null>(null)
-  function toggle(index: number) {
+  const held = useRef<string | null>(null)
+  function toggle(key: string) {
     setSelected((previous) => {
       const next = new Set(previous)
-      if (next.has(index)) next.delete(index)
-      else next.add(index)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
@@ -49,36 +53,61 @@ export function Cards({
     hold.current = null
   }
   useEffect(() => release, [])
-  useLayoutEffect(() => {
-    container.classList.toggle('selecting', selected.size > 0)
-  }, [container, selected])
   return (
     <>
-      {createPortal(
-        <>
-          <small className="holdHint">Mantén pulsada una carta para seleccionar varias.</small>
-          <section id="batch" hidden={!selected.size}>
-            <b id="picked">{selected.size} selec.</b>
-            <button id="clearBatch" onClick={() => setSelected(new Set())}>
-              Cancelar
-            </button>
-            <button
-              className="primary"
-              id="moveBatch"
-              onClick={() => move([...selected].map((index) => data[index]))}
-            >
-              Mover
-            </button>
-          </section>
-        </>,
-        toolbar,
-      )}
-      {renderRows()}
+      <input
+        id="find"
+        type="search"
+        aria-label={
+          destination
+            ? 'Buscar en el grupo de destino'
+            : general
+              ? 'Buscar en el inventario'
+              : 'Buscar carta'
+        }
+        placeholder={
+          destination
+            ? 'Buscar en este grupo'
+            : general
+              ? 'Nombre, expansión, número o grupo'
+              : 'Buscar por nombre, código o número'
+        }
+        value={filters.query ?? ''}
+        onChange={(e) => update({ ...current, query: e.currentTarget.value })}
+      />
+      <section className="stack" style={{ gap: '8px' }}>
+        <CardFilters
+          codes={codes}
+          options={current}
+          apply={(patch) => update({ ...current, ...patch })}
+          summary={matchSummary(entries, data)}
+        />
+      </section>
+      {general && <small>Selecciona una ubicación para gestionar sus copias.</small>}
+      <div id="selectionTools" style={{ display: 'contents' }}>
+        <small className="holdHint">Mantén pulsada una carta para seleccionar varias.</small>
+        <section id="batch" hidden={!selecting}>
+          <b id="picked">{picked.length} selec.</b>
+          <button id="clearBatch" onClick={() => setSelected(new Set())}>
+            Cancelar
+          </button>
+          <button
+            className="primary"
+            id="moveBatch"
+            onClick={() => move(picked, () => setSelected(new Set()))}
+          >
+            Mover
+          </button>
+        </section>
+      </div>
+      <div id="list" className={selecting ? 'stack cardList selecting' : 'stack cardList'}>
+        {renderRows()}
+      </div>
     </>
   )
   function renderRows() {
     if (!entries.length)
-      return size ? (
+      return data.length ? (
         'Sin coincidencias'
       ) : (
         <div className="empty">
@@ -87,21 +116,21 @@ export function Cards({
             : 'Aún no hay cartas registradas con expansión y número.'}
         </div>
       )
-    return entries.map(({ r, i }) => (
+    return entries.map(({ r }) => (
       <article
-        key={i}
-        className={(general ? 'box' : 'box editableCard') + (selected.has(i) ? ' chosen' : '')}
+        key={r.key}
+        className={(general ? 'box' : 'box editableCard') + (selected.has(r.key) ? ' chosen' : '')}
       >
         <input
           type="checkbox"
           className="pick"
           aria-label={'Seleccionar ' + [r.name, r.code, r.number].join(' ')}
-          checked={selected.has(i)}
-          onChange={() => toggle(i)}
+          checked={selected.has(r.key)}
+          onChange={() => toggle(r.key)}
         />
         <button
           className="plain openCard"
-          data-index={i}
+          data-key={r.key}
           title="Ampliar carta"
           onPointerDown={(e) => {
             release()
@@ -113,8 +142,8 @@ export function Cards({
               y: e.clientY,
               timer: setTimeout(() => {
                 if (button.isConnected) {
-                  held.current = i
-                  toggle(i)
+                  held.current = r.key
+                  toggle(r.key)
                 }
               }, 500),
             }
@@ -126,15 +155,15 @@ export function Cards({
           onPointerCancel={release}
           onPointerUp={release}
           onContextMenu={(e) => {
-            if (hold.current || held.current === i) e.preventDefault()
+            if (hold.current || held.current === r.key) e.preventDefault()
           }}
-          onClick={(e) => {
-            if (held.current === i) {
+          onClick={() => {
+            if (held.current === r.key) {
               held.current = null
               return
             }
-            if (selected.size) toggle(i)
-            else open(r, e.currentTarget.nextElementSibling!)
+            if (selecting) toggle(r.key)
+            else open(r)
           }}
         >
           {general ? (
@@ -155,9 +184,8 @@ export function Cards({
             {r.locations?.map((l) => (
               <button
                 key={l.id}
-                onClick={(e) => location(e.currentTarget)}
+                onClick={() => location?.(r.key, l.id)}
                 data-group={l.id}
-                data-card={i}
                 style={{ overflowWrap: 'anywhere', background: 'var(--surfaceElevated)' }}
               >
                 {l.name} {l.qty} →
@@ -165,13 +193,13 @@ export function Cards({
             ))}
           </div>
         ) : (
-          <div className="cardActions">
+          <div className="cardActions" data-key={r.key}>
             <QuantityControl
               name={r.name || r.code + ' ' + r.number}
               quantity={r.qty}
               onChange={(qty) => change(r, qty)}
             />
-            <button data-index={i} onClick={() => adjust(r)} data-move="1">
+            <button onClick={() => adjust(r)} data-move="1">
               Mover →
             </button>
           </div>

@@ -35,7 +35,6 @@ export async function checkPreview(origin) {
     assert(response.headers.get('x-robots-tag')?.includes('noindex'))
     assert(response.headers.get('content-security-policy')?.includes("frame-ancestors 'none'"))
   } else console.log('Emulador local: los encabezados remotos deberán comprobarse en el canal.')
-  assert(html.includes('http-equiv="Content-Security-Policy"') && html.includes("frame-src 'none'"))
   const files = readdirSync(hosting.public, { recursive: true, withFileTypes: true }).filter(
     (file) => file.isFile(),
   )
@@ -73,6 +72,11 @@ export async function checkPreview(origin) {
           errors.push(u.pathname)
       })
       await page.goto(url.href)
+      // El DOM normaliza las comillas de los atributos generados por Vite.
+      const policy = page.locator('meta[http-equiv="Content-Security-Policy"]')
+      await expect(policy).toHaveAttribute('content', /(?:^|; )frame-src 'none'(?:;|$)/)
+      await expect(policy).toHaveAttribute('content', /(?:^|; )script-src 'self'(?:;|$)/)
+
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
         timeout: 14000,
       })

@@ -55,7 +55,7 @@ test('Tema, cuenta y restauración con confirmación segura', async ({ page }) =
       buffer: Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)),
     })
   const revision = () => page.evaluate('store.getSnapshot().inventory.rev')
-  const before = await revision()
+  const before = Number(await revision())
   expect(before).toBeGreaterThan(0)
   const secret = 'dato-privado@example.invalid'
   const card = data.cards[0]
@@ -115,13 +115,26 @@ test('Tema, cuenta y restauración con confirmación segura', async ({ page }) =
   const current = JSON.parse(await readFile(await (await unchanged).path(), 'utf8'))
   for (const key of ['groups', 'groupSettings', 'cards', 'basicEnergies', 'totalQuantity'])
     expect(current[key]).toEqual(data[key])
+  await page.focus('#restore')
+  await upload(data)
+  await expect(page.locator('#cancel')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#modal')).toBeHidden()
+  await expect(page.locator('#restore')).toBeFocused()
+  expect(await revision()).toBe(before)
   await upload(data)
   await page.click('#cancel')
   await expect(page.locator('.tile')).toHaveCount(1)
   await expect(page.locator('.tile')).toContainText('15 cartas')
   expect(await revision()).toBe(before)
   await upload(data)
-  await saveDialog(page)
+  await page.locator('#modal form').evaluate((element) => {
+    const form = element as HTMLFormElement
+    form.requestSubmit()
+    form.requestSubmit()
+  })
+  await expect(page.locator('#modal')).toBeHidden()
+  await expect.poll(revision).toBe(before + 1)
   await expect(page.locator('.tile')).toHaveCount(1)
   await expect(page.locator('#offline')).toContainText('Sincronizado')
   await expect(page.locator('.tile')).toContainText('15 cartas')

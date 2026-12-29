@@ -13,8 +13,17 @@ for (const compiled of [false, true]) {
     const url = server.resolvedUrls.local[0]
     const html = await (await fetch(url)).text()
     assert.equal(html.includes('/@vite/client'), !compiled)
+    for (const path of ['/', '/index.html']) {
+      const direct = await fetch(new URL(path, url))
+      assert.equal(direct.status, 200)
+      assert.equal(await direct.text(), html)
+    }
+    assert(html.includes('./theme.js') && html.includes('id="app"'))
+    assert(
+      !html.includes('FB.') && !html.includes('local-sdk.js') && !html.includes('deck-review.js'),
+    )
+    assert.equal(html.includes('rel="manifest"'), compiled)
     if (compiled) {
-      assert(!html.includes('local-sdk.js'))
       assert(html.includes('type="module"'))
       assert(!html.includes('firebase.js'))
       const modules = await Promise.all(
@@ -28,19 +37,22 @@ for (const compiled of [false, true]) {
       assert(code.includes('demo-pokecabinet'))
       assert(!code.includes('coucat-c1433'))
       assert(code.includes('serviceWorker.register'))
+      assert(code.includes('cartadex.rules.v1.'))
       assert((await fetch(url + 'sw.js')).headers.get('content-type').includes('javascript'))
     } else {
-      assert(html.includes('FB.views.home('))
-      assert(html.includes('FB.views.groupPage('))
-      assert(!html.includes('coucat-c1433'))
-      assert(html.includes('FB.connectAuthEmulator('))
-      assert(html.includes('FB.connectFirestoreEmulator('))
-      assert(!html.includes('serviceWorker.register'))
-      const sdk = await fetch(url + 'local-sdk.js')
-      assert(sdk.ok)
-      const content = await sdk.text()
-      assert(content.includes('Mi colección') && content.includes('Mis grupos'))
-      assert(!html.includes('firebase.js'))
+      assert(html.includes('src="/main.ts"'))
+      assert(!html.includes('type="application/javascript"'))
+      const entry = await fetch(new URL('/main.ts', url))
+      assert(entry.ok && entry.headers.get('content-type').includes('javascript'))
+      const actions = await (await fetch(new URL('/start/actions.ts', url))).text()
+      assert(actions.includes('/start/pilot.ts') && actions.includes('/services/deckReview.js'))
+      const adapter = await (await fetch(new URL('/start/pilot.ts', url))).text()
+      assert(adapter.includes('demo-pokecabinet') && !adapter.includes('coucat-c1433'))
+      assert(
+        adapter.includes('connectAuthEmulator') && adapter.includes('connectFirestoreEmulator'),
+      )
+      for (const path of ['start/production.ts', 'preview/demo.ts'])
+        assert.equal((await fetch(new URL(path, url))).status, 403)
     }
     const mark = await fetch(url + 'poke-assets/mark.svg')
     assert.deepEqual(
@@ -53,6 +65,7 @@ for (const compiled of [false, true]) {
       }
     }
   } finally {
+    if (!compiled) await server.waitForRequestsIdle()
     await server.close()
   }
 }

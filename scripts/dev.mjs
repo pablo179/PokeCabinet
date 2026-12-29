@@ -1,3 +1,4 @@
+import { missingEmulators } from '../src/build/emulators.ts'
 import process from 'node:process'
 import console from 'node:console'
 import { setTimeout } from 'node:timers'
@@ -94,17 +95,17 @@ async function split() {
   }
 }
 
-async function start(emulatorsOnly = false, command = 'node scripts/dev.mjs ready') {
+async function start(command = 'node scripts/dev.mjs ready') {
   prepareJava()
   const args = [
-    emulatorsOnly ? 'emulators:start' : 'emulators:exec',
+    'emulators:exec',
     '--config',
     'firebase.pilot.json',
     '--only',
     'auth,firestore',
     '--project',
     'demo-pokecabinet',
-    ...(emulatorsOnly ? [] : [command]),
+    command,
   ]
   const firebase = spawn(
     process.execPath,
@@ -141,9 +142,20 @@ if (mode === 'panel') {
     }
   } else await serve()
 } else if (mode === 'test') {
-  await start(false, 'npm run verify:pilot')
-} else if (mode === 'emulators') {
-  await start(true)
+  const missing = await missingEmulators()
+  if (missing.length === 2) await start('npm run test:browser')
+  else if (missing.length)
+    throw Error(
+      'Falta ' + missing.join(', ') + '. Reinicia npm run dev para iniciar ambos emuladores.',
+    )
+  else {
+    console.log('Usando Auth y Firestore locales ya activos.')
+    const result = spawnSync(process.execPath, [process.env.npm_execpath, 'run', 'test:browser'], {
+      stdio: 'inherit',
+    })
+    if (result.error) throw result.error
+    process.exitCode = result.status ?? 1
+  }
 } else if (
   !mode &&
   canSplit &&
@@ -174,7 +186,6 @@ if (mode === 'panel') {
     await start()
   }
 } else {
-  if (mode === 'single') process.env.POKECABINET_SINGLE = '1'
   if (mode === 'terminal') process.env.POKECABINET_TERMINAL = '1'
   await start()
 }

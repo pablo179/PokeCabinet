@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { signIn, openGroup, saveDialog } from './inventoryHelpers'
+import { chooseAccount, signIn, openGroup, saveDialog } from './inventoryHelpers'
 
 test('MEG 076 y 76, borrador en vista dividida y siete copias en dos ubicaciones', async ({
   page,
@@ -21,11 +21,43 @@ test('MEG 076 y 76, borrador en vista dividida y siete copias en dos ubicaciones
     await page.fill('#number', number)
     await page.fill('#name', 'Riolu')
     await page.fill('#qty', qty)
-    await page.click('#submit')
+    const warning = page.locator('#warning')
+    const submit = page.locator('#submit')
+    if (number === '076') {
+      await expect(warning).toBeEmpty()
+      await expect(submit).toHaveText('Guardar carta')
+    } else {
+      await expect(warning).toContainText('Ya registrada · Riolu')
+      await expect(warning).toContainText('Origen 3')
+      await expect(warning).toContainText('Total de esta carta: 3 → 4')
+      await expect(submit).toHaveText('Sumar 1 carta')
+      await page.fill('#qty', '0')
+      await expect(warning).toContainText('3 → 3')
+      await expect(submit).toHaveText('Sumar 0 cartas')
+      await submit.click()
+      await expect(page.locator('#qty:invalid')).toHaveCount(1)
+      await page.click('#more')
+      await page.click('#more')
+      await expect(submit).toHaveText('Sumar 2 cartas')
+      await page.click('#less')
+      await expect(submit).toHaveText('Sumar 1 carta')
+      await page.selectOption('#dest', { label: 'Destino' })
+      await expect(warning).toContainText('Se sumarán 1 en Destino.')
+      await expect(page.locator('#name')).toHaveValue('Riolu')
+      await page.selectOption('#dest', { label: 'Origen' })
+    }
+    await submit.click()
     await expect(page.locator('#number')).toHaveValue('')
+    await expect(page.locator('#number')).toBeFocused()
+    await expect(warning).toBeEmpty()
+    await expect(submit).toHaveText('Guardar carta')
   }
   await page.fill('#number', '077')
   await page.fill('#name', 'Borrador')
+  await page.click('#add')
+  await expect(page.locator('#number')).toBeFocused()
+  await expect(page.locator('#name')).toHaveValue('Borrador')
+  await expect(page.locator('#number')).toHaveValue('077')
   const panel = page.locator('#destinationPanel')
   await expect(panel).toBeHidden()
   await page.setViewportSize({ width: 1024, height: 600 })
@@ -44,10 +76,17 @@ test('MEG 076 y 76, borrador en vista dividida y siete copias en dos ubicaciones
   await expect(page.locator('#name')).toHaveValue('Borrador')
   await expect(page.locator('#number')).toHaveValue('077')
   await page.click('#return')
+  await page.fill('#find', 'MEG')
+  await page.selectOption('#filter-code', 'MEG')
+  await page.selectOption('#order', '-modified')
   await page.click('.cardActions [title="Ajustar cantidad"]')
   await page.fill('dialog[open] [name=quantity]', '7')
   await page.click('dialog[open] button[type=submit]')
   await expect(page.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('7')
+  await expect(page.locator('#find')).toHaveValue('MEG')
+  await expect(page.locator('#filter-code')).toHaveValue('MEG')
+  await expect(page.locator('#order')).toHaveValue('-modified')
+  await expect(page.locator('#matches')).toHaveText('7 cartas de 7')
   await page.click('[data-move]')
   await page.selectOption('#target', { label: 'Destino' })
   await page.fill('#amount', '2')
@@ -58,6 +97,91 @@ test('MEG 076 y 76, borrador en vista dividida y siete copias en dos ubicaciones
   await expect(page.locator('#list .qty')).toHaveText('7')
   await expect(page.locator('#list')).toContainText('Origen 5')
   await expect(page.locator('#list')).toContainText('Destino 2')
+  await page.click('#back')
+  await openGroup(page, 'Origen')
+  await page.click('#here')
+  await page.fill('#code', 'MEG')
+  await page.locator('#number').pressSequentially('076132')
+  await expect(page.locator('#number')).toHaveValue('076/132')
+  await expect(page.locator('#number')).toBeFocused()
+  await expect(page.locator('#warning')).toContainText('Origen 5')
+  await expect(page.locator('#warning')).toContainText('Destino 2')
+  await expect(page.locator('#warning')).toContainText('7 → 8')
+  await page.click('#new')
+  await page.fill('#title', 'Caja <b> & más')
+  await saveDialog(page)
+  await expect(page.locator('#warning')).toContainText('Se sumarán 1 en Caja <b> & más.')
+  await expect(page.locator('#warning b')).toHaveCount(1)
+  await expect(page.locator('#number')).toHaveValue('076/132')
+})
+test('El panel conserva la búsqueda y el orden al añadir y permite ajustar otro grupo sin perder el borrador', async ({
+  page,
+}) => {
+  await signIn(page, 'http://127.0.0.1:5193/')
+  for (const name of ['Origen', 'Destino']) {
+    await page.click('#new')
+    await page.fill('#title', name)
+    await saveDialog(page)
+  }
+  await openGroup(page, 'Origen')
+  await page.setViewportSize({ width: 1023, height: 600 })
+  await page.click('#here')
+  await page.fill('#code', 'MEG')
+  await page.setViewportSize({ width: 1024, height: 600 })
+  const panel = page.locator('#destinationPanel')
+  const search = panel.locator('#find')
+  const order = panel.locator('#order')
+  await search.fill('MEG')
+  await order.selectOption('modified')
+  await page.fill('#number', '076')
+  await page.fill('#name', 'Ficha')
+  await page.click('#submit')
+  const quantity = panel.locator('.cardActions [title="Ajustar cantidad"]')
+  await expect(quantity).toHaveText('1')
+  await expect(search).toHaveValue('MEG')
+  await panel.locator('#filter-code').selectOption('MEG')
+  await page.fill('#number', '076')
+  await page.fill('#qty', '2')
+  await page.setViewportSize({ width: 1024, height: 360 })
+  const scroll = await panel.evaluate((element) => {
+    element.scrollTop = 40
+    return element.scrollTop
+  })
+  expect(scroll).toBeGreaterThan(0)
+  await page.click('#submit')
+  await expect(page.locator('#number')).toHaveValue('')
+  await expect(page.locator('#number')).toBeFocused()
+  await expect(page.locator('#code')).toHaveValue('MEG')
+  await expect(page.locator('#qty')).toHaveValue('1')
+  await expect(quantity).toHaveText('3')
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(scroll)
+  await expect(page.locator('#dest option:checked')).toHaveText('Origen')
+  await expect(order).toHaveValue('modified')
+  await expect(search).toHaveValue('MEG')
+  await expect(panel.locator('#filter-code')).toHaveValue('MEG')
+  await page.fill('#number', '076')
+  await page.fill('#name', 'Segunda edición')
+  await page.fill('#qty', '3')
+  await page.selectOption('#dest', { label: 'Destino' })
+  await expect(panel.locator('h2')).toHaveText('Destino')
+  await expect(search).toHaveValue('')
+  await expect(order).toHaveValue('-modified')
+  await expect(quantity).toHaveCount(0)
+  await page.selectOption('#dest', { label: 'Origen' })
+  await expect(quantity).toHaveText('3')
+  await expect(page.locator('#offline')).toContainText('Sincronizado')
+  await search.fill('MEG')
+  await panel.locator('.cardActions [aria-label^="Sumar una copia"]').click()
+  await expect(quantity).toHaveText('4')
+  await expect(page.locator('#number')).toHaveValue('076')
+  await expect(page.locator('#qty')).toHaveValue('3')
+  await expect(search).toHaveValue('MEG')
+  await page.setViewportSize({ width: 1023, height: 600 })
+  await expect(panel).toBeHidden()
+  await page.setViewportSize({ width: 1024, height: 600 })
+  await expect(search).toHaveValue('MEG')
+  await expect(page.locator('#name')).toHaveValue('Segunda edición')
+  await expect(page.locator('#warning')).toContainText('4 → 7')
 })
 import { readFile } from 'node:fs/promises'
 
@@ -212,5 +336,112 @@ test('Una revisión obsoleta no sobrescribe el ajuste confirmado', async ({ brow
   } finally {
     resume.resolve()
     await other.close()
+  }
+})
+
+test('Una consulta tardía respeta la edición manual y se puede guardar sin red', async ({
+  page,
+}) => {
+  await signIn(page, 'http://127.0.0.1:5193/')
+  await page.click('#new')
+  await page.fill('#title', 'Ensayo')
+  await saveDialog(page)
+  await openGroup(page, 'Ensayo')
+  await page.click('#here')
+  const code = page.locator('#code'),
+    number = page.locator('#number'),
+    name = page.locator('#name'),
+    info = page.locator('#lookup')
+  await code.fill('mega evolution')
+  await code.press('ArrowDown')
+  await expect(page.locator('#suggestions button').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(code).toBeFocused()
+  await expect(page.locator('#suggestions')).toBeHidden()
+  await code.fill('meg')
+  await code.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(number).toBeFocused()
+  await expect(code).toHaveValue('MEG')
+  let release!: () => void
+  const slow = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('https://api.tcgdex.net/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/sets')) return route.fulfill({ json: [{ id: 'ficticia' }] })
+    const localId = path.split('/').at(-1)!
+    if (localId === '091') await slow
+    if (localId === '093') return route.abort()
+    await route.fulfill({
+      json: {
+        localId,
+        name: 'Ficha ' + localId,
+        set: { name: 'Prueba', cardCount: { official: 132 } },
+      },
+    })
+  })
+  const request = page.waitForRequest((r) => r.url().endsWith('/091'))
+  await number.fill('091')
+  await request
+  try {
+    await number.fill('092')
+    await name.fill('Nombre manual')
+    await expect(info).toContainText('Ficha 092')
+    await expect(info).toContainText('Imagen no disponible')
+  } finally {
+    release()
+  }
+  await number.fill('093')
+  await expect(info).toContainText('manualmente')
+  await expect(name).toHaveValue('Nombre manual')
+  await expect(info).not.toContainText('Ficha 091')
+  await page.click('#submit')
+  await expect(number).toHaveValue('')
+  await expect(number).toBeFocused()
+  await page.click('#return')
+  await expect(page.locator('#list')).toContainText('Nombre manual')
+})
+
+test('Cambiar de cuenta mientras una lectura está en curso descarta el resultado anterior', async ({
+  page,
+}) => {
+  const original = await signIn(page, 'http://127.0.0.1:5193/')
+  const started = signal<void>()
+  const resume = signal<void>()
+  await page.route(
+    '**/documents:batchGet*',
+    async (route) => {
+      const response = await route.fetch()
+      started.resolve()
+      await resume.promise
+      await route.fulfill({ response })
+    },
+    { times: 1 },
+  )
+  try {
+    await page.click('#new')
+    await page.fill('#title', 'Grupo de la primera cuenta')
+    await page.click('#modal .primary')
+    await started.promise
+    await expect.poll(() => page.evaluate('store.getSnapshot().busy')).toBe(true)
+    // Una salida desde otra pestaña también puede ocurrir mientras la operación está en curso.
+    await page.evaluate('auth.signOut()')
+    await expect(page.locator('#signin')).toBeVisible()
+    await expect(page.locator('#modal')).toBeHidden()
+    expect(await page.evaluate('store.getSnapshot().inventory')).toBeNull()
+    const next = await chooseAccount(page)
+    expect(next).not.toEqual(original)
+    const finished = page.waitForResponse('**/documents:batchGet*')
+    resume.resolve()
+    await finished
+    await expect(page.locator('#account')).toHaveText(next!)
+    await expect(page.locator('#collectionTitle + b')).toHaveText('0')
+    await expect(page.locator('#modal')).toBeHidden()
+    await expect(page.locator('#app')).not.toContainText('Grupo de la primera cuenta')
+    await page.reload()
+    await expect(page.locator('#collectionTitle + b')).toHaveText('0')
+  } finally {
+    resume.resolve()
   }
 })

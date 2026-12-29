@@ -27,7 +27,7 @@ jobs:
           if grep -Eq '(^src/.*\.(tsx|css|html)$|^public/poke-assets/|^index.html$)' "$RUNNER_TEMP/files"; then
             echo "::notice::Revisar cambios visuales en ambos temas y en móvil antes de aprobar."
           fi
-          if grep -Eq '^(src/application.html|public/deck-review.js)$' "$RUNNER_TEMP/files"; then
+          if grep -Eq '^src/(services/deckReview[.]js|features/decks/.*[.]ts)$' "$RUNNER_TEMP/files"; then
             echo "::warning::Si se modifican prohibiciones o rotación, comprobar fuentes oficiales, fecha y formato."
           fi
           if grep -Eq '^(firebase.json|.github/workflows/firebase-hosting-.*yml)$' "$RUNNER_TEMP/files"; then
@@ -38,10 +38,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run check
       - run: npx playwright install --with-deps chromium
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-      - run: npm run test:e2e
+      - run: npm run check

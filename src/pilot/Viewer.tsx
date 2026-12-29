@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { memo, useLayoutEffect, useState, useEffect, useRef } from 'react'
 import { cardKey } from '../features/inventory/model'
 import type { CardWithLocations } from '../features/inventory/filterCards'
 import type { createCatalog } from '../services/catalog'
@@ -6,7 +7,7 @@ import type { createCatalog } from '../services/catalog'
 type Props = ReturnType<typeof createCatalog> & {
   card: CardWithLocations
   close: () => void
-  locate?: (button: HTMLButtonElement) => void
+  locate?: (group: string) => void
   adjust: (step?: number, move?: boolean) => void
   hasPrice: () => boolean
   price: (full?: boolean) => string
@@ -48,7 +49,35 @@ async function findCard(
 
 const unavailable =
   'No se pudo cargar la imagen. Revisa tu conexión o la disponibilidad de esta carta en TCGdex.'
-export function Viewer(props: Props) {
+export function CardDialog(props: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    dialog.scrollTop = 0
+    dialog.querySelector('button')?.focus()
+    return () => dialog.close()
+  }, [])
+  return createPortal(
+    <dialog
+      ref={ref}
+      id="viewer"
+      aria-labelledby="cardTitle"
+      onCancel={(e) => {
+        e.preventDefault()
+        props.close()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) props.close()
+      }}
+    >
+      <Viewer {...props} />
+    </dialog>,
+    document.body,
+  )
+}
+
+const Viewer = memo(function Viewer(props: Props) {
   const { card: r, close, adjust, locate, price, store } = props
   const [src, setImage] = useState('')
   const [failed, fail] = useState(false)
@@ -148,12 +177,7 @@ export function Viewer(props: Props) {
       {locate ? (
         <div className="row wrap">
           {r.locations?.map((location) => (
-            <button
-              key={location.id}
-              data-group={location.id}
-              data-card={0}
-              onClick={(e) => locate(e.currentTarget)}
-            >
+            <button key={location.id} data-group={location.id} onClick={() => locate(location.id)}>
               {location.name} {location.qty} →
             </button>
           ))}
@@ -174,4 +198,4 @@ export function Viewer(props: Props) {
       )}
     </>
   )
-}
+})

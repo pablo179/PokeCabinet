@@ -1,3 +1,6 @@
+import { suggestSets } from '../src/features/inventory/suggestSets.ts'
+import { printedNumber, registrationRow } from '../src/features/inventory/registration.ts'
+import { registrationPreview } from '../src/features/inventory/registrationPreview.ts'
 import { visibleCards, expansions } from '../src/features/inventory/filterCards.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -63,6 +66,53 @@ function fixture(): Inventory {
     prefs: {},
   }
 }
+
+test('Las sugerencias priorizan el código, aceptan dos idiomas y limitan la lista', () => {
+  assert.equal(suggestSets('meg')[0][0], 'MEG')
+  assert.equal(suggestSets('mega evolution')[0][0], 'MEG')
+  assert.equal(suggestSets('megaevolucion')[0][0], 'MEG')
+  assert.equal(suggestSets('').length, 10)
+  assert.deepEqual(suggestSets('xyz-no-existe'), [])
+})
+
+test('El número impreso conserva el cursor y permite borrar la barra', () => {
+  assert.deepEqual(printedNumber('076132', 6, false), { value: '076/132', cursor: 7 })
+  assert.deepEqual(printedNumber('0761', 3, false), { value: '076/1', cursor: 3 })
+  assert.deepEqual(printedNumber('076132', 3, true), { value: '076132', cursor: 3 })
+  assert.deepEqual(printedNumber('TG03', 4, false), { value: 'TG03', cursor: 4 })
+  const draft = registrationRow(' meg ', ' 076 / 132 ', ' Riolu ', groupA, 2)
+  assert.deepEqual(draft, {
+    code: 'MEG',
+    number: '076/132',
+    key: cardKey('MEG', '76'),
+    name: 'Riolu',
+    group: groupA,
+    qty: 2,
+  })
+})
+
+test('La vista previa suma las ubicaciones de una impresión sin modificar el borrador ni el inventario', () => {
+  const inventory = fixture()
+  const before = structuredClone(inventory)
+  const key = cardKey('MEG', '76')
+  assert.equal(registrationPreview(inventory, cardKey('MEG', '077'), groupA, 1), null)
+  const preview = registrationPreview(inventory, key, groupB, 2)
+  assert.deepEqual(preview, {
+    name: print.name,
+    locations: [
+      { id: groupA, name: 'Carpeta', qty: 3 },
+      { id: groupB, name: 'Baraja', qty: 4 },
+    ],
+    destination: 'Baraja',
+    previous: 7,
+    increment: 2,
+    next: 9,
+  })
+  assert.equal(registrationPreview(inventory, key, groupA, 0)?.next, 7)
+  assert.deepEqual(inventory, before)
+  inventory.rows[0].name = ''
+  assert.equal(registrationPreview(inventory, key, groupA, 1)?.name, inventory.rows[0].number)
+})
 
 test('Registrar copias conserva el primer nombre, el total y las preferencias sin mutar el inventario', () => {
   const state = fixture()

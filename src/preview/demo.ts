@@ -1,10 +1,9 @@
+import type { createPrices } from '../features/pricing/prices'
 import type { Inventory, Row } from '../features/inventory/model'
 import { consolidate } from '../features/inventory/model'
 import { prepareCommit } from '../features/inventory/documents'
 import { valuation, type PriceLookup } from '../features/pricing/valuation'
-import type { SessionState } from '../services/inventorySession'
-
-export * from '../pilot/sharedApi'
+import { createSessionState } from '../services/sessionState'
 
 const key = 'pokecabinet.hosting-demo.v1'
 const visitor = { uid: 'demo', email: 'Inventario de prueba' }
@@ -33,33 +32,44 @@ function load() {
 }
 
 type Observer = (user: typeof visitor | null) => void
-let observer: Observer
-export const demo = {
-  get currentUser() {
-    return load() ? visitor : null
-  },
+let observer: Observer | undefined
+const demo = {
+  preview: true,
   watch(receive: Observer) {
+    function signedIn(event: StorageEvent) {
+      if (event.key === key && !event.oldValue && event.newValue) receive(visitor)
+    }
+    window.addEventListener('storage', signedIn)
     observer = receive
-    queueMicrotask(() => receive(demo.currentUser))
+    queueMicrotask(() => {
+      if (observer === receive) receive(load() ? visitor : null)
+    })
+    return () => {
+      window.removeEventListener('storage', signedIn)
+      if (observer === receive) observer = undefined
+    }
   },
-  start() {
+  signIn() {
     localStorage.setItem(key, JSON.stringify(sample()))
-    observer(visitor)
+    observer?.(visitor)
   },
-  end() {
+  signOut() {
     localStorage.removeItem(key)
-    observer(null)
+    observer?.(null)
   },
 }
-window.addEventListener('storage', (event) => {
-  if (event.key === key && observer) observer(demo.currentUser)
-})
 
-export function createSession(prices: PriceLookup) {
+function createSession(prices: PriceLookup) {
   let inventory: Inventory | null = null
-  let render: (snapshot: SessionState, changed: boolean) => void
-  function publish(changed: boolean) {
-    render(
+  const { getSnapshot, subscribe, publish } = createSessionState()
+  function reload(event: StorageEvent) {
+    if (event.key !== key) return
+    inventory = load()
+    if (!inventory) observer?.(null)
+    else update(true)
+  }
+  function update(changed: boolean) {
+    publish(
       {
         inventory,
         value: inventory ? valuation(inventory.rows, inventory.rev, prices) : null,
@@ -72,19 +82,20 @@ export function createSession(prices: PriceLookup) {
     )
   }
   return {
-    subscribe(listener: typeof render) {
-      render = listener
-    },
+    getSnapshot,
+    subscribe,
     connect() {
+      window.addEventListener('storage', reload)
       inventory = load()
-      publish(true)
+      update(true)
     },
     close() {
+      window.removeEventListener('storage', reload)
       inventory = null
-      publish(false)
+      update(false)
     },
     syncValue() {
-      if (inventory) publish(false)
+      if (inventory) update(false)
     },
     async save(next: Inventory, addition?: Row, replaceAll = false) {
       const previous = load()
@@ -103,8 +114,12 @@ export function createSession(prices: PriceLookup) {
       )
       localStorage.setItem(key, JSON.stringify(commit.state))
       inventory = commit.state
-      publish(true)
+      update(true)
       return true
     },
   }
+}
+
+export function openBackend({ priceFor: prices }: ReturnType<typeof createPrices>) {
+  return { identity: demo, store: createSession(prices) }
 }
