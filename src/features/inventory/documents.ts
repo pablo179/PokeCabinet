@@ -14,7 +14,7 @@ import { readValue, revisedValue, type PriceLookup } from '../pricing/valuation.
 function requireValid(ok: unknown): asserts ok {
   if (!ok) throw Error('Datos de inventario inválidos')
 }
-export function objectData(value: unknown): Record<string, unknown> {
+function objectData(value: unknown): Record<string, unknown> {
   requireValid(value && typeof value === 'object' && !Array.isArray(value))
   return value as Record<string, unknown>
 }
