@@ -431,7 +431,6 @@ function edit(id,inline=false){
  })
  }})
 }
-function merge(data,row){data.rows=FB.merge(data.rows,row)}
 let viewOptions={}
 const compareText=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare
 function setupFilters(data,list){FB.views.filter(data,viewOptions,list)}
@@ -699,19 +698,13 @@ function register(destination=current||state.prefs.group){
  e.preventDefault()
  const row=capture()
  if(!row.code||!row.number||row.number.split('/').some(s=>!s)||row.number.split('/').length>2)return alert('Revisa la expansión y el número impreso.')
- const next=structuredClone(state),matches=next.rows.filter(r=>r.key===row.key)
- const old=matches.find(r=>r.name)?.name
-
- row.name=old||row.name
- matches.forEach(r=>r.name=row.name)
- merge(next,row)
- next.prefs={code:row.code,group:row.group}
- const message='✓ '+(row.qty===1?'Carta agregada':count(row.qty)+' agregadas')+' a '+group(row.group).name+' · '+(row.name||row.code+' '+row.number)+' · Total: '+total(next.rows.filter(r=>r.key===row.key))
+ const {next,addition,copies}=FB.registerCard(state,row)
+ const message='✓ '+(row.qty===1?'Carta agregada':count(row.qty)+' agregadas')+' a '+group(row.group).name+' · '+(addition.name||row.code+' '+row.number)+' · Total: '+copies
  save(next,message,()=>{
   viewOptions={order:viewOptions.order||'-modified'}
   register(row.group)
   $('number').focus({preventScroll:true})
- },row)
+ },addition)
  }
 }
 function capture(){

@@ -12,7 +12,12 @@ import {
   modifiedKey,
   type Inventory,
 } from '../src/features/inventory/model.ts'
-import { setQuantity, transfer, removeGroup } from '../src/features/inventory/operations.ts'
+import {
+  registerCard,
+  setQuantity,
+  transfer,
+  removeGroup,
+} from '../src/features/inventory/operations.ts'
 import { decodeInventory, planChanges, prepareCommit } from '../src/features/inventory/documents.ts'
 import {
   BackupValidationError,
@@ -58,6 +63,31 @@ function fixture(): Inventory {
     prefs: {},
   }
 }
+
+test('Registrar copias conserva el primer nombre, el total y las preferencias sin mutar el inventario', () => {
+  const state = fixture()
+  state.rows[0].name = ''
+  const before = structuredClone(state)
+  const input = { ...state.rows[0], name: 'Otro nombre', qty: 2 }
+  const { next, addition, copies } = registerCard(state, input)
+  assert.deepEqual(state, before)
+  assert.equal(input.name, 'Otro nombre')
+  assert.deepEqual(addition, { ...input, name: 'Riolu' })
+  assert.deepEqual(
+    next.rows.map((row) => [row.name, row.qty]),
+    [
+      ['Riolu', 5],
+      ['Riolu', 4],
+    ],
+  )
+  assert.equal(copies, 9)
+  assert.deepEqual(next.prefs, { code: input.code, group: groupA })
+  assert.equal(next.rev, state.rev)
+
+  const fresh = registerCard({ ...state, rows: [] }, input)
+  assert.deepEqual(fresh.next.rows, [input])
+  assert.equal(fresh.copies, 2)
+})
 
 test('La identidad, la consolidación y los totales coinciden con la versión estable', () => {
   for (const [number, normalized] of [

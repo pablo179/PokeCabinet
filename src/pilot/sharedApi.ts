@@ -4,7 +4,6 @@ export {
   consolidate,
   total,
   inventoryCards,
-  merge,
   groupSettings,
   energyEntries,
   energyCount,
@@ -17,7 +16,12 @@ export { createPrices } from '../features/pricing/prices.ts'
 export { valuation } from '../features/pricing/valuation.ts'
 export { createCatalog } from '../services/catalog.ts'
 
-export { removeGroup, transfer, setQuantity } from '../features/inventory/operations.ts'
+export {
+  registerCard,
+  removeGroup,
+  transfer,
+  setQuantity,
+} from '../features/inventory/operations.ts'
 
 export * as views from './views'
 export { analyze } from '../features/decks/analyze.ts'

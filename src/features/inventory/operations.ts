@@ -1,4 +1,16 @@
-import { merge, rowId, type Row, type Inventory } from './model.ts'
+import { merge, rowId, total, type Row, type Inventory } from './model.ts'
+
+export function registerCard(inventory: Inventory, input: Row) {
+  const matches = inventory.rows.filter((row) => row.key === input.key)
+  const name = matches.find((row) => row.name)?.name || input.name
+  const addition = { ...input, name }
+  const rows = inventory.rows.map((row) =>
+    row.key === input.key && row.name !== name ? { ...row, name } : row,
+  )
+  const prefs = { code: input.code, group: input.group }
+  const next = { ...inventory, rows: merge(rows, addition), prefs }
+  return { next, addition, copies: total(matches) + input.qty }
+}
 
 export function setQuantity(inventory: Inventory, item: Row, quantity: number) {
   if (!Number.isSafeInteger(quantity) || quantity < 0) throw Error('Cantidad inválida')
