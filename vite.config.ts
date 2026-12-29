@@ -92,12 +92,13 @@ function pilot(): Plugin {
       if (!examples) await checkEmulators()
       let sdk = examples ? null : localSdk()
       if (!examples) {
+        // Vite reinicia el servidor al cambiar las dependencias de configuración en src/build.
         server.watcher.on('change', (file) => {
           const path = file.replaceAll('\\', '/')
           if (
             path.endsWith('/src/application.html') ||
             path.endsWith('/sdk.js') ||
-            /\/src\/(build|features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
+            /\/src\/(features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
           ) {
             sdk = localSdk()
             server.ws.send({ type: 'full-reload' })
@@ -113,7 +114,11 @@ function pilot(): Plugin {
         }
         if (!examples && (path === '/' || path === '/index.html')) {
           res.setHeader('Content-Type', 'text/html; charset=utf-8')
-          res.end(localHome().replace('<link rel="manifest" href="./manifest.webmanifest">', ''))
+          const html = localHome().replace(
+            '<link rel="manifest" href="./manifest.webmanifest">',
+            '',
+          )
+          server.transformIndexHtml(path, html).then((page) => res.end(page), next)
           return
         }
         if (path === '/local-sdk.js' && sdk) {

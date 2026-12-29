@@ -12,6 +12,7 @@ for (const compiled of [false, true]) {
     if (!compiled) await server.listen()
     const url = server.resolvedUrls.local[0]
     const html = await (await fetch(url)).text()
+    assert.equal(html.includes('/@vite/client'), !compiled)
     if (compiled) {
       assert(!html.includes('local-sdk.js'))
       assert(html.includes('type="module"'))
