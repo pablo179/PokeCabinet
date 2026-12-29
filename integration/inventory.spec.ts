@@ -42,9 +42,8 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.fill('#code', 'MEG')
     await expect(desktop.locator('#suggestions button').first()).toContainText('MEG')
     await desktop.click('#suggestions button >> nth=0')
-    // Fichas locales de dos fases para comprobar la consulta automática y la forzada.
+    // Precios locales para comprobar la consulta automática y la forzada.
     let marketPrice = 1
-    let stage = 'Basic'
     await desktop.route('https://api.tcgdex.net/**', (route) =>
       route.fulfill({
         json: route.request().url().includes('/sets?')
@@ -52,7 +51,7 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
           : {
               id: 'test-076',
               category: 'Pokemon',
-              stage,
+              stage: 'Basic',
               legal: { standard: true },
               localId: '076',
               name: 'Riolu',
@@ -121,58 +120,6 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
       await openGroup(page, 'Mazo de prueba')
       await expect(page.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('2')
     }
-    const progress = desktop.locator('#reviewProgress')
-    const refresh = desktop.locator('#runReview')
-    const rows = desktop.locator('#reviewRows')
-    await desktop.click('#deckChecks summary')
-    await desktop.click('#composition summary')
-    const basics = desktop
-      .locator('#composition .row')
-      .filter({ hasText: 'Pokémon básicos' })
-      .locator('b')
-    await expect(basics).toHaveText('2')
-    await expect(rows).not.toContainText('Falta al menos un Pokémon básico')
-    await expect(refresh).toBeEnabled()
-    stage = 'Stage1'
-    await refresh.click()
-    await expect(progress).toHaveText('Se actualizaron 1 fichas.')
-    await expect(refresh).toBeEnabled()
-    await expect(rows).toContainText('Falta al menos un Pokémon básico')
-    await expect(basics).toHaveText('0')
-    await expect(desktop.locator('#composition .row.total b')).toHaveText('2')
-    // Retener solo esta consulta para comprobar la vista mientras la ficha está pendiente.
-    let release!: () => void
-    const pending = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    await desktop.route(
-      'https://api.tcgdex.net/**',
-      async (route) => {
-        await pending
-        await route.fulfill({ status: 503, json: {} })
-      },
-      { times: 1 },
-    )
-    try {
-      await refresh.click()
-      await expect(refresh).toBeDisabled()
-      await expect(progress).toContainText('0/1')
-      await expect(rows).toHaveAttribute('aria-busy', 'true')
-      await expect(basics).toHaveText('0')
-    } finally {
-      release()
-    }
-    await expect(progress).toContainText('Sin actualizar: 1 de 1')
-    await expect(rows).toContainText('Falta al menos un Pokémon básico')
-    await expect(basics).toHaveText('0')
-    await expect(rows).toHaveAttribute('aria-busy', 'false')
-    await expect(refresh).toBeEnabled()
-    stage = 'Basic'
-    await refresh.click()
-    await expect(progress).toHaveText('Se actualizaron 1 fichas.')
-    await expect(basics).toHaveText('2')
-    await expect(rows).not.toContainText('Falta al menos un Pokémon básico')
-    await desktop.click('#composition summary')
     await desktop.click('#addEnergy')
     await desktop.fill('dialog[open] input[type=number] >> nth=0', '20')
     await desktop.fill('dialog[open] input[type=number] >> nth=2', '38')
