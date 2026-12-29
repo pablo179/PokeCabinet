@@ -195,7 +195,7 @@ Instala Chromium una vez con `npx playwright install chromium` o `npx playwright
 - El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run test:pilot`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y dos precios guardados en el navegador. Usa un perfil temporal y una cuenta de demostración.
 - Ejecuta `npm run test:pwa` para simular una actualización fallida y otra completa en Chromium. La prueba usa dos compilaciones en memoria, un servidor local y respuestas simuladas. En Windows puedes usar Chrome instalado con `$env:PILOT_BROWSER = 'chrome'` en PowerShell.
 
-### Canal temporal de Hosting · Fase 5
+### Canal temporal de Hosting
 
 Esta demo es pública para quien conozca el enlace. Usa **Abrir inventario de prueba** para entrar. Las cartas se guardan en el almacenamiento local de ese navegador y origen. **Cuenta → Salir y reiniciar demo** descarta la colección de prueba. Usa datos ficticios incluso al importar un JSON. La demo excluye las credenciales del proyecto y los módulos de Auth y Firestore. El catálogo de TCGdex puede consultar códigos y números de carta.
 
@@ -207,18 +207,21 @@ Esta demo es pública para quien conozca el enlace. Usa **Abrir inventario de pr
 
 La [prueba de inventario](integration/inventory.spec.ts) abre desarrollo y vista previa con dos sesiones independientes de la misma cuenta ficticia. Comprueba el acceso, la navegación y la recarga. Registra tres copias, ajusta a cinco, traslada dos y verifica el reparto 3/2. Tras cancelar y guardar energías, comprueba el 60/60 y el total de cinco copias físicas. Reserva los puertos 5193 y 4193 para esta prueba. Playwright debe tener Chromium instalado o usar el canal indicado en `PILOT_BROWSER`.
 
-Consulta el [plan de migración](docs/plan-migracion-react.md), el [análisis de mejoras para facilitar el desarrollo](docs/analisis-simplificacion.md) y la [guía de prompts paso a paso](docs/prompts-paso-a-paso.md).
+### Galería de componentes
 
-### Ejemplos de componentes de la fase 2
+Ejecuta `npm run ui` y abre [la galería](http://127.0.0.1:5174/). [Examples.tsx](src/Examples.tsx) proporciona los datos ficticios y cuenta las veces que guardas cada mazo. Recarga para restablecer los ejemplos. La preferencia de tema se guarda por origen.
 
-Con las dependencias instaladas, ejecuta `npm run ui` y abre [los ejemplos](http://127.0.0.1:5174/). El puerto 5174 usa datos ficticios en memoria. Puedes recargar para reiniciar los ejemplos. El botón de tema guarda la preferencia de ese origen. La galería se abre únicamente en el modo de ejemplos. Usa los puertos 5173 y 4173 para comprobar el inicio de la aplicación.
+Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm run test:ui` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd run test:ui` en PowerShell. El servidor de pruebas usa el puerto 5175.
 
-- Cambia los colores en [palette.json](public/poke-assets/palette.json). Vite genera los dos temas y actualiza el CSS al guardar.
-- Edita el [control de copias](src/components/QuantityControl.tsx) y sus [estilos](src/components/QuantityControl.module.css).
-- Consulta el [ejercicio y la comparación con la versión estable](docs/fase-2.md).
-- Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm run test:ui` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd run test:ui` en PowerShell. El servidor de pruebas usa el puerto 5175.
+#### Cambiar el control de copias
 
-Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambios visuales en ambos temas y contrasta cualquier cambio de rotación o prohibiciones con las fuentes oficiales. La validación automática comprueba el formato. La primera sustitución de la versión estable requiere autorización humana. En main, Actions conserva y publica el mismo dist/ verificado y revisa el commit, HTML, service worker y recursos de inicio en Hosting.
+1. En [QuantityControl.module.css](src/components/QuantityControl.module.css), cambia `--stepColor` de `var(--info)` a `var(--success)` y `--buttonSize` de 44 a 48 px. Guarda el archivo.
+2. En [QuantityControl.tsx](src/components/QuantityControl.tsx), cambia el atributo `title` del botón central de «Ajustar cantidad» a «Editar copias». Guarda el archivo. El atributo controla el texto emergente al pasar el ratón.
+3. En la primera tarjeta, pasa el cursor por el número y comprueba el texto emergente. Mide los botones laterales en las herramientas de desarrollo y revisa los dos temas. Deshaz solo las ediciones del ejercicio antes de ejecutar `npm run test:ui`.
+
+En el ejercicio original, Chrome mostró botones de 48 px con el color de éxito del tema claro. Para probar la paleta global se editó solo [palette.json](public/poke-assets/palette.json). El token claro `primary` pasó temporalmente de `#35575D` a `#375E64`. Chrome recibió la variable nueva al guardar y conservó el documento abierto.
+
+En **Bosque**, abre **Administrar energías básicas**. Modifica los ocho tipos y pulsa Escape. Comprueba que el foco vuelva al botón, que el contador siga en cero y que el total sea 60/60. Vuelve a abrir el diálogo, cambia dos tipos y guarda. El contador debe subir una vez. Hasta 700 px se muestra una columna y por encima, dos. Para revisar teclado, límites y la última copia, ejecuta `npm run test:ui -- tests/examples.spec.ts`. [Consulta los casos de la galería](tests/examples.spec.ts).
 
 ### Configurar un proyecto propio
 
@@ -251,6 +254,17 @@ Para comprobar un cambio desde la raíz con las dependencias instaladas:
 
 En [inventario](integration/inventory.spec.ts) comprueba la sincronización entre móvil y escritorio y el aislamiento de una segunda cuenta. En [restauración](integration/restore.spec.ts) comprueba que cancelar o rechazar una restauración conserve el inventario. En [aceptación](integration/acceptance.spec.ts) comprueba la suma de copias al mover cartas, el guardado de energías y el aviso ante una revisión obsoleta.
 
+### Diagnóstico de fallos
+
+Antes de editar, revisa `git status -sb` y `git diff`. Reproduce el problema con el ejemplo ficticio más pequeño que falle. Anota la acción, el resultado esperado, el observado y el comando para repetirlo.
+
+- **Restauración.** Sigue `parseBackupJSON` desde [el validador](src/features/backups/parseBackup.ts) hasta `importJSON` en [la aplicación](src/application.html). Comprueba el código y el mensaje con datos ficticios. Si cancelas o el archivo es inválido, compara la revisión y las cantidades exportadas antes y después. El aviso debe proteger los datos personales y distinguir un formato inválido de un fallo inesperado.
+- **Informe de mazo.** Reproduce la carta con fichas locales en [las pruebas de reglas](scripts/rules.test.mjs). Compara la composición, los avisos y el formato con [el informe visible](tests/deckReport.spec.ts). Si falla la consulta, debe conservarse la ficha anterior y poder reintentarse. Verifica los cambios de rotación y prohibiciones con una fuente oficial y revisión humana.
+- **Informe ausente tras compilar.** Revisa el orden de los scripts, los estilos y la inicialización en [la entrada de producción](src/build/productionBuild.ts). Comprueba que [la vista](src/features/decks/DeckReport.tsx) reciba el informe, el progreso y la acción de actualización. Repite `npm run check:rules` y `npm run build`.
+- **Pantalla o sincronización.** Sigue el evento desde la vista hasta la sesión. Comprueba que un cambio de cuenta descarte respuestas anteriores y que una búsqueda tardía respete el nombre editado. Antes de extraer una operación, prueba la conducta original y repite el mismo caso con la función aislada.
+
+Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba que falla. Antes de entregar, revisa `git diff --check` y el diff preparado con `git diff --cached`. Indica en la solicitud de cambios qué pasó y qué quedó pendiente. Para revisar las decisiones anteriores, consulta el [análisis de simplificación](docs/analisis-simplificacion.md).
+
 ### Estructura del repositorio
 
 | Archivo | Responsabilidad |
@@ -277,16 +291,37 @@ Las reglas exigen acceso mediante Google y coincidencia del UID con la ruta. Cad
 
 Vite empaqueta las exportaciones de `sdk.js` durante la compilación. La prueba de actualización requiere el historial de Git con el commit `037bc33`.
 
+### Compatibilidad al modificar datos o la PWA
+
+- Mantén una suscripción por cuenta y una sola ruta de escritura. Conserva los UUID, el orden, los valores predeterminados de grupos antiguos y las claves reservadas `_modified` y `_valuation`. Usa `cardKey` y `rowId` para identificar una impresión y su ubicación. Al cambiar de cuenta, cancela la escucha anterior y descarta sus respuestas tardías.
+- Acepta JSON v2 de `PokéCabinet` y `Cartadex`. En `group`, `totalQuantity` incluye las energías básicas. En `inventory` suma las copias físicas. Prueba [el respaldo de ejemplo](docs/ejemplo.json) y un grupo con energías. Al restaurar se recalculan los informes.
+- Conserva el origen, `id`, `scope` y `start_url` del [manifiesto](public/manifest.webmanifest), el registro en `/sw.js` y las cachés por ámbito. Respeta las claves `pokecabinet.theme`, `cartadex.price.` y `cartadex.rules.v1.`. Comprueba la persistencia entre pestañas con los emuladores.
+
 ## Comprobaciones antes de publicar
 
-- [ ] Registra tres copias de `MEG 076` y añade una con el número `76`. Debe quedar una entrada con cuatro copias.
-- [ ] Mueve dos copias a otro grupo. Comprueba que el inventario general siga mostrando cuatro.
-- [ ] Inicia sesión en dos navegadores con la misma cuenta y comprueba la sincronización. Verifica que una segunda cuenta tenga su propio inventario.
-- [ ] Abre la aplicación sin red después de haberla usado con conexión. Registra una copia, recupera la conexión y comprueba el resultado en el segundo navegador.
-- [ ] Actualiza un precio. Después, sin conexión, comprueba que el valor guardado siga disponible.
-- [ ] En una cuenta de prueba, exporta y restaura un JSON. Compara grupos, ubicaciones y totales.
+Ejecuta `npm run check` y `npm run test:e2e` con datos de prueba. Para la demo aislada añade `npm run test:preview`. Repite los casos que afecte tu cambio con cuentas ficticias en los emuladores.
+
+| Área | Escenario reproducible | Resultado requerido |
+| --- | --- | --- |
+| Identidad de carta | Registrar tres copias de `MEG 076` y añadir una con el número `76` | Una entrada con cuatro copias |
+| Ubicaciones | Mover dos copias a otro grupo | Dos copias en cada grupo y cuatro en total |
+| Energías | Partir de 48 cartas y añadir 12 energías básicas de dos tipos | El grupo muestra 60/60. Inventario y valoración siguen considerando 48. El JSON del grupo incluye 60. |
+| Cancelación | Editar las ocho energías y cancelar | Cantidades iniciales intactas en ambos dispositivos |
+| Cuentas | Abrir la misma cuenta en dos navegadores y luego cambiar de usuario en uno | Los cambios se sincronizan y cada cuenta ve solo su inventario |
+| Respaldo | Exportar y restaurar una copia de prueba en JSON v2 | Coinciden los grupos, las ubicaciones y los totales |
+| Concurrencia | Ajustar el mismo registro desde dos sesiones con revisiones distintas | Se detecta el conflicto y se conserva el cambio confirmado |
+| Sin conexión | Abrir sin red tras una visita en línea, registrar una copia y reconectar | Una sola incorporación visible en la segunda sesión |
+| Valoración | Actualizar un precio en A, volver a abrir sin red y comparar con B sin caché | Precio disponible en A y mismo total compartido sin consulta masiva ni degradación por caché parcial |
+| Mazos | Probar colección, informal, oficial Estándar y oficial Expandido | Se aplican las comprobaciones correspondientes. Los avisos permiten seguir editando. |
+| Registro | Cambiar de 1023 a 1024 px con un borrador y ajustar una copia en la lista | Aparece la vista dividida con desplazamiento independiente y el borrador se conserva |
+| Accesibilidad | Navegar por teclado y tacto en ambos temas, desde 320 px | Foco visible, controles táctiles de 44 px, contraste de texto de 4,5:1 y límites funcionales de 3:1 |
+| Actualización | Abrir la PWA anterior, actualizar y volver a abrir sin red | Arrancan los recursos nuevos y se conservan preferencias y datos previamente disponibles |
+
+En [aceptación](integration/acceptance.spec.ts), una sesión confirma siete copias mientras la otra mantiene una revisión anterior. Al reanudar, comprueba el aviso y recarga para confirmar que prevalece el cambio guardado. [Accesibilidad](integration/accessibility.spec.ts) recorre las pantallas y diálogos en ambos temas a 320 × 640 con tacto simulado, teclado y axe. [Contraste](scripts/contrast.test.mjs) comprueba bordes y foco. Revisa también la última fila de la cuadrícula con una, dos y tres columnas.
 
 ## Despliegue
+
+Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambios visuales en ambos temas y contrasta cualquier cambio de rotación o prohibiciones con las fuentes oficiales.
 
 En Windows, abre `Publicar-PokeCabinet.cmd` para ejecutar `npm run release` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `npm run release:verify`.
 
@@ -296,6 +331,8 @@ Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/P
 2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.
 3. Si cambiaste las reglas, publícalas por separado en Firestore. El flujo actual solo despliega Hosting.
 4. Comprueba el resultado en [GitHub Actions](https://github.com/pablo179/PokeCabinet/actions) y abre el [sitio publicado](https://coucat-c1433.web.app/).
+
+Si una versión impide iniciar la aplicación, autenticar o sincronizar el inventario, detén la publicación y recupera el último artefacto estable. Verifica la actualización del service worker y la sincronización de las copias pendientes antes de reanudar los cambios. Conserva las cuentas, el inventario y las cachés de los usuarios.
 
 ## Solución de problemas
 

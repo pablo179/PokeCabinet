@@ -2,11 +2,11 @@
 
 Este plan cubre documentación, comandos, archivos y pruebas. La referencia de publicación del análisis anterior se conserva al final.
 
-La primera entrega se resume en la sección siguiente. La [guía paso a paso](prompts-paso-a-paso.md) contiene ejemplos de comprobaciones.
+El [README](../README.md#diagnóstico-de-fallos) reúne los procedimientos para reproducir fallos y verificar resultados.
 
 ## Entrega A · Limpieza documental
 
-Las instrucciones vigentes de las fases 3 y 4 están en [Dónde editar y qué probar](../README.md#dónde-editar-y-qué-probar). Se retiraron los informes de transición y la captura repetida de la pantalla de inicio en modo claro. El [README](../README.md) ya muestra [esa pantalla](home-light.png). La [fase 2](fase-2.md) conserva el ejercicio de edición de la galería.
+Las instrucciones vigentes de las fases 3 y 4 están en [Dónde editar y qué probar](../README.md#dónde-editar-y-qué-probar). Se retiraron los informes de transición y la captura repetida de la pantalla de inicio en modo claro. El [README](../README.md) ya muestra [esa pantalla](home-light.png). El [ejercicio de la galería](../README.md#cambiar-el-control-de-copias) incluye los archivos, los pasos y el resultado observado.
 
 ## Plan de simplificación y limpieza
 
@@ -24,15 +24,11 @@ Se revisaron las importaciones locales, las referencias por nombre, las rutas de
 
 **Cierre:** cada candidato tiene un consumidor identificado o una búsqueda reproducible, una prueba asociada y una forma de recuperar la versión anterior.
 
-### 1. Cerrar y retirar documentos terminados
+### 1. Consolidación de las guías
 
-El [plan de migración](plan-migracion-react.md) conserva una tarea abierta de medición. Pasar los recorridos no demuestra cuánto tardan las ediciones. Extraer primero las instrucciones consultadas con frecuencia y conservar en Git el historial de las fases. Evitar otra carpeta de archivo que duplique los documentos.
+El README reúne la [práctica de edición](../README.md#cambiar-el-control-de-copias), el [diagnóstico de fallos](../README.md#diagnóstico-de-fallos), la [compatibilidad](../README.md#compatibilidad-al-modificar-datos-o-la-pwa) y la [matriz de aceptación](../README.md#comprobaciones-antes-de-publicar). La galería abrió en el puerto 5174 y las cinco pruebas de `npm run test:ui` pasaron en Windows.
 
-| Candidato | Evidencia y decisión | Condición para retirarlo de la rama activa |
-| --- | --- | --- |
-| [fase-2.md](fase-2.md) | El README enlaza el ejercicio de edición de controles. | Conservar el ejercicio reproducible y su resultado en la guía de edición, actualizar el enlace y probar `npm run ui` y `npm run test:ui`. Después retirar el informe histórico. |
-| [plan-migracion-react.md](plan-migracion-react.md) | El README lo enlaza. Contiene la matriz de aceptación, instrucciones de edición y la medición pendiente. | Conservar la matriz con sus pruebas y la guía con sus rutas. Registrar la medición o dejar constancia de que se ha decidido omitirla. Después, retirar el plan y corregir sus referencias en el mismo cambio. |
-| [prompts-paso-a-paso.md](prompts-paso-a-paso.md) | Lo enlazan el README y este análisis. Varios pasos describen cambios que ya se integraron. | Conservar los procedimientos vigentes para reproducir fallos y verificar resultados. Eliminar las instrucciones de implementación ya resueltas. Si solo repite comandos del README, retirar la guía y sus enlaces. |
+La migración terminó sin una línea base comparable de tiempos de edición, recursos y consultas. Se omite esa comparación histórica. Para comparar cambios futuros, repite tres ediciones en las mismas condiciones (espaciado de copias, etiqueta de energía y orden de lista). Registra archivos consultados, tiempo, consultas y uso de IA cuando esté disponible. Las mediciones de la etapa 5 corresponden a búsquedas y pruebas locales posteriores. Los tres originales se pueden consultar con `git ls-tree --name-only 0a622bb:docs` y `git show 0a622bb:docs/<archivo>`.
 
 Para consultar los informes y la captura anteriores a la entrega A, usa `git ls-tree --name-only b781db0:docs` y después `git show b781db0:docs/<archivo>`. Al retirar otro documento, actualiza sus enlaces y conserva el procedimiento que lo sustituya en el mismo cambio.
 
