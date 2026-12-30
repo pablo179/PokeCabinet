@@ -335,6 +335,38 @@ Si una versión impide iniciar la aplicación, autenticar o sincronizar el inven
 
 Para [reportar un problema](https://github.com/pablo179/PokeCabinet/issues), indica navegador, dispositivo, pasos para reproducirlo y resultado esperado. Usa datos ficticios y oculta el correo electrónico en las capturas. Para proponer cambios, abre una rama y describe en el pull request cómo verificaste el comportamiento en móvil y escritorio.
 
+### Commits y pull requests
+
+1. Crea una rama desde la base actualizada. Si ya trabajas en una rama de cambios, continúa en ella.
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   git switch -c fix/cantidad-inventario
+   ```
+
+2. Prepara una sola intención por commit. Usa `git add -p` para elegir fragmentos o `git add <archivo>` para archivos nuevos. Revisa `git diff --cached` y ejecuta `npm run commit`.
+
+   El asistente sugiere el tipo o el área cuando los archivos lo permiten. Acepta la sugerencia con Enter o escribe otra. Usa `-` para omitir el área. Indica qué cambia, el motivo y, solo si se rompe la compatibilidad, cómo migrar. Revisa el mensaje y confirma con `s`. El título tiene un límite local de 72 caracteres y sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/).
+
+   ```text
+   fix(inventory): conservar la cantidad al mover la última copia
+
+   El destino ya podía contener la misma impresión.
+   ```
+
+3. Ejecuta `npm run check`. Si cambias el arranque o la demo, ejecuta también `npm run test:preview`. Registra los resultados y las comprobaciones pendientes al preparar el PR.
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run pr -- --preview` | Muestra la plantilla con los commits y las estadísticas frente a la referencia local `origin/main`. Funciona sin conexión y excluye cambios sin commit. |
+| `npm run pr` | Actualiza la referencia de `main`, pregunta por el cambio, prepara la descripción y muestra el enlace para comparar en GitHub. Confirma con `s` para subir la rama. Abre el enlace y pega el contenido del archivo indicado. |
+| `npm run pr -- --draft` | Tras confirmar, sube la rama y crea un PR en borrador con el título y la descripción. Requiere [GitHub CLI](https://cli.github.com/) y `gh auth login`. |
+
+El asistente usa ramas distintas de `main` y pide un árbol limpio para preparar el envío. La descripción se guarda en la ruta que devuelve `git rev-parse --git-path pull-request.md` y se reemplaza al repetir el comando. Los campos vacíos quedan como pendientes. Revisa los títulos de los commits, añade evidencia sin datos personales y vincula la incidencia si corresponde. Si la rama ya tiene un PR, sube los commits con `git push` y actualiza la descripción en ese PR.
+
+La [plantilla](.github/pull_request_template.md) también aparece en GitHub al crear PR desde la web una vez integrada en la rama predeterminada. Integrar en `main` activa el despliegue de Hosting.
+
 ## Créditos y licencia
 
 PokéCabinet es un proyecto independiente, sin afiliación oficial con Pokémon. Los datos, imágenes y precios proceden de [TCGdex](https://tcgdex.dev/). Las marcas e ilustraciones pertenecen a sus respectivos titulares.
