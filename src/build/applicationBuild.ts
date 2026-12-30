@@ -23,17 +23,17 @@ export const runtimeAssets = [
 const webManifest = 'manifest.webmanifest'
 
 export const backends = {
-  production: 'src/start/production.ts',
-  pilot: 'src/start/pilot.ts',
-  preview: 'src/preview/demo.ts',
+  production: 'src/backends/production.ts',
+  emulators: 'src/backends/emulators.ts',
+  preview: 'src/backends/demo.ts',
 } as const
 export type Target = keyof typeof backends
 export function applicationBuild(target: Target): Plugin {
   const preview = target === 'preview'
-  const emulated = target === 'pilot'
+  const emulated = target === 'emulators'
   const packaged = new Set<string>()
   return {
-    name: 'pokecabinet-pilot-bundle',
+    name: 'pokecabinet-application-bundle',
     apply: 'build',
     buildStart() {
       for (const name of [...runtimeAssets, webManifest]) this.addWatchFile('public/' + name)
@@ -71,11 +71,11 @@ export function applicationBuild(target: Target): Plugin {
     writeBundle(_, bundle) {
       const missing = new Set<string>([
         'src/main.ts',
-        'src/start/actions.ts',
+        'src/startApplication.ts',
         'src/services/deckReview.js',
         backends[target],
       ])
-      if (!preview) missing.add('src/start/firebase.ts')
+      if (!preview) missing.add('src/backends/firebase.ts')
       const output = new Set(Object.keys(bundle))
       const requiredFiles = new Set([...packaged, webManifest, 'index.html', 'sw.js'])
       for (const required of requiredFiles) {
@@ -98,15 +98,15 @@ export function applicationBuild(target: Target): Plugin {
           if (
             preview &&
             (/\/node_modules\/(?:@firebase|firebase)\//.test(id) ||
-              id.endsWith('/src/start/firebase.ts'))
+              id.endsWith('/src/backends/firebase.ts'))
           )
             this.error('La demo no permite el SDK de Firebase: ' + id)
 
-          if (id.endsWith('/src/start/production.ts') && target !== 'production')
+          if (id.endsWith('/src/backends/production.ts') && target !== 'production')
             this.error('El inicio de producción está fuera de su entorno')
-          if (id.endsWith('/src/start/pilot.ts') && !emulated)
+          if (id.endsWith('/src/backends/emulators.ts') && !emulated)
             this.error('Se incluyeron los emuladores fuera de las pruebas')
-          if (!preview && id.includes('/src/preview/'))
+          if (!preview && id.endsWith('/src/backends/demo.ts'))
             this.error('La versión normal no permite datos ficticios')
           if (/\/(?:tests|integration|domain-tests)\//.test(id))
             this.error('Un módulo de prueba entró al paquete: ' + id)

@@ -44,14 +44,16 @@ for (const compiled of [false, true]) {
       assert(!html.includes('type="application/javascript"'))
       const entry = await fetch(new URL('/main.ts', url))
       assert(entry.ok && entry.headers.get('content-type').includes('javascript'))
-      const actions = await (await fetch(new URL('/start/actions.ts', url))).text()
-      assert(actions.includes('/start/pilot.ts') && actions.includes('/services/deckReview.js'))
-      const adapter = await (await fetch(new URL('/start/pilot.ts', url))).text()
+      const actions = await (await fetch(new URL('/startApplication.ts', url))).text()
+      assert(
+        actions.includes('/backends/emulators.ts') && actions.includes('/services/deckReview.js'),
+      )
+      const adapter = await (await fetch(new URL('/backends/emulators.ts', url))).text()
       assert(adapter.includes('demo-pokecabinet') && !adapter.includes('coucat-c1433'))
       assert(
         adapter.includes('connectAuthEmulator') && adapter.includes('connectFirestoreEmulator'),
       )
-      for (const path of ['start/production.ts', 'preview/demo.ts'])
+      for (const path of ['backends/production.ts', 'backends/demo.ts'])
         assert.equal((await fetch(new URL(path, url))).status, 403)
     }
     const mark = await fetch(url + 'poke-assets/mark.svg')

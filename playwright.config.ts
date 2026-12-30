@@ -9,5 +9,5 @@ export default defineConfig({
     locale: 'en-US',
     serviceWorkers: 'block',
   },
-  globalSetup: './integration/startPilot.ts',
+  globalSetup: './integration/startTestServers.ts',
 })

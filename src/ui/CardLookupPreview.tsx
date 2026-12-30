@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { lookupPrinting, type RegistrationCatalog } from '../services/registrationLookup'
+import { lookupPrinting, type CardLookupCatalog } from '../services/cardLookup'
 import { cardKey } from '../features/inventory/model'
 
 type Result = Awaited<ReturnType<typeof lookupPrinting>>
 type Match = Extract<Result, { card: unknown }>
 type Props = {
-  source: RegistrationCatalog
+  source: CardLookupCatalog
   code: string
   printed: string
   onName: (name: string) => void
 }
 
-export function RegistrationLookup({ source, code, printed, onName }: Props) {
+export function CardLookupPreview({ source, code, printed, onName }: Props) {
   const [result, setResult] = useState<(Match & { price: string }) | null>(null)
   const [message, setMessage] = useState('Buscando en TCGdex…')
   const key = cardKey(code, printed)

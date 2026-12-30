@@ -159,7 +159,7 @@ npm ci
 npm run dev
 ```
 
-Abre [la aplicación](http://127.0.0.1:5173/). `npm run dev` inicia Auth, Firestore y Vite. Crea una cuenta ficticia en la ventana local y usa los grupos y cartas de esa cuenta para editar la interfaz. Vite recarga los cambios al guardar. Los puertos están en [firebase.pilot.json](firebase/firebase.pilot.json).
+Abre [la aplicación](http://127.0.0.1:5173/). `npm run dev` inicia Auth, Firestore y Vite. Crea una cuenta ficticia en la ventana local y usa los grupos y cartas de esa cuenta para editar la interfaz. Vite recarga los cambios al guardar. Los puertos están en [firebase.emulators.json](firebase/firebase.emulators.json).
 
 Instala Chromium una vez con `npx playwright install chromium` o `npx playwright install --with-deps chromium` en Linux. Si ya tienes Chrome, puedes elegirlo con `$env:PILOT_BROWSER = 'chrome'` en PowerShell o `export PILOT_BROWSER=chrome` en Bash.
 
@@ -212,19 +212,24 @@ En **Bosque**, abre **Administrar energías básicas**, cambia varias cantidades
 1. Crea un proyecto de Firebase y registra una aplicación web.
 2. En Authentication, habilita [Google](https://firebase.google.com/docs/auth/web/google-signin) y autoriza `localhost` y el dominio de tu aplicación.
 3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firebase/firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
-4. En [producción](src/start/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
+4. En [producción](src/backends/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
 
 ### Dónde editar y qué probar
 
-Para cambiar una pantalla, empieza por su componente React. [views.tsx](src/pilot/views.tsx) monta las vistas y conecta las acciones que recibe de [actions.ts](src/start/actions.ts). Los cambios de inventario pasan por la sesión, que comprueba la revisión antes de confirmar ajustes con el repositorio.
+- [ui](src/ui/) contiene las pantallas y diálogos de la aplicación. [components](src/components/) reúne los controles reutilizables.
+- [features](src/features/) agrupa las reglas por función. [services](src/services/) contiene las consultas y la sincronización.
+- [backends](src/backends/) reúne los adaptadores de producción, emuladores y demo. El modo interno `pilot` de Vite selecciona los emuladores.
+- [build](src/build/) contiene los complementos de Vite y la preparación del paquete. [styles](src/styles/) contiene los estilos globales.
+
+Para cambiar una pantalla, empieza por su componente React. [Application.tsx](src/ui/Application.tsx) coordina la navegación y recibe las acciones de [startApplication.ts](src/startApplication.ts). [mountViews.tsx](src/ui/mountViews.tsx) monta la cabecera, los diálogos y el informe del mazo. Los cambios de inventario pasan por la sesión, que comprueba la revisión antes de confirmar ajustes con el repositorio.
 
 | Cambio | Dónde empezar |
 | --- | --- |
-| Acceso, cuenta, cabecera, sincronización e instalación | [Session.tsx](src/pilot/Session.tsx) para la interfaz y [inventorySession.ts](src/services/inventorySession.ts) para abrir y cerrar la sesión, gestionar operaciones pendientes y cancelar la escucha y el temporizador. |
-| Inicio, grupos, mazos e inventario | [Screens.tsx](src/pilot/Screens.tsx) para el resumen y las acciones. [Dialogs.tsx](src/pilot/Dialogs.tsx) para editar o eliminar grupos, trasladar cartas y confirmar una restauración. |
-| Cantidades, ubicaciones, búsqueda y selección táctil | [Cards.tsx](src/pilot/Cards.tsx) muestra las filas. [filterCards.ts](src/features/inventory/filterCards.ts) filtra y ordena; [operations.ts](src/features/inventory/operations.ts) ajusta cantidades y mueve copias. |
-| Registro, destino y ficha ampliada | [Registration.tsx](src/pilot/Registration.tsx) y [Viewer.tsx](src/pilot/Viewer.tsx) muestran los controles. [catalog.ts](src/services/catalog.ts) consulta y reutiliza fichas. |
+| Acceso, cuenta, cabecera, sincronización e instalación | [AccountNavigation.tsx](src/ui/AccountNavigation.tsx) para la interfaz y [inventorySession.ts](src/services/inventorySession.ts) para abrir y cerrar la sesión, gestionar operaciones pendientes y cancelar la escucha y el temporizador. |
+| Inicio, grupos, mazos e inventario | [Screens.tsx](src/ui/Screens.tsx) para el resumen y las acciones. [Dialogs.tsx](src/ui/Dialogs.tsx) para editar o eliminar grupos, trasladar cartas y confirmar una restauración. |
+| Cantidades, ubicaciones, búsqueda y selección táctil | [Cards.tsx](src/ui/Cards.tsx) muestra las filas. [filterCards.ts](src/features/inventory/filterCards.ts) filtra y ordena; [operations.ts](src/features/inventory/operations.ts) ajusta cantidades y mueve copias. |
+| Registro, destino y ficha ampliada | [CardRegistration.tsx](src/ui/CardRegistration.tsx) y [CardDialog.tsx](src/ui/CardDialog.tsx) muestran los controles. [catalog.ts](src/services/catalog.ts) consulta y reutiliza fichas. |
 | Validación de mazos | [DeckReport.tsx](src/features/decks/DeckReport.tsx) presenta el informe. [analyze.ts](src/features/decks/analyze.ts) calcula los resultados y [deckReview.js](src/services/deckReview.js) actualiza las fichas. |
 | Precio unitario y valor compartido | [priceLine.ts](src/features/pricing/priceLine.ts) formatea el precio. [valuation.ts](src/features/pricing/valuation.ts) evita que una caché parcial reduzca la cobertura del total compartido. |
 | Respaldos JSON v2 | [exportData.ts](src/features/backups/exportData.ts) genera el archivo y [parseBackup.ts](src/features/backups/parseBackup.ts) lo valida antes de la confirmación. |
@@ -243,7 +248,7 @@ Antes de editar, revisa `git status -sb` y `git diff`. Reproduce el problema con
 
 - **Restauración.** Sigue `parseBackupJSON` desde [el validador](src/features/backups/parseBackup.ts) hasta [prepareRestore](src/features/backups/prepareRestore.ts). Comprueba el código y el mensaje con datos ficticios. Si cancelas o el archivo es inválido, compara la revisión y las cantidades exportadas antes y después. El aviso debe proteger los datos personales y distinguir un formato inválido de un fallo inesperado.
 - **Informe de mazo.** Reproduce la carta con fichas locales en [las pruebas de reglas](scripts/rules.test.mjs). Compara la composición, los avisos y el formato con [el informe visible](integration/deckReport.spec.ts). Si falla la consulta, debe conservarse la ficha anterior y poder reintentarse. Verifica los cambios de rotación y prohibiciones con una fuente oficial y revisión humana.
-- **Informe ausente tras compilar.** Revisa el orden de los scripts, los estilos y la inicialización en [la entrada de producción](src/build/productionBuild.ts). Comprueba que [la vista](src/features/decks/DeckReport.tsx) reciba el informe, el progreso y la acción de actualización. Repite `npm run check:rules` y `npm run build`.
+- **Informe ausente tras compilar.** Revisa el orden de los scripts, los estilos y la inicialización en [la entrada de producción](src/build/applicationBuild.ts). Comprueba que [la vista](src/features/decks/DeckReport.tsx) reciba el informe, el progreso y la acción de actualización. Repite `npm run check:rules` y `npm run build`.
 - **Pantalla o sincronización.** Sigue el evento desde la vista hasta la sesión. Comprueba que un cambio de cuenta descarte respuestas anteriores y que una búsqueda tardía respete el nombre editado. Antes de extraer una operación, prueba la conducta original y repite el mismo caso con la función aislada.
 
 Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba que falla. Antes de entregar, revisa `git diff --check` y el diff preparado con `git diff --cached`. Indica en la solicitud de cambios qué pasó y qué quedó pendiente.
@@ -252,12 +257,12 @@ Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| [Documento](src/index.html) y [entrada](src/main.ts) | Vite carga el tema y arranca React. [Las acciones](src/start/actions.ts) conectan las vistas con los servicios. |
+| [Documento](src/index.html) y [entrada](src/main.ts) | Vite carga el tema y arranca React. [Las acciones](src/startApplication.ts) conectan las vistas con los servicios. |
 | [src/services/deckReview.js](src/services/deckReview.js) | Validación, composición y caché de fichas de mazos. |
 | [src/sw.js](src/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
 | [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
-| [Firebase](src/start/firebase.ts) | Inicio compartido de producción y emuladores. La [demo](src/preview/demo.ts) utiliza almacenamiento local. |
+| [Firebase](src/backends/firebase.ts) | Inicio compartido de producción y emuladores. La [demo](src/backends/demo.ts) utiliza almacenamiento local. |
 | [firestore.rules](firebase/firestore.rules) | Autorización por usuario y validación de escrituras. |
 | [firebase.json](firebase/firebase.json) | Directorio público y configuración de Firebase Hosting. |
 | [Flujo de GitHub Actions](.github/workflows/firebase-hosting-merge.yml) | Publicación de Hosting al actualizar `main`. |

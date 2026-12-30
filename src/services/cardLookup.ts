@@ -2,7 +2,7 @@ import { norm } from '../features/inventory/model.ts'
 import type { createCatalog } from './catalog.ts'
 
 type Source = ReturnType<typeof createCatalog>
-export type RegistrationCatalog = Source & {
+export type CardLookupCatalog = Source & {
   remember: (key: string, card: Record<string, unknown>) => string
 }
 

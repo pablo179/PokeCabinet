@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { printedNumber } from '../features/inventory/registration'
+import { printedNumber } from '../features/inventory/cardRegistration'
 import { suggestSets } from '../features/inventory/suggestSets'
 
 type Props = {

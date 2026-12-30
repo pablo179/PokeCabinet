@@ -28,7 +28,7 @@
     "release": "node scripts/release.mjs",
     "release:verify": "node scripts/release.mjs --verify",
     "typecheck": "tsc --noEmit",
-    "test:browser": "node smoke.mjs && playwright test && npm run test:pwa"
+    "test:browser": "node scripts/check-startup.mjs && playwright test && npm run test:pwa"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

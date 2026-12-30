@@ -4,7 +4,7 @@ import { DeckReport, type DeckReportProps } from '../features/decks/DeckReport'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'
-import { Header } from './Session'
+import { Header } from './AccountNavigation'
 
 const roots = new Map<Element, Root>()
 function mount(element: Element, content: ReactNode) {
@@ -20,7 +20,7 @@ function clear(element: Element) {
   roots.get(element)?.unmount()
   roots.delete(element)
 }
-export function shell(theme: ThemeSettings) {
+export function mountHeader(theme: ThemeSettings) {
   mount(document.querySelector('header')!, <Header theme={theme} />)
 }
 export function releaseDeck() {

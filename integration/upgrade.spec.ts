@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../firebase/firebase.emulators.json' with { type: 'json' }
 import { openGroup, saveDialog, signIn } from './inventoryHelpers'
 import { staging } from './upgradeServer'
 
@@ -73,7 +73,7 @@ test('PWA estable → React: dos pestañas, una copia pendiente y primer arranqu
     const remote = async () => {
       const res = await request.get(
         'http://127.0.0.1:' +
-          pilot.emulators.firestore.port +
+          emulatorConfig.emulators.firestore.port +
           '/v1/projects/demo-pokecabinet/databases/(default)/documents/users/' +
           uid +
           '/inventory',

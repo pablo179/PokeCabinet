@@ -1,4 +1,4 @@
-import { missingEmulators } from '../src/build/emulators.ts'
+import { missingEmulators } from '../src/build/checkEmulators.ts'
 import process from 'node:process'
 import console from 'node:console'
 import { setTimeout } from 'node:timers'
@@ -100,7 +100,7 @@ async function start(command = 'node scripts/dev.mjs ready') {
   const args = [
     'emulators:exec',
     '--config',
-    'firebase/firebase.pilot.json',
+    'firebase/firebase.emulators.json',
     '--only',
     'auth,firestore',
     '--project',

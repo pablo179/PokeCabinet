@@ -1,29 +1,29 @@
-import { norm, total, groupSettings } from '../features/inventory/model.ts'
-import { exportData } from '../features/backups/exportData.ts'
-import { createPriceLine } from '../features/pricing/priceLine.ts'
-import { createPrices } from '../features/pricing/prices.ts'
-import { createCatalog } from '../services/catalog.ts'
+import { norm, total, groupSettings } from './features/inventory/model.ts'
+import { exportData } from './features/backups/exportData.ts'
+import { createPriceLine } from './features/pricing/priceLine.ts'
+import { createPrices } from './features/pricing/prices.ts'
+import { createCatalog } from './services/catalog.ts'
 import {
   registerCard,
   removeGroup,
   transfer,
   setQuantity,
-} from '../features/inventory/operations.ts'
-import { createApplication } from '../pilot/Application'
-import type { Row, Inventory } from '../features/inventory/model.ts'
-import type { Services } from '../pilot/Application'
-import type { Actions } from '../pilot/Screens'
-import type { CardActions } from '../pilot/Cards'
-import type { CardWithLocations } from '../features/inventory/filterCards'
-import type { RegistrationCatalog } from '../services/registrationLookup'
-import * as views from '../pilot/views'
-import { createDeckReview } from '../services/deckReview.js'
+} from './features/inventory/operations.ts'
+import { createApplication } from './ui/Application'
+import type { Row, Inventory } from './features/inventory/model.ts'
+import type { Services } from './ui/Application'
+import type { Actions } from './ui/Screens'
+import type { CardActions } from './ui/Cards'
+import type { CardWithLocations } from './features/inventory/filterCards'
+import type { CardLookupCatalog } from './services/cardLookup'
+import * as views from './ui/mountViews'
+import { createDeckReview } from './services/deckReview.js'
 import { openBackend } from '#backend'
 
 const modal = document.getElementById('modal') as HTMLDialogElement
 const count = (n: number) => n + ' carta' + (n === 1 ? '' : 's')
 
-export function start() {
+export function startApplication() {
   const notify = (message: string) => ui.notify(message)
   const pricing = createPrices(
     (key, refresh) => {
@@ -44,8 +44,8 @@ export function start() {
     priceFor,
     actions: screenActions,
     cards: cardActions,
-    registration: registrationProps,
-    viewer: showCard,
+    cardRegistration: cardRegistrationProps,
+    cardDialog: showCard,
     review: (g, items) => {
       void deckReview.mount(g, items)
     },
@@ -220,7 +220,7 @@ export function start() {
       ui.refreshCard(r)
     })
   }
-  function showCard(r: CardWithLocations): ReturnType<Services['viewer']> {
+  function showCard(r: CardWithLocations): ReturnType<Services['cardDialog']> {
     return {
       catalog,
       cardDetails,
@@ -264,7 +264,7 @@ export function start() {
       },
     })
   }
-  const registrationCatalog: RegistrationCatalog = {
+  const cardLookupCatalog: CardLookupCatalog = {
     catalog,
     cardDetails,
     remember(key, card) {
@@ -277,9 +277,9 @@ export function start() {
       return priceLine(key, true)
     },
   }
-  function registrationProps(): ReturnType<Services['registration']> {
+  function cardRegistrationProps(): ReturnType<Services['cardRegistration']> {
     return {
-      source: registrationCatalog,
+      source: cardLookupCatalog,
       onNewGroup: (select) => edit(undefined, select),
       onSubmit: submitCard,
     }

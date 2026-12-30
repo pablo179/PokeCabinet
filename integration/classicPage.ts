@@ -1,8 +1,8 @@
-import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../firebase/firebase.emulators.json' with { type: 'json' }
 
 // La versión clásica y React deben usar el mismo proyecto, clave de persistencia y emuladores.
 export function classicPage(source: string) {
-  const { emulators } = pilot
+  const { emulators } = emulatorConfig
   const config = {
     projectId: 'demo-pokecabinet',
     apiKey: 'demo-key',

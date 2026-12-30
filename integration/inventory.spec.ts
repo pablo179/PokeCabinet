@@ -1,5 +1,5 @@
 import { signIn, openGroup, saveDialog } from './inventoryHelpers'
-import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../firebase/firebase.emulators.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 
 const mainUrl = 'http://127.0.0.1:5193/'
@@ -285,7 +285,7 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
         )
         return response.status
       },
-      { uid: owner, port: pilot.emulators.firestore.port },
+      { uid: owner, port: emulatorConfig.emulators.firestore.port },
     )
     expect(denied).toBe(403)
     await second.context().setOffline(true)

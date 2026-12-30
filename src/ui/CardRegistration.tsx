@@ -1,16 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { registrationPreview } from '../features/inventory/registrationPreview'
-import { registrationRow } from '../features/inventory/registration'
+import { duplicateNotice } from '../features/inventory/duplicateNotice'
+import { createCardRow } from '../features/inventory/cardRegistration'
 import { norm, type Inventory, type Row, type Group } from '../features/inventory/model'
 import { PrintingFields } from './PrintingFields'
-import { RegistrationLookup } from './RegistrationLookup'
-import type { RegistrationCatalog } from '../services/registrationLookup'
+import { CardLookupPreview } from './CardLookupPreview'
+import type { CardLookupCatalog } from '../services/cardLookup'
 import { DestinationPanel } from './DestinationPanel'
 import type { CardActions } from './Cards'
 
 type Props = {
   actions: CardActions
-  source: RegistrationCatalog
+  source: CardLookupCatalog
   state: Inventory
   destination?: string
   onNewGroup: (select: (id: string) => void) => void
@@ -18,7 +18,7 @@ type Props = {
   onSubmit: (row: Row, saved: () => void) => void
 }
 
-export function Registration({
+export function CardRegistration({
   state,
   destination,
   actions,
@@ -33,7 +33,7 @@ export function Registration({
   return (
     <div className="entryLayout">
       <DestinationPanel key={selected.id} group={selected} items={items} actions={actions} />
-      <RegistrationForm
+      <CardRegistrationForm
         {...rest}
         key={version}
         state={state}
@@ -54,7 +54,7 @@ type FormProps = Pick<Props, 'state' | 'source' | 'onCancel'> & {
   onSubmit: (row: Row) => void
   focusNumber: boolean
 }
-function RegistrationForm({
+function CardRegistrationForm({
   state,
   selected,
   source,
@@ -74,8 +74,8 @@ function RegistrationForm({
     if (norm(value) !== norm(code)) setAutomaticName('')
     setCode(value)
   }
-  const row = registrationRow(code, number, manualName ?? automaticName, selected.id, quantity)
-  const preview = registrationPreview(state, row.key, row.group, row.qty)
+  const row = createCardRow(code, number, manualName ?? automaticName, selected.id, quantity)
+  const preview = duplicateNotice(state, row.key, row.group, row.qty)
 
   function readQuantity() {
     const input = qty.current
@@ -141,7 +141,7 @@ function RegistrationForm({
       />
       <small>Escribe 076 o 076132. La barra se añade sola.</small>
       {row.code && row.number.split('/')[0] ? (
-        <RegistrationLookup
+        <CardLookupPreview
           key={JSON.stringify([row.code, row.number])}
           code={row.code}
           printed={row.number}

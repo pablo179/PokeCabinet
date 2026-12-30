@@ -1,6 +1,6 @@
 import { total, type Inventory } from './model.ts'
 
-export function registrationPreview(
+export function duplicateNotice(
   inventory: Inventory,
   key: string,
   destination: string,

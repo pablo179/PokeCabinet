@@ -8,7 +8,7 @@ export function printedNumber(value: string, cursor: number, deleting: boolean) 
   }
 }
 
-export function registrationRow(
+export function createCardRow(
   code: string,
   number: string,
   name: string,

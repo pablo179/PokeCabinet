@@ -1,4 +1,4 @@
-export default async function startPilot() {
+export default async function startTestServers() {
   const { createServer, preview } = await import('vite')
   const dev = await createServer({ server: { port: 5193 } })
   try {

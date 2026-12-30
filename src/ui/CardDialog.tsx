@@ -71,13 +71,13 @@ export function CardDialog(props: Props) {
         if (e.target === e.currentTarget) props.close()
       }}
     >
-      <Viewer {...props} />
+      <CardDetails {...props} />
     </dialog>,
     document.body,
   )
 }
 
-const Viewer = memo(function Viewer(props: Props) {
+const CardDetails = memo(function CardDetails(props: Props) {
   const { card: r, close, adjust, locate, price, store } = props
   const [src, setImage] = useState('')
   const [failed, fail] = useState(false)

@@ -1,6 +1,6 @@
-import pilot from '../../firebase/firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../../firebase/firebase.emulators.json' with { type: 'json' }
 
-const { emulators } = pilot
+const { emulators } = emulatorConfig
 
 export async function missingEmulators() {
   const endpoints: [string, typeof emulators.auth, string][] = [

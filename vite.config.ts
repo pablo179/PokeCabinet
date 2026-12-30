@@ -2,16 +2,21 @@ import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin, type HtmlTagDescriptor } from 'vite'
 import react from '@vitejs/plugin-react'
-import { palettePlugin } from './src/styles/palettePlugin'
-import { applicationBuild, backends, runtimeAssets, type Target } from './src/build/productionBuild'
-import { checkEmulators } from './src/build/emulators'
+import { palettePlugin } from './src/build/palettePlugin'
+import {
+  applicationBuild,
+  backends,
+  runtimeAssets,
+  type Target,
+} from './src/build/applicationBuild'
+import { checkEmulators } from './src/build/checkEmulators'
 
 const resources = new Map<string, string>(
   runtimeAssets.map((name) => ['/' + name, 'public/' + name]),
 )
 function localServer(): Plugin {
   return {
-    name: 'pokecabinet-pilot',
+    name: 'pokecabinet-local-server',
     async configureServer(server) {
       await checkEmulators()
       server.middlewares.use((req, res, next) => {
@@ -42,11 +47,11 @@ function page(target: Target, development: boolean): Plugin {
   const title =
     target === 'preview'
       ? 'Vista previa · PokéCabinet · Mis cartas'
-      : target === 'pilot'
+      : target === 'emulators'
         ? 'PokéCabinet · Pruebas locales'
         : 'PokéCabinet · Mis cartas'
   return {
-    name: 'pokecabinet-pilot-metadata',
+    name: 'pokecabinet-page-metadata',
     transformIndexHtml() {
       const tags: HtmlTagDescriptor[] = []
       if (target === 'preview')
@@ -86,7 +91,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
   // Un servidor de desarrollo siempre usa emuladores, incluso con --mode production.
   const target: Target =
     development || mode === 'pilot'
-      ? 'pilot'
+      ? 'emulators'
       : mode === 'hosting-preview'
         ? 'preview'
         : 'production'
@@ -98,7 +103,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
     plugins: [
       react(),
       palettePlugin(),
-      target === 'pilot' && localServer(),
+      target === 'emulators' && localServer(),
       page(target, development),
       applicationBuild(target),
     ],
@@ -113,8 +118,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
           '.env',
           '.env.*',
           '*.{crt,pem}',
-          '**/src/start/production.ts',
-          '**/src/preview/**',
+          '**/src/backends/production.ts',
+          '**/src/backends/demo.ts',
           '**/src/sw.js',
         ],
       },
@@ -122,8 +127,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
     build: {
       outDir: resolve(
-        target === 'pilot'
-          ? 'node_modules/.vite/pilot-build'
+        target === 'emulators'
+          ? 'node_modules/.vite/emulators-build'
           : target === 'preview'
             ? 'dist-preview'
             : 'dist',

@@ -6,12 +6,12 @@ import type { CardWithLocations } from '../features/inventory/filterCards'
 import { valuation, type PriceLookup } from '../features/pricing/valuation'
 import type { SessionStore, Identity, User } from '../services/sessionState'
 import { observeAccount } from '../services/accountSession'
-import { Account, Login, Navigation } from './Session'
+import { Account, Login, Navigation } from './AccountNavigation'
 import { Home, GroupPage, InventoryPage, Estimate, type Actions } from './Screens'
-import { Registration } from './Registration'
-import { CardDialog } from './Viewer'
+import { CardRegistration } from './CardRegistration'
+import { CardDialog } from './CardDialog'
 import type { CardActions } from './Cards'
-import { releaseDeck } from './views'
+import { releaseDeck } from './mountViews'
 
 function focusQuantity(key: string) {
   document
@@ -21,30 +21,30 @@ function focusQuantity(key: string) {
 
 type Page = Parameters<Actions['go']>[0]
 type Route = { page: Page; groupId: string }
-type ViewerProps = ComponentProps<typeof CardDialog>
+type CardDialogProps = ComponentProps<typeof CardDialog>
 export type Services = {
   store: SessionStore
   identity: Identity
   priceFor: PriceLookup
   actions: (id: string, adding: boolean) => Omit<Actions, 'go'>
   cards: (source?: string) => Omit<CardActions, 'open'>
-  registration: () => Pick<
-    ComponentProps<typeof Registration>,
+  cardRegistration: () => Pick<
+    ComponentProps<typeof CardRegistration>,
     'source' | 'onNewGroup' | 'onSubmit'
   >
   review: (group: Group, items: Row[]) => void
-  viewer: (card: CardWithLocations) => Omit<ViewerProps, 'close' | 'locate' | 'card'>
+  cardDialog: (card: CardWithLocations) => Omit<CardDialogProps, 'close' | 'locate' | 'card'>
 }
 type Content =
   { kind: 'message'; text: string } | { kind: 'login' } | { kind: 'inventory'; data: Inventory }
-type State = { route: Route; content: Content; viewer: ViewerProps | null }
+type State = { route: Route; content: Content; cardDialog: CardDialogProps | null }
 const homeRoute: Route = { page: 'home', groupId: '' }
 
 class Application extends Component<Services, State> {
   state: State = {
     route: homeRoute,
     content: { kind: 'message', text: 'Abriendo inventario…' },
-    viewer: null,
+    cardDialog: null,
   }
   private readonly notice = createRef<Notice>()
   notify(text: string) {
@@ -53,9 +53,9 @@ class Application extends Component<Services, State> {
   private get route() {
     return this.state.route
   }
-  private change(content: Content, route: Route, viewer: ViewerProps | null = null) {
+  private change(content: Content, route: Route, cardDialog: CardDialogProps | null = null) {
     releaseDeck()
-    flushSync(() => this.setState({ route, content, viewer }))
+    flushSync(() => this.setState({ route, content, cardDialog }))
     if (content.kind === 'inventory' && route.page === 'group') {
       const group = content.data.groups.find((g) => g.id === route.groupId)!
       this.props.review(
@@ -122,21 +122,21 @@ class Application extends Component<Services, State> {
     this.refresh({ page, groupId }, null)
     window.scrollTo(0, 0)
   }
-  refresh = (route = this.route, viewer = this.state.viewer) => {
+  refresh = (route = this.route, cardDialog = this.state.cardDialog) => {
     const data = this.props.store.getSnapshot().inventory
     if (!data) return
     if (route.groupId && !data.groups.some((g) => g.id === route.groupId)) {
       route = route.page === 'add' && data.groups.length ? { page: 'add', groupId: '' } : homeRoute
     }
     const focused = document.activeElement?.closest<HTMLElement>('.cardActions')?.dataset.key
-    this.change({ kind: 'inventory', data }, route, viewer)
+    this.change({ kind: 'inventory', data }, route, cardDialog)
     if (focused) focusQuantity(focused)
   }
 
   prices = () => {
     if (this.state.content.kind === 'inventory') this.forceUpdate()
   }
-  private close = () => this.setState({ viewer: null })
+  private close = () => this.setState({ cardDialog: null })
   private locate = (key: string, id: string) => {
     this.navigate('group', id)
     const target = document.querySelector<HTMLButtonElement>(
@@ -148,8 +148,8 @@ class Application extends Component<Services, State> {
   private open = (card: CardWithLocations) => {
     if (this.props.store.getSnapshot().busy) return
     this.setState({
-      viewer: {
-        ...this.props.viewer(card),
+      cardDialog: {
+        ...this.props.cardDialog(card),
         card,
         close: this.close,
         locate: card.locations ? (id) => this.locate(card.key, id) : undefined,
@@ -158,11 +158,11 @@ class Application extends Component<Services, State> {
   }
   refreshCard = (card: Row, restoreFocus = false) => {
     const focus = restoreFocus && document.activeElement === document.body
-    const viewer = this.state.viewer
+    const cardDialog = this.state.cardDialog
     const updated = this.props.store
       .getSnapshot()
       .inventory?.rows.find((r) => r.group === card.group && r.key === card.key)
-    this.refresh(this.route, !viewer ? null : updated ? { ...viewer, card: updated } : null)
+    this.refresh(this.route, !cardDialog ? null : updated ? { ...cardDialog, card: updated } : null)
     if (focus) focusQuantity(card.key)
   }
   private add = () => {
@@ -179,8 +179,8 @@ class Application extends Component<Services, State> {
     }
     if (page === 'add' && data.groups.length)
       return (
-        <Registration
-          {...this.props.registration()}
+        <CardRegistration
+          {...this.props.cardRegistration()}
           state={data}
           destination={groupId || data.prefs.group}
           actions={cardActions}
@@ -224,7 +224,7 @@ class Application extends Component<Services, State> {
     return <Home state={data} adding={page === 'add'} actions={actions} estimate={estimate} />
   }
   render() {
-    const { content, viewer } = this.state
+    const { content, cardDialog } = this.state
     return (
       <>
         {createPortal(
@@ -247,7 +247,7 @@ class Application extends Component<Services, State> {
             />,
             document.querySelector('nav')!,
           )}
-        {viewer && <CardDialog {...viewer} />}
+        {cardDialog && <CardDialog {...cardDialog} />}
         <Notice ref={this.notice} />
       </>
     )

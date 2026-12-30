@@ -1,5 +1,5 @@
 import type { createPrices } from '../features/pricing/prices'
-import pilot from '../../firebase/firebase.pilot.json'
+import emulatorConfig from '../../firebase/firebase.emulators.json'
 
 import { connectAuthEmulator } from 'firebase/auth'
 import { connectFirestoreEmulator } from 'firebase/firestore'
@@ -13,7 +13,7 @@ export function openBackend(
   { priceFor, savePrice }: ReturnType<typeof createPrices>,
   show: (text: string) => void,
 ) {
-  const { emulators } = pilot
+  const { emulators } = emulatorConfig
   const { auth, db, store, identity } = firebaseBackend(config, priceFor, show)
   connectAuthEmulator(auth, 'http://127.0.0.1:' + emulators.auth.port, { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', emulators.firestore.port)
