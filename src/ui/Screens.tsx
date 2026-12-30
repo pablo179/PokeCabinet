@@ -93,7 +93,7 @@ export function Estimate({
     <details className="estimate">
       <summary>
         {stale && 'Última valoración · '}
-        {priced ? '≈ ' + money.format(cents / 100) : 'Sin precios guardados'} · {priced} de{' '}
+        {priced ? '≈ ' + money.format(cents / 100) : 'Sin precios disponibles'} · {priced} de{' '}
         {count(n)}
         {stale && ' · Pendiente de recalcular'}
       </summary>
@@ -102,11 +102,11 @@ export function Estimate({
           ? shared
             ? 'Total compartido entre tus dispositivos.'
             : 'Estimación local.'
-          : 'Estimación de este grupo con precios de este dispositivo.'}{' '}
-        {stale && 'Abre la app con conexión en el dispositivo que conserva los precios. '}Incluye
-        las copias con precio, sin filtros. Los precios individuales se guardan localmente. Se
-        prioriza TCGplayer y se usa Cardmarket como alternativa. Tasas fijas de referencia de 2025:
-        1 USD = 19.21 MXN y 1 EUR ≈ 21.71 MXN.
+          : 'Estimación del grupo con las cartas consultadas en esta pestaña.'}{' '}
+        {stale && 'Consulta las cartas con conexión para recalcular. '}Incluye las copias con
+        precio, sin filtros. Los precios por carta se descartan al recargar. Se prioriza TCGplayer y
+        se usa Cardmarket como alternativa. Tasas fijas de referencia de 2025: 1 USD = 19.21 MXN y 1
+        EUR ≈ 21.71 MXN.
       </small>
     </details>
   )

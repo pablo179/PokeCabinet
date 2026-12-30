@@ -2,10 +2,12 @@ import { norm, total, groupSettings } from './features/inventory/model.ts'
 import { exportData } from './features/backups/exportData.ts'
 import { createPriceLine } from './features/pricing/priceLine.ts'
 import { createPrices } from './features/pricing/prices.ts'
+import { createTCGdex } from './services/api/tcgdex.ts'
 import { createCatalog } from './services/catalog.ts'
 import {
   registerCard,
   removeGroup,
+  exchangeCards,
   transfer,
   setQuantity,
 } from './features/inventory/operations.ts'
@@ -23,19 +25,29 @@ import { openBackend } from '#backend'
 const modal = document.getElementById('modal') as HTMLDialogElement
 const count = (n: number) => n + ' carta' + (n === 1 ? '' : 's')
 
+// Solo se retiran los datos derivados por carta de las versiones anteriores.
+function clearLegacyCardCache() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('cartadex.price.') || key.startsWith('cartadex.rules.v1.'))
+        localStorage.removeItem(key)
+    }
+  } catch {
+    // El navegador puede bloquear el almacenamiento local.
+  }
+}
+
 export function startApplication() {
+  clearLegacyCardCache()
   const notify = (message: string) => ui.notify(message)
-  const pricing = createPrices(
-    (key, refresh) => {
-      if (store.getSnapshot().inventory?.rows.some((r) => r.key === key)) store.syncValue(refresh)
-    },
-    () => notify('Precio disponible solo en esta sesión.'),
-  )
+  const pricing = createPrices((key, refresh) => {
+    if (store.getSnapshot().inventory?.rows.some((r) => r.key === key)) store.syncValue(refresh)
+  })
   const { priceFor, savePrice, rates } = pricing
   const priceLine = createPriceLine(priceFor, rates)
 
   const { store, identity } = openBackend(pricing, notify)
-  const { cardDetails, catalog } = createCatalog()
+  const catalog = createCatalog(createTCGdex())
 
   const deckReview = createDeckReview({ catalog, renderDeck: views.deck })
   const ui = createApplication({
@@ -223,7 +235,6 @@ export function startApplication() {
   function showCard(r: CardWithLocations): ReturnType<Services['cardDialog']> {
     return {
       catalog,
-      cardDetails,
       hasPrice: () => !!priceFor(r.key),
       adjust: (step, move) =>
         cardAction(
@@ -247,32 +258,32 @@ export function startApplication() {
     views.adjust({
       card: r,
       groups: inventory().groups,
+      rows: inventory().rows,
       move,
       cancel: () => modal.close(),
-      submit: () => {
-        const n = (document.getElementById('amount') as HTMLInputElement).valueAsNumber
+      submit: (n, destination, receive) => {
         if (!move && !n && !confirm('¿Retirar todas estas copias del inventario de este grupo?'))
           return
-        const next = move
-          ? transfer(
-              inventory(),
-              [{ ...r, qty: n }],
-              (document.getElementById('target') as HTMLInputElement).value,
-            )
-          : setQuantity(inventory(), r, n)
-        save(next, move ? 'Copias trasladadas' : 'Cantidad actualizada', () => ui.refreshCard(r))
+        const refresh = () => ui.refreshCard(r)
+        if (receive) {
+          save(exchangeCards(inventory(), r, receive, n), 'Cartas intercambiadas', refresh)
+        } else if (move) {
+          save(
+            transfer(inventory(), [{ ...r, qty: n }], destination),
+            'Copias trasladadas',
+            refresh,
+          )
+        } else {
+          save(setQuantity(inventory(), r, n), 'Cantidad actualizada', refresh)
+        }
       },
     })
   }
   const cardLookupCatalog: CardLookupCatalog = {
-    catalog,
-    cardDetails,
+    name: catalog.name,
+    findPrinting: catalog.findPrinting,
     remember(key, card) {
-      deckReview.capture(
-        key,
-        card,
-        typeof card.image === 'string' && card.image.includes('/en/') ? 'en' : 'es-mx',
-      )
+      deckReview.capture(key, card, card.language)
       savePrice(key, card.pricing)
       return priceLine(key, true)
     },

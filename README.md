@@ -64,7 +64,7 @@ Las energías básicas cuentan para las 60 cartas y quedan fuera del límite de 
 
 Abre **Validación** para ver errores y avisos pendientes. Puedes seguir editando en cualquier estado. **Composición del mazo** desglosa Pokémon por etapa, Entrenadores por tipo y energías básicas y especiales. Las cartas sin clasificar siguen sumando al total.
 
-Al abrir el mazo, PokéCabinet consulta las fichas faltantes en TCGdex y guarda los resultados en el dispositivo. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión se utilizan los datos disponibles. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
+Al abrir el mazo, PokéCabinet consulta en TCGdex las fichas que faltan en la pestaña actual. Usa **Actualizar validación** con conexión para volver a consultar todas las fichas del mazo. Sin conexión solo están disponibles las fichas consultadas desde la última carga. Las fichas incompletas, las contradicciones y las posibles reimpresiones requieren revisión. Compara el texto y las erratas antes de jugar. El informe es orientativo y puede omitir excepciones impresas o duplicados en idiomas distintos.
 
 La revisión de Estándar contrasta las marcas H, I y J con TCGdex. En Expandido se consulta la legalidad de cada impresión y se buscan posibles reimpresiones de cartas anteriores a Blanco y Negro. Las reglas locales y la lista de prohibiciones se revisaron el 23 de diciembre de 2026. Para cambiarlas hay que actualizar el código y publicar la PWA.
 
@@ -105,9 +105,9 @@ Abre la aplicación instalada con conexión al menos una vez e inicia sesión. E
 | --- | --- | --- |
 | Grupos, cartas y cantidades | Cloud Firestore, por cuenta de Google | Puedes consultar los datos ya cargados y registrar cartas en grupos existentes. Las altas pendientes se envían al recuperar la conexión. |
 | Sugerencias de expansión | Catálogo incluido en la aplicación | Busca por código o nombre, incluso sin tildes. |
-| Datos e imágenes de TCGdex | Caché del navegador | Pueden reutilizarse las consultas e imágenes guardadas. Una carta nueva puede requerir captura manual. |
+| Imágenes y búsquedas de expansiones de TCGdex | Caché de la PWA | Se pueden reutilizar imágenes y búsquedas previas. Una carta nueva puede requerir captura manual. |
 | Valor de la colección | Cloud Firestore, por cuenta | Muestra el último total disponible y cuántas copias tienen precio. |
-| Precios individuales | Almacenamiento local del navegador | Los precios guardados siguen disponibles en ese dispositivo. |
+| Precios individuales y fichas de validación | Memoria de la pestaña | Se descartan al recargar o cerrar la pestaña. |
 | Respaldos JSON | Archivo descargado por el usuario | Puedes conservar el archivo fuera de la aplicación. La restauración requiere conexión. |
 
 Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y que terminen las escrituras pendientes. Si otro dispositivo modificó el inventario durante una operación, revisa las cantidades y vuelve a intentarlo.
@@ -119,9 +119,9 @@ Los traslados, ajustes, cambios de grupos e importaciones necesitan conexión y 
 PokéCabinet obtiene una referencia de [TCGdex](https://tcgdex.dev/markets-prices) al consultar una carta. Prioriza el precio de mercado de TCGplayer en USD, empezando por la versión normal si existe. Si faltan datos, puede usar otra impresión disponible o Cardmarket en EUR.
 
 - **Actualizar precio** solicita una cotización nueva para esa carta desde la vista ampliada. Si la consulta falla, se conserva el valor anterior.
-- Inicio e Inventario general comparten una valoración por cuenta. Para iniciar el cálculo, abre la app con conexión en el dispositivo que ya tiene precios. La app usa los precios locales sin consultar en masa a TCGdex. Los precios por carta y el cálculo de cada grupo siguen siendo locales.
+- Inicio e Inventario general comparten el último total por cuenta. Cada grupo se calcula con los precios consultados en la pestaña actual. Abre una carta para consultar su precio. La app no descarga todos los precios al abrir un grupo.
 - Firestore guarda el total en centavos de MXN, las cantidades valorada y total y la revisión del inventario en `users/{uid}/inventory/meta`, bajo `groups._valuation`. Esta clave reservada no es un UUID de grupo. Se comparte mediante la suscripción existente y queda fuera de los respaldos.
-- Si una modificación requiere un precio que falta, se indica que la valoración anterior está pendiente de recalcular. Abre la app en el dispositivo con los precios para completar el cálculo. Una caché parcial no sustituye una estimación con mayor cobertura. No hay historial ni actualización periódica.
+- Si falta un precio necesario para recalcular, se muestra el último total con un aviso. Vuelve a consultar las cartas con conexión. Una estimación parcial no reemplaza otra con mayor cobertura.
 - La conversión usa tasas fijas aproximadas de 2025. **1 USD = 19.21 MXN** y **1 EUR ≈ 21.71 MXN**, a partir de las series [MXN por USD](https://fred.stlouisfed.org/series/AEXMXUS) y [USD por EUR](https://fred.stlouisfed.org/series/AEXUSEU).
 - Cada estimación indica cuántas copias tienen precio. Suma todas las copias con precio en la vista, aunque se haya aplicado un filtro. No considera el estado físico, idioma ni acabado de cada copia.
 
@@ -177,8 +177,8 @@ Usa el nombre del caso y la línea que muestra Playwright. Con `npm run dev` abi
 
 - Ejecuta `npm run build` para generar `dist/` con la aplicación de React y la configuración de Firebase del proyecto estable. Los iconos de instalación se leen de `public/manifest.webmanifest`. La lista `runtimeAssets` de `src/build/productionBuild.ts` controla los demás recursos. El flujo copia ese paquete en `firebase/dist/` para Hosting.
 - Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). Esta vista usa el proyecto de Firebase de la versión estable. Tras la primera carga completa, el service worker conserva los recursos de la aplicación para abrirla sin conexión.
-- Vite genera `dist/sw.js` desde [la plantilla](src/sw.js) y los archivos finales. La versión y las firmas de integridad se calculan automáticamente. La actualización espera al cierre de las ventanas de la versión anterior. Si falta un archivo o su contenido no coincide, sigue activa la versión anterior. Las cachés de TCGdex conservan hasta 400 imágenes y 800 respuestas del catálogo.
-- El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run check`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y dos precios guardados en el navegador. Usa un perfil temporal y una cuenta de demostración.
+- Vite genera `dist/sw.js` desde [la plantilla](src/sw.js) y los archivos finales. La versión y las firmas de integridad se calculan automáticamente. La actualización espera al cierre de las ventanas de la versión anterior. Si falta un archivo o su contenido no coincide, sigue activa la versión anterior. La PWA conserva hasta 400 imágenes y 80 consultas de expansiones. Al activarse elimina la caché antigua del catálogo de su ámbito.
+- El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run check`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y la retirada de dos precios individuales antiguos. Usa un perfil temporal y una cuenta de demostración.
 - Ejecuta `npm run test:pwa` para simular una actualización fallida y otra completa en Chromium. La prueba usa dos compilaciones en memoria, un servidor local y respuestas simuladas. En Windows puedes usar Chrome instalado con `$env:PILOT_BROWSER = 'chrome'` en PowerShell.
 
 ### Canal temporal de Hosting
@@ -214,6 +214,19 @@ En **Bosque**, abre **Administrar energías básicas**, cambia varias cantidades
 3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firebase/firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
 4. En [producción](src/backends/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
+
+### Consultas a APIs de cartas
+
+[El arranque](src/startApplication.ts) crea un catálogo por sesión de la aplicación. El registro, la ficha y el informe de mazo reciben ese mismo catálogo. Para cambiar una consulta:
+
+- [Cliente HTTP](src/services/api/http.ts) · Resuelve la ruta y los parámetros, envía la señal de cancelación y distingue un 404 de un fallo de servicio. Las respuestas individuales usan `no-store`.
+- [Controlador de TCGdex](src/services/api/tcgdex.ts) · Construye las consultas y transforma cada respuesta. Valida las imágenes y prepara los tamaños del registro y del visor.
+- [Catálogo](src/services/catalog.ts) · Selecciona la expansión por código y número impreso, busca primero en español de México y después en inglés y comparte las cartas en memoria. Actualizar el precio fuerza una lectura nueva. La revisión de mazos consulta en inglés y comparte solicitudes solo durante cada revisión.
+- [Reglas del mazo](src/services/deckReview.js) y [precios](src/features/pricing/prices.ts) · Interpretan legalidad y precios. Las reglas de juego y la conversión de moneda se mantienen separadas del transporte.
+
+Para integrar otro proveedor, implementa `CardProvider` en `src/services/api/` y pásalo a `createCatalog` en el arranque. Mapea campos, imágenes, precios y legalidad al formato que utiliza la aplicación. Si el proveedor exige una clave privada, usa un servidor propio para esa consulta. Revisa el aislamiento de la demo y la política de caché de la PWA al introducir otros dominios.
+
+Ejecuta `npm test -- catalog` para comprobar el contrato con [respuestas simuladas y un proveedor local](domain-tests/catalog.test.ts). Las pruebas no dependen de la disponibilidad de TCGdex.
 
 ### Dónde editar y qué probar
 
@@ -258,7 +271,7 @@ Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba
 | Archivo | Responsabilidad |
 | --- | --- |
 | [Documento](src/index.html) y [entrada](src/main.ts) | Vite carga el tema y arranca React. [Las acciones](src/startApplication.ts) conectan las vistas con los servicios. |
-| [src/services/deckReview.js](src/services/deckReview.js) | Validación, composición y caché de fichas de mazos. |
+| [src/services/deckReview.js](src/services/deckReview.js) | Validación, composición y fichas del mazo en memoria. |
 | [src/sw.js](src/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
 | [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
@@ -283,7 +296,7 @@ Vite resuelve `#backend` según el entorno. La prueba de actualización recupera
 
 - Mantén una suscripción por cuenta y una sola ruta de escritura. Conserva los UUID, el orden, los valores predeterminados de grupos antiguos y las claves reservadas `_modified` y `_valuation`. Usa `cardKey` y `rowId` para identificar una impresión y su ubicación. Al cambiar de cuenta, cancela la escucha anterior y descarta sus respuestas tardías.
 - Acepta JSON v2 de `PokéCabinet` y `Cartadex`. En `group`, `totalQuantity` incluye las energías básicas. En `inventory` suma las copias físicas. Prueba [el respaldo de ejemplo](docs/ejemplo.json) y un grupo con energías. Al restaurar se recalculan los informes.
-- Conserva el origen, `id`, `scope` y `start_url` del [manifiesto](public/manifest.webmanifest), el registro en `/sw.js` y las cachés por ámbito. Respeta las claves `pokecabinet.theme`, `cartadex.price.` y `cartadex.rules.v1.`. Comprueba la persistencia entre pestañas con los emuladores.
+- Conserva el origen, `id`, `scope` y `start_url` del [manifiesto](public/manifest.webmanifest), el registro en `/sw.js` y las cachés por ámbito. Mantén las preferencias de tema. El arranque retira solo las claves antiguas de precios y validación por carta (`cartadex.price.` y `cartadex.rules.v1.`). Comprueba la persistencia entre pestañas con los emuladores.
 
 ## Comprobaciones antes de publicar
 

@@ -8,9 +8,11 @@ type Props = {
   disabled?: boolean
   onChange: (quantity: number) => void
 }
-type EnergyProps = {
+type InputProps = {
   name: string
   inputId: string
+  min?: number
+  max: number
   value: string
   onInput: (value: string) => void
   disabled?: boolean
@@ -18,16 +20,17 @@ type EnergyProps = {
 const maxCopies = 999999999
 export const maxEnergy = 999999
 
-export function QuantityControl(props: Props | EnergyProps) {
+export function QuantityControl(props: Props | InputProps) {
   const [editing, setEditing] = useState(false)
   const { name, disabled } = props
-  const energy = 'inputId' in props
-  const value = energy ? Number(props.value) : props.quantity
-  const max = energy ? maxEnergy : maxCopies
-  const valid = Number.isSafeInteger(value) && value >= 0 && value <= max
+  const editable = 'inputId' in props
+  const value = editable ? Number(props.value) : props.quantity
+  const min = editable ? (props.min ?? 0) : 0
+  const max = editable ? props.max : maxCopies
+  const valid = Number.isSafeInteger(value) && value >= min && value <= max
   function change(next: number) {
-    if (disabled || next < 0 || next > max || !Number.isSafeInteger(next)) return
-    if (energy) props.onInput(String(next))
+    if (disabled || next < min || next > max || !Number.isSafeInteger(next)) return
+    if (editable) props.onInput(String(next))
     else if (next || window.confirm('¿Retirar la última copia de ' + name + ' de este grupo?'))
       props.onChange(next)
   }
@@ -36,19 +39,19 @@ export function QuantityControl(props: Props | EnergyProps) {
       <div className={styles.control} role="group" aria-label={'Cantidad de ' + name}>
         <button
           type="button"
-          disabled={disabled || !valid || value <= 0}
+          disabled={disabled || !valid || value <= min}
           aria-label={'Restar una copia de ' + name}
           onClick={() => change(value - 1)}
         >
           −
         </button>
-        {energy ? (
+        {editable ? (
           <input
             id={props.inputId}
             type="number"
             inputMode="numeric"
             required
-            min={0}
+            min={min}
             max={max}
             step={1}
             value={props.value}
@@ -76,7 +79,7 @@ export function QuantityControl(props: Props | EnergyProps) {
           +
         </button>
       </div>
-      {editing && !energy && <ExactQuantity {...props} onClose={() => setEditing(false)} />}
+      {editing && !editable && <ExactQuantity {...props} onClose={() => setEditing(false)} />}
     </>
   )
 }

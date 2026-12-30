@@ -244,6 +244,11 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
         rev: number
       }>
     const original = await price(1)
+    expect(
+      await first.evaluate(() =>
+        Object.keys(localStorage).filter((key) => key.startsWith('cartadex.price.')),
+      ),
+    ).toEqual([])
     await expect.poll(snapshot).toMatchObject({ cents: original * 3, priced: 3, total: 3 })
     expect(
       await second.evaluate('priceFor(store.getSnapshot().inventory.rows[0].key)'),
@@ -309,6 +314,14 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
     await second.reload()
     await expect(second.locator('#collectionTitle + b')).toHaveText('5')
     await expect.poll(snapshot).toMatchObject({ cents: updated * 5, priced: 5, total: 5 })
+    await first.reload()
+    await expect(first.locator('#collectionTitle + b')).toHaveText('5')
+    expect(
+      await first.evaluate('priceFor(store.getSnapshot().inventory.rows[0].key)'),
+    ).toBeUndefined()
+    await expect
+      .poll(() => first.evaluate('store.getSnapshot().value'))
+      .toMatchObject({ cents: updated * 5, priced: 5, total: 5 })
   } finally {
     await Promise.all([first.close(), second.close(), other.close()])
   }

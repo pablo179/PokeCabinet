@@ -13,20 +13,15 @@ type Props = {
 
 export function CardLookupPreview({ source, code, printed, onName }: Props) {
   const [result, setResult] = useState<(Match & { price: string }) | null>(null)
-  const [message, setMessage] = useState('Buscando en TCGdex…')
+  const [message, setMessage] = useState('Buscando en ' + source.name + '…')
   const key = cardKey(code, printed)
   const [image, setImage] = useState<'pending' | 'ready' | 'failed'>('pending')
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     const failed = () =>
-      setMessage('No se pudo consultar TCGdex. Puedes registrar la carta manualmente.')
-    let timeout: ReturnType<typeof setTimeout>
+      setMessage('No se pudo consultar ' + source.name + '. Puedes registrar la carta manualmente.')
     const delayed = setTimeout(async () => {
-      timeout = setTimeout(() => {
-        controller.abort()
-        failed()
-      }, 8000)
       try {
         const match = await lookupPrinting(source, code, printed, signal)
         if (signal.aborted) return
@@ -36,13 +31,10 @@ export function CardLookupPreview({ source, code, printed, onName }: Props) {
         setResult({ ...match, price })
       } catch {
         if (!signal.aborted) failed()
-      } finally {
-        clearTimeout(timeout)
       }
     }, 400)
     return () => {
       clearTimeout(delayed)
-      clearTimeout(timeout)
       controller.abort()
     }
   }, [source, code, printed, key, onName])

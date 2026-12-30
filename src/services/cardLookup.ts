@@ -1,63 +1,39 @@
-import { norm } from '../features/inventory/model.ts'
-import type { createCatalog } from './catalog.ts'
+import type { Catalog, CatalogCard } from './catalog.ts'
 
-type Source = ReturnType<typeof createCatalog>
-export type CardLookupCatalog = Source & {
-  remember: (key: string, card: Record<string, unknown>) => string
+export type CardLookupCatalog = Pick<Catalog, 'name' | 'findPrinting'> & {
+  remember: (key: string, card: CatalogCard) => string
 }
 
 type FoundCard = {
-  card: Record<string, unknown>
+  card: CatalogCard
   name: string
   expansion: string
   printed: string
   image: string | null
 }
-type SetInfo = { name?: string; cardCount?: { official?: number } }
 export async function lookupPrinting(
-  source: Source,
+  source: Pick<Catalog, 'name' | 'findPrinting'>,
   code: string,
   printed: string,
   signal: AbortSignal,
 ): Promise<FoundCard | { message: string }> {
-  const [local, denominator] = printed.split('/')
-  const query = 'sets?abbreviation.official=' + encodeURIComponent('eq:' + code)
-  let matches = await source.catalog('es-mx/' + query, signal)
-  signal.throwIfAborted()
-  if (!Array.isArray(matches) || !matches.length)
-    matches = await source.catalog('en/' + query, signal)
-  signal.throwIfAborted()
-  const sets = Array.isArray(matches) ? matches : []
-  const choices =
-    sets.length > 1 && denominator
-      ? sets.filter((set) => (set as SetInfo).cardCount?.official === Number(denominator))
-      : sets
-  if (choices.length !== 1 || typeof choices[0].id !== 'string')
+  const [, denominator] = printed.split('/')
+  const result = await source.findPrinting({ code, number: printed }, signal, 'registration')
+  if (result.error === 'set')
     return {
       message: 'No se identificó la expansión. Revisa el código o registra la carta manualmente.',
     }
-  const card: Record<string, unknown> | null = await source.cardDetails(
-    choices[0].id,
-    local,
-    signal,
-  )
-  signal.throwIfAborted()
-  if (
-    !card ||
-    Array.isArray(card) ||
-    typeof card.name !== 'string' ||
-    !card.name ||
-    typeof card.localId !== 'string' ||
-    norm(card.localId).replace(/^0+/, '') !== local.replace(/^0+/, '')
-  ) {
+  if (result.error === 'card') {
     return { message: 'Sin coincidencia en el catálogo. Puedes completar la carta manualmente.' }
   }
-  const set = card.set as SetInfo | undefined
-  const official = set?.cardCount?.official
+  const { card } = result
+  const { official } = card
   if (denominator && official && Number(denominator) !== official) {
     return {
       message:
-        'Revisa el número. TCGdex indica ' +
+        'Revisa el número. ' +
+        source.name +
+        ' indica ' +
         card.localId +
         '/' +
         official +
@@ -69,11 +45,8 @@ export async function lookupPrinting(
   return {
     card,
     name: card.name,
-    expansion: typeof set?.name === 'string' ? set.name : '',
+    expansion: card.expansion,
     printed: code + ' ' + card.localId + (official ? '/' + official : ''),
-    image:
-      typeof card.image === 'string' && card.image.startsWith('https://assets.tcgdex.net/')
-        ? card.image + '/low.webp'
-        : null,
+    image: card.thumbnail,
   }
 }

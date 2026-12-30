@@ -1,10 +1,10 @@
 import { createPortal } from 'react-dom'
 import { memo, useLayoutEffect, useState, useEffect, useRef } from 'react'
-import { cardKey } from '../features/inventory/model'
 import type { CardWithLocations } from '../features/inventory/filterCards'
-import type { createCatalog } from '../services/catalog'
+import type { Catalog } from '../services/catalog'
 
-type Props = ReturnType<typeof createCatalog> & {
+type Props = {
+  catalog: Pick<Catalog, 'name' | 'findPrinting'>
   card: CardWithLocations
   close: () => void
   locate?: (group: string) => void
@@ -14,41 +14,6 @@ type Props = ReturnType<typeof createCatalog> & {
   store: (pricing: unknown, fresh: boolean) => boolean
 }
 
-async function findCard(
-  { catalog, cardDetails, card }: Props,
-  signal: AbortSignal,
-  refresh = false,
-) {
-  const query = 'sets?abbreviation.official=' + encodeURIComponent('eq:' + card.code)
-  let sets = await catalog('es-mx/' + query, signal)
-  if (!Array.isArray(sets) || !sets.length) sets = await catalog('en/' + query, signal)
-  if (!Array.isArray(sets)) throw Error('Expansión no disponible')
-  const [local, denominator] = card.number.split('/')
-  const candidates = sets.filter((set) => {
-    if (!denominator) return true
-    const count = set.cardCount
-    return (
-      count &&
-      typeof count === 'object' &&
-      'official' in count &&
-      count.official === Number(denominator)
-    )
-  })
-  if (candidates.length !== 1 || typeof candidates[0].id !== 'string')
-    throw Error('Expansión ambigua')
-  const details = await cardDetails(candidates[0].id, local, signal, refresh)
-  if (
-    !details ||
-    Array.isArray(details) ||
-    typeof details.localId !== 'string' ||
-    cardKey(card.code, details.localId) !== card.key
-  )
-    throw Error('Impresión incorrecta')
-  return details
-}
-
-const unavailable =
-  'No se pudo cargar la imagen. Revisa tu conexión o la disponibilidad de esta carta en TCGdex.'
 export function CardDialog(props: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
@@ -78,7 +43,11 @@ export function CardDialog(props: Props) {
 }
 
 const CardDetails = memo(function CardDetails(props: Props) {
-  const { card: r, close, adjust, locate, price, store } = props
+  const { card: r, close, adjust, locate, price, store, catalog } = props
+  const unavailable =
+    'No se pudo cargar la imagen. Revisa tu conexión o la disponibilidad de esta carta en ' +
+    catalog.name +
+    '.'
   const [src, setImage] = useState('')
   const [failed, fail] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -87,39 +56,35 @@ const CardDetails = memo(function CardDetails(props: Props) {
   const current = useRef<AbortController | null>(null)
   useEffect(() => {
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 12000)
     async function load() {
       try {
-        const card = await findCard(props, controller.signal)
+        const result = await catalog.findPrinting(r, controller.signal)
         if (controller.signal.aborted) return
+        if (!result.card) throw Error()
+        const { card } = result
         if (store(card.pricing, false)) update(price())
-        if (typeof card.image !== 'string' || !card.image.startsWith('https://assets.tcgdex.net/'))
-          throw Error()
-        setImage(card.image + '/high.webp')
+        if (!card.fullImage) throw Error()
+        setImage(card.fullImage)
       } catch {
         fail(true)
-      } finally {
-        clearTimeout(timeout)
       }
     }
     void load()
     return () => {
       controller.abort()
       current.current?.abort()
-      clearTimeout(timeout)
     }
-  }, [props, store, price])
+  }, [r, catalog, store, price])
   async function refresh() {
     const controller = new AbortController()
     current.current = controller
-    const timeout = setTimeout(() => controller.abort(), 10000)
     setBusy(true)
     setNotice('')
     try {
-      const data = await findCard(props, controller.signal, true)
-      if (controller.signal.aborted) throw Error()
+      const { card: data } = await catalog.findPrinting(r, controller.signal, 'refresh')
+      if (controller.signal.aborted || !data) throw Error()
       if (!store(data.pricing, true)) {
-        setNotice('TCGdex no devolvió un precio disponible.')
+        setNotice(catalog.name + ' no devolvió un precio disponible.')
         return
       }
       update(price())
@@ -129,13 +94,12 @@ const CardDetails = memo(function CardDetails(props: Props) {
       )
     } catch {
       setNotice(
-        (navigator.onLine ? 'No se pudo consultar TCGdex.' : 'Sin conexión.') +
+        (navigator.onLine ? 'No se pudo consultar ' + catalog.name + '.' : 'Sin conexión.') +
           (props.hasPrice()
             ? ' Se conserva el precio anterior.'
             : ' Inténtalo de nuevo más tarde.'),
       )
     } finally {
-      clearTimeout(timeout)
       setBusy(false)
     }
   }

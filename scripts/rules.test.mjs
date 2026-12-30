@@ -74,15 +74,10 @@ test('El motor compartido entrega lectura, captura, informe y montaje', () => {
 })
 
 // Se usan los textos y las prohibiciones locales de la aplicación.
-// Las pruebas usan un catálogo y un almacenamiento locales.
+// Las pruebas usan fichas en memoria y un catálogo simulado.
 function engine(entries, services = {}) {
   const cards = new Map(entries.map(([key, meta]) => [key, meta]))
-  const localStorage = {
-    getItem(key) {
-      return JSON.stringify(cards.get(key.split('.').at(-1)) ?? null)
-    },
-  }
-  return createDeckReview({ storage: localStorage, ...services })
+  return createDeckReview({ cards, ...services })
 }
 
 function review(entries, group = { kind: 'casual' }) {
@@ -261,7 +256,7 @@ test('Límites especiales ya identificados y avisos cuando falta la fase', () =>
   assert.equal(partial.checks[3].message, '0/1 · Revisión parcial')
 })
 
-function mountedEngine(catalog) {
+function mountedEngine(byId) {
   const reports = []
   const container = { isConnected: true }
   const api = engine([], {
@@ -271,7 +266,7 @@ function mountedEngine(catalog) {
       reports.push(props)
     },
     navigator: { onLine: true },
-    catalog,
+    catalog: { createDeckQueries: () => ({ findCard: (_row, id) => byId(id) }) },
   })
   return { api, reports }
 }
@@ -282,11 +277,10 @@ test('La vista, la actualización y el informe exportable usan la misma ficha en
   const group = { kind: 'casual', name: 'Local', energy: {} }
   const requests = []
   const card = { ...basic, set: { id: 'test' }, localId: '1' }
-  const { api, reports } = mountedEngine(async (path) => {
-    requests.push(path)
+  const { api, reports } = mountedEngine(async (id) => {
+    requests.push(id)
     return { ...card, stage: 'Stage1' }
   })
-  // El almacenamiento simulado siempre devuelve null. Solo la caché en memoria puede reflejar estos cambios.
   api.capture(key, card, 'en')
   await api.mount(group, [item])
   assert.equal(reports[0].report.checks[2].message, '1 en el mazo')
@@ -298,7 +292,7 @@ test('La vista, la actualización y el informe exportable usan la misma ficha en
   assert.equal(reports.at(-1).progress, 'Consultando fichas: 0/1')
   await reports.at(-1).onRefresh()
   await refresh
-  assert.deepEqual(requests, ['en/cards/' + card.id])
+  assert.deepEqual(requests, [card.id])
   assert.equal(api.read(key).stage, 'Stage1')
   assert.equal(reports.at(-1).busy, false)
   assert.equal(reports.at(-1).progress, 'Se actualizaron 1 fichas.')
@@ -316,8 +310,8 @@ test('La revisión automática cuenta una sola vez la ficha en espera y conserva
     name: basic.name,
   }))
   const paths = []
-  const { api, reports } = mountedEngine(async (path) => {
-    paths.push(path)
+  const { api, reports } = mountedEngine(async (id) => {
+    paths.push(id)
     throw Error('Fallo local de prueba')
   })
   const card = { ...basic, set: { id: 'test' }, localId: '1' }

@@ -50,6 +50,13 @@ export function transfer(inventory: Inventory, moves: readonly Row[], destinatio
   return { ...inventory, rows }
 }
 
+// Ambos traslados se calculan en memoria antes de guardar la revisión completa.
+export function exchangeCards(inventory: Inventory, outgoing: Row, incoming: Row, qty: number) {
+  if (outgoing.key === incoming.key) throw Error('Elige otra carta para intercambiar')
+  const next = transfer(inventory, [{ ...outgoing, qty }], incoming.group)
+  return transfer(next, [{ ...incoming, qty }], outgoing.group)
+}
+
 export function removeGroup(inventory: Inventory, id: string, destination?: string) {
   const items = inventory.rows.filter((r) => r.group === id)
   const next = items.length ? transfer(inventory, items, destination ?? '') : inventory
