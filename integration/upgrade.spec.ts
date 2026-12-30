@@ -55,6 +55,14 @@ test('PWA estable → React: dos pestañas, una copia pendiente y primer arranqu
     await add(page, '076', 'Riolu', 2)
     await sync(page)
     await add(page, '077', 'Lucario', 1)
+    // La PWA estable limpia el formulario antes de recibir la instantánea de Firestore.
+    // El estado de conexión aún puede ser el de la escritura anterior.
+    await expect
+      .poll(() => page.evaluate('state.rows.map(r => [r.number, r.qty]).sort()'))
+      .toEqual([
+        ['076', 2],
+        ['077', 1],
+      ])
     await sync(page)
     // Dos precios de referencia en monedas distintas mediante la función de la PWA estable.
     await page.evaluate(
