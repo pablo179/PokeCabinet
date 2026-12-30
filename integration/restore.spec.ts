@@ -115,20 +115,30 @@ test('Tema, cuenta y restauración con confirmación segura', async ({ page }) =
   const current = JSON.parse(await readFile(await (await unchanged).path(), 'utf8'))
   for (const key of ['groups', 'groupSettings', 'cards', 'basicEnergies', 'totalQuantity'])
     expect(current[key]).toEqual(data[key])
+  // La lectura del archivo continúa después de setInputFiles. El diálogo es compartido.
+  const confirmation = page.locator('#modal[open] form').filter({
+    has: page.getByRole('heading', { name: 'Restaurar inventario' }),
+  })
+  async function openConfirmation() {
+    await upload(data)
+    await expect(confirmation).toBeVisible()
+  }
+
   await page.focus('#restore')
-  await upload(data)
+  await openConfirmation()
   await expect(page.locator('#cancel')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.locator('#modal')).toBeHidden()
   await expect(page.locator('#restore')).toBeFocused()
   expect(await revision()).toBe(before)
-  await upload(data)
+  await openConfirmation()
   await page.click('#cancel')
+  await expect(page.locator('#modal')).toBeHidden()
   await expect(page.locator('.tile')).toHaveCount(1)
   await expect(page.locator('.tile')).toContainText('15 cartas')
   expect(await revision()).toBe(before)
-  await upload(data)
-  await page.locator('#modal form').evaluate((element) => {
+  await openConfirmation()
+  await confirmation.evaluate((element) => {
     const form = element as HTMLFormElement
     form.requestSubmit()
     form.requestSubmit()
