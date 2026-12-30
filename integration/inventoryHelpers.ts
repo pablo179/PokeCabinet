@@ -1,4 +1,4 @@
-import pilot from '../firebase.pilot.json' with { type: 'json' }
+import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
 import { expect, type Page } from '@playwright/test'
 
 export async function signIn(page: Page, url: string, email?: string) {

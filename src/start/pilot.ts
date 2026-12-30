@@ -1,5 +1,5 @@
 import type { createPrices } from '../features/pricing/prices'
-import pilot from '../../firebase.pilot.json'
+import pilot from '../../firebase/firebase.pilot.json'
 
 import { connectAuthEmulator } from 'firebase/auth'
 import { connectFirestoreEmulator } from 'firebase/firestore'

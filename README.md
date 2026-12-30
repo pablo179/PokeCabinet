@@ -159,7 +159,7 @@ npm ci
 npm run dev
 ```
 
-Abre [la aplicación](http://127.0.0.1:5173/). `npm run dev` inicia Auth, Firestore y Vite. Crea una cuenta ficticia en la ventana local y usa los grupos y cartas de esa cuenta para editar la interfaz. Vite recarga los cambios al guardar. Los puertos están en [firebase.pilot.json](firebase.pilot.json).
+Abre [la aplicación](http://127.0.0.1:5173/). `npm run dev` inicia Auth, Firestore y Vite. Crea una cuenta ficticia en la ventana local y usa los grupos y cartas de esa cuenta para editar la interfaz. Vite recarga los cambios al guardar. Los puertos están en [firebase.pilot.json](firebase/firebase.pilot.json).
 
 Instala Chromium una vez con `npx playwright install chromium` o `npx playwright install --with-deps chromium` en Linux. Si ya tienes Chrome, puedes elegirlo con `$env:PILOT_BROWSER = 'chrome'` en PowerShell o `export PILOT_BROWSER=chrome` en Bash.
 
@@ -175,7 +175,7 @@ Usa el nombre del caso y la línea que muestra Playwright. Con `npm run dev` abi
 
 ### PWA y compilación de producción
 
-- Ejecuta `npm run build` para generar `dist/` con la aplicación de React y la configuración de Firebase del proyecto estable. Los iconos de instalación se leen de `public/manifest.webmanifest`. La lista `runtimeAssets` de `src/build/productionBuild.ts` controla los demás recursos. Firebase Hosting publica `dist/`.
+- Ejecuta `npm run build` para generar `dist/` con la aplicación de React y la configuración de Firebase del proyecto estable. Los iconos de instalación se leen de `public/manifest.webmanifest`. La lista `runtimeAssets` de `src/build/productionBuild.ts` controla los demás recursos. El flujo copia ese paquete en `firebase/dist/` para Hosting.
 - Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). Esta vista usa el proyecto de Firebase de la versión estable. Tras la primera carga completa, el service worker conserva los recursos de la aplicación para abrirla sin conexión.
 - Vite genera `dist/sw.js` desde [la plantilla](src/sw.js) y los archivos finales. La versión y las firmas de integridad se calculan automáticamente. La actualización espera al cierre de las ventanas de la versión anterior. Si falta un archivo o su contenido no coincide, sigue activa la versión anterior. Las cachés de TCGdex conservan hasta 400 imágenes y 800 respuestas del catálogo.
 - El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run check`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y dos precios guardados en el navegador. Usa un perfil temporal y una cuenta de demostración.
@@ -185,9 +185,9 @@ Usa el nombre del caso y la línea que muestra Playwright. Con `npm run dev` abi
 
 Esta demo es pública para quien conozca el enlace. Usa **Abrir inventario de prueba** para entrar. Las cartas se guardan en el almacenamiento local de ese navegador y origen. **Cuenta → Salir y reiniciar demo** descarta la colección de prueba. Usa datos ficticios incluso al importar un JSON. La demo excluye las credenciales del proyecto y los módulos de Auth y Firestore. El catálogo de TCGdex puede consultar códigos y números de carta.
 
-- `npm run test:preview` compila en `dist-preview/`, inicia el emulador de Hosting y comprueba los archivos, iconos, navegación y aislamiento de perfiles. Requiere Chromium de Playwright. Para usar Chrome instalado desde PowerShell, ejecuta primero `$env:PILOT_BROWSER = 'chrome'`.
+- `npm run test:preview` compila en `dist-preview/`, copia el paquete en `firebase/dist-preview/`, inicia el emulador de Hosting y comprueba los archivos, iconos, navegación y aislamiento de perfiles. Requiere Chromium de Playwright. Para usar Chrome instalado desde PowerShell, ejecuta primero `$env:PILOT_BROWSER = 'chrome'`.
 - `npm run preview:local` abre el último paquete ficticio en el puerto 4318. Ejecuta antes `npm run build:preview` si cambiaste las vistas o los datos.
-- `npm run preview:channel` prueba el paquete y publica únicamente el canal `fase5-react` durante 48 horas en el proyecto de `.firebaserc`. Requiere iniciar sesión en la CLI de Firebase. Usa [firebase.preview.json](firebase.preview.json) y omite la autorización del dominio en Firebase Auth. El canal estable conserva su configuración.
+- `npm run preview:channel` prueba el paquete y publica únicamente el canal `fase5-react` durante 48 horas en el proyecto de `firebase/.firebaserc`. Requiere iniciar sesión en la CLI de Firebase. Usa [firebase.preview.json](firebase/firebase.preview.json) y omite la autorización del dominio en Firebase Auth. El canal estable conserva su configuración.
 - `npm run preview:verify -- URL_DEL_CANAL` comprueba el enlace remoto contra el mismo paquete local y repite las pruebas de navegador. Este comando sirve para volver a comprobar el canal sin publicar otra versión.
 
 
@@ -211,8 +211,8 @@ En **Bosque**, abre **Administrar energías básicas**, cambia varias cantidades
 
 1. Crea un proyecto de Firebase y registra una aplicación web.
 2. En Authentication, habilita [Google](https://firebase.google.com/docs/auth/web/google-signin) y autoriza `localhost` y el dominio de tu aplicación.
-3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
-4. En [producción](src/start/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](.firebaserc) y el flujo de despliegue antes de publicar un fork.
+3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firebase/firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
+4. En [producción](src/start/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
 
 ### Dónde editar y qué probar
@@ -258,8 +258,8 @@ Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba
 | [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
 | [Firebase](src/start/firebase.ts) | Inicio compartido de producción y emuladores. La [demo](src/preview/demo.ts) utiliza almacenamiento local. |
-| [firestore.rules](firestore.rules) | Autorización por usuario y validación de escrituras. |
-| [firebase.json](firebase.json) | Directorio público y configuración de Firebase Hosting. |
+| [firestore.rules](firebase/firestore.rules) | Autorización por usuario y validación de escrituras. |
+| [firebase.json](firebase/firebase.json) | Directorio público y configuración de Firebase Hosting. |
 | [Flujo de GitHub Actions](.github/workflows/firebase-hosting-merge.yml) | Publicación de Hosting al actualizar `main`. |
 
 ### Modelo de datos y permisos
@@ -308,7 +308,7 @@ Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambi
 
 Ejecuta `npm run release` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `npm run release:verify`.
 
-Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica esa carpeta en el canal `live` de Firebase Hosting.
+Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica una copia idéntica desde `firebase/dist/` en el canal `live` de Firebase Hosting.
 
 1. Ejecuta `npm run check` para validar el paquete localmente. Vite genera la versión de caché automáticamente.
 2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.

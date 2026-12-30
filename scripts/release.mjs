@@ -7,7 +7,9 @@ import { setTimeout as wait } from 'node:timers/promises'
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
 const site =
-  'https://' + JSON.parse(readFileSync('.firebaserc', 'utf8')).projects.default + '.web.app/'
+  'https://' +
+  JSON.parse(readFileSync('firebase/.firebaserc', 'utf8')).projects.default +
+  '.web.app/'
 
 function stamp(commit) {
   const worker = readFileSync('dist/sw.js')

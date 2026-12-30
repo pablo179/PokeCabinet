@@ -1,4 +1,4 @@
-import pilot from '../../firebase.pilot.json' with { type: 'json' }
+import pilot from '../../firebase/firebase.pilot.json' with { type: 'json' }
 
 const { emulators } = pilot
 

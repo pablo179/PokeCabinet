@@ -30,7 +30,7 @@ jobs:
           if grep -Eq '^src/(services/deckReview[.]js|features/decks/.*[.]ts)$' "$RUNNER_TEMP/files"; then
             echo "::warning::Si se modifican prohibiciones o rotación, comprobar fuentes oficiales, fecha y formato."
           fi
-          if grep -Eq '^(firebase.json|.github/workflows/firebase-hosting-.*yml)$' "$RUNNER_TEMP/files"; then
+          if grep -Eq '^(firebase/.*|scripts/stage-hosting[.]mjs|[.]github/workflows/firebase-hosting-.*yml)$' "$RUNNER_TEMP/files"; then
             echo "::notice::Confirmar autorización humana antes de sustituir por primera vez la versión estable."
           fi
       - uses: actions/setup-node@v4

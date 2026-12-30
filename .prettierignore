@@ -8,9 +8,12 @@ src/data/
 *.generated.*
 *.min.*
 *.md
-firebase*.json
+firebase/firebase*.json
 .github/workflows/firebase-hosting-merge.yml
 .npm-temp/
 test-results/
 playwright-report/
 /dist-preview/
+
+/firebase/dist-preview/
+/firebase/.firebase/

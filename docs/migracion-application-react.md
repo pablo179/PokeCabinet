@@ -82,19 +82,11 @@ Para recuperar el código anterior, consultar `git log --all -- <ruta>` y `git s
 
 Antes y después del cambio, `/` y `/index.html` entregan la misma página en desarrollo y en los tres paquetes. En desarrollo, Vite carga el CSS y el módulo principal en lugar de los scripts locales clásicos. Las compilaciones mantienen tema, iconos, manifiesto, CSS y módulos con hash en la [precaché](../src/build/precache.ts). Solo producción y pilot incluyen Firebase y Firestore. El [adaptador clásico](../integration/classicPage.ts) se limita a la prueba de actualización desde Git.
 
-### Posible entrega independiente · Agrupar la configuración de Firebase
+### Entrega independiente · Configuración de Firebase
 
-**Estado:** propuesta; no forma parte de la migración de pantallas. Evaluar si los archivos de configuración de Firebase pueden vivir bajo `firebase/` sin cambiar el comportamiento local, las pruebas ni la publicación. Candidatos: [firebase.json](../firebase.json), [firebase.pilot.json](../firebase.pilot.json), [firebase.preview.json](../firebase.preview.json), [firestore.rules](../firestore.rules) y [.firebaserc](../.firebaserc).
+[Firebase](../firebase/) reúne [Hosting estable](../firebase/firebase.json), [demo](../firebase/firebase.preview.json), [emuladores](../firebase/firebase.pilot.json), [reglas](../firebase/firestore.rules) y [proyecto predeterminado](../firebase/.firebaserc). La CLI usa como raíz el directorio del archivo de configuración. Ejecutar los comandos de npm desde la raíz del repositorio.
 
-Antes de moverlos, actualizar y comprobar todos sus consumidores: los argumentos `--config` de [dev.mjs](../scripts/dev.mjs), los imports de la configuración piloto en `src/build/` e `integration/`, las lecturas de `firebase.preview.json` y `.firebaserc` en `scripts/`, los enlaces del README y el flujo de publicación de Hosting. Revisar además cómo Firebase CLI resuelve las rutas `hosting.public` y `firestore.rules` desde una configuración en subdirectorio. La acción de Hosting debe apuntar explícitamente al directorio nuevo. No mover `.firebase/` ni los registros de emulador: son estado local generado, no configuración compartida.
-
-No asumir que `.firebaserc` debe moverse solo para reunir archivos. Confirmar que Firebase CLI y la acción de Hosting descubren el proyecto y la configuración desde `firebase/`; si no, conservar `.firebaserc` en la raíz y documentar esa excepción. Mantener la publicación real fuera de la validación.
-
-**Cierre:** comprobar el arranque con emuladores, `npm run check`, `npm run test:preview` y la selección de configuración de Hosting en CI. Confirmar que `dist/`, `dist-preview/`, las reglas y el proyecto predeterminado conservan su comportamiento. Hacer el movimiento en un cambio separado y reversible.
-
-**Prompt posible para implementar la propuesta:**
-
-> Evalúa y, si es seguro, agrupa la configuración Firebase de este repositorio en `firebase/`. Primero inspecciona `git status` y todos los consumidores; conserva cualquier cambio previo del árbol de trabajo. Incluye `firebase.json`, `firebase.pilot.json`, `firebase.preview.json` y `firestore.rules`. Decide con evidencia si `.firebaserc` también puede moverse; si Firebase CLI o la acción de Hosting requieren que siga en la raíz, déjalo allí y explica por qué. Actualiza scripts, imports, rutas dentro de las configuraciones, enlaces del README y el flujo de publicación. No muevas `.firebase/` ni registros locales. No despliegues ni modifiques datos de Firebase. Verifica los emuladores, `npm run check`, `npm run test:preview` y la configuración de Hosting sin publicar. Si no puedes comprobar una ruta o el comportamiento de un consumidor, no completes el movimiento: informa qué falta verificar. Mantén el cambio acotado y reversible.
+[La preparación de Hosting](../scripts/stage-hosting.mjs) copia los archivos compilados dentro de esa raíz. La demo usa `firebase/dist-preview/`. [El flujo de publicación](../.github/workflows/firebase-hosting-merge.yml) conserva el artefacto identificado en `dist/` y prepara `firebase/dist/` después de identificar la versión. El proyecto y las reglas se conservan. La prueba local de Hosting se realiza con un proyecto ficticio.
 
 ## Dependencias que pueden romper una entrega
 

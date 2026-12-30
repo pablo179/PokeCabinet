@@ -1,5 +1,5 @@
 import { signIn, openGroup, saveDialog } from './inventoryHelpers'
-import pilot from '../firebase.pilot.json' with { type: 'json' }
+import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 
 const mainUrl = 'http://127.0.0.1:5193/'

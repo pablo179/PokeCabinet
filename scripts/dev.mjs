@@ -100,7 +100,7 @@ async function start(command = 'node scripts/dev.mjs ready') {
   const args = [
     'emulators:exec',
     '--config',
-    'firebase.pilot.json',
+    'firebase/firebase.pilot.json',
     '--only',
     'auth,firestore',
     '--project',

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import pilot from '../firebase.pilot.json' with { type: 'json' }
+import pilot from '../firebase/firebase.pilot.json' with { type: 'json' }
 import { openGroup, saveDialog, signIn } from './inventoryHelpers'
 import { staging } from './upgradeServer'
 

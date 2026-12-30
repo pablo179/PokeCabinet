@@ -5,7 +5,7 @@ import { env, argv } from 'node:process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { chromium, expect } from '@playwright/test'
 
-const { hosting, emulators } = JSON.parse(readFileSync('firebase.preview.json', 'utf8'))
+const { hosting, emulators } = JSON.parse(readFileSync('firebase/firebase.preview.json', 'utf8'))
 export async function checkPreview(origin) {
   const url = new URL(origin)
   assert(
