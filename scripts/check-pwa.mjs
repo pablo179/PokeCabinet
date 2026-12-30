@@ -41,7 +41,8 @@ const types = {
   ico: 'image/x-icon',
 }
 const image = 'https://assets.tcgdex.net/test/1/low.webp'
-const lookup = 'https://api.tcgdex.net/v2/es-mx/sets/test/001'
+const lookup = 'https://api.tcgdex.net/v2/es-mx/sets?abbreviation.official=eq%3ATEST'
+const detail = 'https://api.tcgdex.net/v2/es-mx/sets/test/001'
 
 async function snapshot(page) {
   return page.evaluate(async () => {
@@ -114,7 +115,7 @@ test(
       const url = route.request().url()
       if (url.startsWith(origin)) return route.continue()
       if (!connected) return route.abort()
-      if (url === image || url === lookup) {
+      if (url === image || url === lookup || url === detail) {
         requests.push(url)
         const headers = { 'Access-Control-Allow-Origin': '*' }
         return url === image
@@ -136,13 +137,21 @@ test(
     const old = await snapshot(page)
     assert.equal(old.app.length, 1)
     assert.deepEqual(old.files, [files(initial)])
-    const card = () =>
+    const expansion = () =>
       page.evaluate((url) => fetch(url, { credentials: 'omit' }).then((res) => res.json()), lookup)
-    assert.deepEqual(await card(), { amount: 1 })
+    assert.deepEqual(await expansion(), { amount: 1 })
+    await page.evaluate(async (url) => {
+      const response = await fetch(url, { credentials: 'omit' })
+      if (!response.ok) throw Error('No se recibió la carta de prueba')
+      const { scope } = await navigator.serviceWorker.ready
+      if (await caches.match(url)) throw Error('Se almacenó la carta individual')
+      const old = await caches.open('cartadex:' + scope + ':catalog')
+      await old.put(url, response)
+    }, detail)
     // Playwright desactiva la caché HTTP mientras hay rutas simuladas y envía cache:reload.
     await context.unrouteAll()
     await context.setOffline(true)
-    assert.deepEqual(await card(), { amount: 1 })
+    assert.deepEqual(await expansion(), { amount: 1 })
     await context.route('**/*', respond)
     await context.setOffline(false)
     amount = 2
@@ -161,7 +170,7 @@ test(
       image,
     )
     assert.equal(bytes, initial.get('/poke-assets/banner-cards-480.webp').length)
-    assert.deepEqual(requests, [lookup, lookup, image])
+    assert.deepEqual(requests, [lookup, detail, lookup, image])
     deployed = next
     for (const problem of ['missing', 'corrupt']) {
       failure = problem
@@ -190,6 +199,7 @@ test(
       const reg = await navigator.serviceWorker.ready
       return !reg.waiting && reg.active?.state === 'activated'
     })
+    assert.equal(await fresh.evaluate(async (url) => !!(await caches.match(url)), detail), false)
     const current = await snapshot(fresh)
     assert.deepEqual(current.files, [files(next)])
     assert.notDeepEqual(current.app, old.app)

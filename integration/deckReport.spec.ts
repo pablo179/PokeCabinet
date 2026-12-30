@@ -57,6 +57,13 @@ test('Informe de mazo: progreso, fallo y reintento con fichas locales', async ({
     const refresh = desktop.locator('#runReview')
     const rows = desktop.locator('#reviewRows')
     await desktop.click('#deckChecks summary')
+    expect(
+      await desktop.evaluate(() =>
+        Object.keys(localStorage).filter(
+          (key) => key.startsWith('cartadex.rules.') || key.startsWith('cartadex.price.'),
+        ),
+      ),
+    ).toEqual([])
     await desktop.click('#composition summary')
     const basics = desktop
       .locator('#composition .row')

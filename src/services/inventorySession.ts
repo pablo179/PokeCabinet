@@ -90,7 +90,9 @@ export function createSession(
         await repo.syncValue(value, expected)
       } catch {
         if (repo === repository)
-          notify('No se pudo sincronizar la valoración. Se conservan los precios locales.')
+          notify(
+            'No se pudo sincronizar la valoración. Los precios siguen disponibles en esta pestaña.',
+          )
       }
     }, 250)
   }

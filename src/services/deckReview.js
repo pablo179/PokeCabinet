@@ -63,33 +63,13 @@ export function createDeckReview({
   catalog,
   renderDeck,
   getContainer = () => globalThis.document.getElementById('deckReview'),
-  storage = undefined,
+  cards = new Map(),
   navigator = globalThis.navigator,
 }) {
-  const retryAfter = new Map(),
-    stored = new Map(),
-    namespace = 'cartadex.rules.v1.'
+  const retryAfter = new Map()
   const marks = ['H', 'I', 'J']
   const rulesDate = '2026-12-23'
-  function read(key) {
-    if (!stored.has(key)) {
-      try {
-        const item = JSON.parse((storage ?? globalThis.localStorage).getItem(namespace + key))
-        if (item?.id && item.category) stored.set(key, item)
-      } catch {
-        /* Sin almacenamiento se conserva la caché en memoria. */
-      }
-    }
-    return stored.get(key)
-  }
-  function write(key, item) {
-    stored.set(key, item)
-    try {
-      ;(storage ?? globalThis.localStorage).setItem(namespace + key, JSON.stringify(item))
-    } catch {
-      /* Sin almacenamiento se conserva la caché en memoria. */
-    }
-  }
+  const read = (key) => cards.get(key)
   function metadata(card, language) {
     const {
       id,
@@ -126,7 +106,7 @@ export function createDeckReview({
     if (!card?.category || !card.set?.id || !card.name) return
     const previous = read(key)
     if (!previous || (previous.language !== 'en' && language === 'en'))
-      write(key, metadata(card, language))
+      cards.set(key, metadata(card, language))
   }
   function eligibility(m, format) {
     if (!m) return 'unknown'
@@ -206,11 +186,11 @@ export function createDeckReview({
       try {
         m.reprints[format] = await reprints(card, format, get)
       } catch (e) {
-        if (!old) write(r.key, m)
+        if (!old) cards.set(r.key, m)
         throw e
       }
     }
-    write(r.key, m)
+    cards.set(r.key, m)
   }
   function mount(g, items) {
     const container = getContainer()
@@ -232,7 +212,7 @@ export function createDeckReview({
       )
       const queue = pending.filter((r) => force || !(retryAfter.get(r.key) > Date.now()))
       if (!navigator.onLine) {
-        return render('Sin conexión. Se usan los datos guardados.')
+        return render('Sin conexión. Se usan las fichas consultadas en esta pestaña.')
       }
       if (!queue.length) {
         return render(

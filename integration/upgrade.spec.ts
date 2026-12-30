@@ -60,6 +60,7 @@ test('PWA estable → React: dos pestañas, una copia pendiente y primer arranqu
     await page.evaluate(
       `for(const r of state.rows)savePrice(r.key,r.number==='076'?{tcgplayer:{unit:'USD',normal:{marketPrice:2}}}:{cardmarket:{unit:'EUR',avg:3}},true)`,
     )
+    await page.evaluate(() => localStorage.setItem('cartadex.rules.v1.old', '{"id":"old"}'))
     const stored = await prices(page)
     expect(Object.keys(stored)).toHaveLength(2)
     expect(
@@ -145,30 +146,26 @@ test('PWA estable → React: dos pestañas, una copia pendiente y primer arranqu
     await expect(first.locator('#offline')).toContainText('pendientes')
     await expect(first.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(first.locator('#collectionTitle + b')).toHaveText('4')
-    expect(await prices(first)).toEqual(stored)
+    expect(await prices(first)).toEqual({})
+    expect(await first.evaluate(() => localStorage.getItem('cartadex.rules.v1.old'))).toBeNull()
     const local = () =>
       first.evaluate(
-        'store.getSnapshot().inventory.rows.map(r=>[r.number,r.qty,priceFor(r.key)]).sort()',
+        'store.getSnapshot().inventory.rows.map(r=>[r.number,r.qty,priceFor(r.key) ?? null]).sort()',
       )
-    const expected = ['076', '077'].map((number) => {
-      const key = 'cartadex.price.' + JSON.stringify(['MEG', String(Number(number))])
-      return [number, number === '076' ? 3 : 1, JSON.parse(stored[key])]
-    })
+    const expected = [
+      ['076', 3, null],
+      ['077', 1, null],
+    ]
     expect(await local()).toEqual(expected)
     await openGroup(first, 'Caja de actualización')
     await expect(first.getByRole('button', { name: 'Ajustar cantidad de Riolu, 3' })).toBeVisible()
     await expect(
       first.getByRole('button', { name: 'Ajustar cantidad de Lucario, 1' }),
     ).toBeVisible()
-    for (const [number, , quote] of expected) {
-      const label = (quote.cents / 100).toFixed(2)
-      await expect(
-        first
-          .locator('.editableCard')
-          .filter({ hasText: 'MEG ' + number })
-          .locator('.unitPrice'),
-      ).toContainText(label)
-    }
+    await expect(first.locator('#list .unitPrice')).toHaveText([
+      'Sin precio de referencia',
+      'Sin precio de referencia',
+    ])
     expect(await remote()).toEqual(before)
     host.online()
     await context.setOffline(false)

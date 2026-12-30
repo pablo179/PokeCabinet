@@ -74,15 +74,10 @@ test('El motor compartido entrega lectura, captura, informe y montaje', () => {
 })
 
 // Se usan los textos y las prohibiciones locales de la aplicación.
-// Las pruebas usan un catálogo y un almacenamiento locales.
+// Las pruebas usan fichas en memoria y un catálogo simulado.
 function engine(entries, services = {}) {
   const cards = new Map(entries.map(([key, meta]) => [key, meta]))
-  const localStorage = {
-    getItem(key) {
-      return JSON.stringify(cards.get(key.split('.').at(-1)) ?? null)
-    },
-  }
-  return createDeckReview({ storage: localStorage, ...services })
+  return createDeckReview({ cards, ...services })
 }
 
 function review(entries, group = { kind: 'casual' }) {
@@ -286,7 +281,6 @@ test('La vista, la actualización y el informe exportable usan la misma ficha en
     requests.push(path)
     return { ...card, stage: 'Stage1' }
   })
-  // El almacenamiento simulado siempre devuelve null. Solo la caché en memoria puede reflejar estos cambios.
   api.capture(key, card, 'en')
   await api.mount(group, [item])
   assert.equal(reports[0].report.checks[2].message, '1 en el mazo')

@@ -24,14 +24,24 @@ import { openBackend } from '#backend'
 const modal = document.getElementById('modal') as HTMLDialogElement
 const count = (n: number) => n + ' carta' + (n === 1 ? '' : 's')
 
+// Solo se retiran los datos derivados por carta de las versiones anteriores.
+function clearLegacyCardCache() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('cartadex.price.') || key.startsWith('cartadex.rules.v1.'))
+        localStorage.removeItem(key)
+    }
+  } catch {
+    // El navegador puede bloquear el almacenamiento local.
+  }
+}
+
 export function startApplication() {
+  clearLegacyCardCache()
   const notify = (message: string) => ui.notify(message)
-  const pricing = createPrices(
-    (key, refresh) => {
-      if (store.getSnapshot().inventory?.rows.some((r) => r.key === key)) store.syncValue(refresh)
-    },
-    () => notify('Precio disponible solo en esta sesión.'),
-  )
+  const pricing = createPrices((key, refresh) => {
+    if (store.getSnapshot().inventory?.rows.some((r) => r.key === key)) store.syncValue(refresh)
+  })
   const { priceFor, savePrice, rates } = pricing
   const priceLine = createPriceLine(priceFor, rates)
 

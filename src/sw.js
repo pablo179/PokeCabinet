@@ -10,12 +10,11 @@ const resources = new Map(
   entries.map(([path, integrity]) => [new URL(path, scope).href, integrity]),
 )
 
-// Estos dos nombres también los utilizan la PWA estable y la lectura local del catálogo.
 const images = prefix + 'images'
-const catalog = prefix + 'catalog'
+const sets = prefix + 'sets'
 const limits = new Map([
   [images, 400],
-  [catalog, 800],
+  [sets, 80],
 ])
 
 async function install() {
@@ -39,6 +38,8 @@ self.addEventListener('install', (event) => event.waitUntil(install()))
 
 async function activate() {
   // Sin skipWaiting: las pestañas abiertas terminan usando su propia versión.
+  // El catálogo anterior contenía fichas completas con cotizaciones.
+  await caches.delete(prefix + 'catalog')
   await self.clients.claim()
   for (const key of await caches.keys()) {
     if (key === shell || !key.startsWith(prefix)) continue
@@ -64,7 +65,7 @@ function remember(bucket, request, response) {
 }
 
 async function cachedRequest(request, image) {
-  const bucket = image ? images : catalog
+  const bucket = image ? images : sets
   const cache = await caches.open(bucket).catch(() => null)
   const hit = await cache?.match(request).catch(() => null)
   if (hit && request.cache !== 'reload') return hit
@@ -97,7 +98,7 @@ self.addEventListener('fetch', (event) => {
   const image =
     url.origin === 'https://assets.tcgdex.net' && /\/(low|high)\.webp$/.test(url.pathname)
   const lookup =
-    url.origin === 'https://api.tcgdex.net' && /^\/v2\/(es-mx|en)\/sets(?:$|\/)/.test(url.pathname)
+    url.origin === 'https://api.tcgdex.net' && /^\/v2\/(es-mx|en)\/sets$/.test(url.pathname)
   if (image || lookup) {
     event.respondWith(cachedRequest(request, image))
     return
