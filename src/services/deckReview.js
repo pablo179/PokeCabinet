@@ -1,4 +1,4 @@
-import { cardKey, norm } from '../features/inventory/model.ts'
+import { norm } from '../features/inventory/model.ts'
 import { analyze as analyzeDeck } from '../features/decks/analyze.ts'
 import { specialFlags } from '../features/decks/specialFlags.ts'
 
@@ -122,20 +122,16 @@ export function createDeckReview({
     return analyzeDeck(g, items, { read, eligibility, bannedPrint, deckFormats, count, rulesDate })
   }
   const clean = (text) => norm(text || '').replace(/[’‘]/g, "'")
-  // Solo el servicio conoce el resultado de la búsqueda y el texto de las impresiones.
   // Una consulta fallida no confirma que falten reimpresiones. Una coincidencia requiere revisión.
-  async function reprints(card, format, get) {
-    const list = await get(
-      'cards?name=' + encodeURIComponent('eq:' + card.name) + '&legal.' + format + '=true',
-    )
-    if (!Array.isArray(list)) throw Error()
+  async function reprints(card, format, queries) {
+    const list = await queries.reprints(card.name, format)
     const candidates = list
       .filter((c) => c.id !== card.id && clean(c.name) === clean(card.name))
       .map((c) => c.id)
     const info = { candidates: candidates.slice(0, 4), complete: true }
     if (card.category === 'Pokemon' || !card.effect) return info
     for (const id of info.candidates) {
-      const other = await get('cards/' + encodeURIComponent(id))
+      const other = await queries.byId(id)
       if (
         other &&
         other.legal?.[format] === true &&
@@ -158,33 +154,15 @@ export function createDeckReview({
       (!format || eligibility(m, format) !== 'out' || m.reprints?.[format]?.complete)
     )
   }
-  async function update(r, format, get) {
-    const [num, denom] = r.number.split('/')
+  async function update(r, format, queries) {
     const old = read(r.key)
-    let card
-    if (old?.id) card = await get('cards/' + encodeURIComponent(old.id))
-    if (!card) {
-      let sets = await get('sets?abbreviation.official=' + encodeURIComponent('eq:' + r.code))
-      if (denom) sets = sets?.filter((s) => Number(denom) === s.cardCount?.official)
-      if (sets?.length !== 1) throw Error()
-      const path = 'sets/' + encodeURIComponent(sets[0].id) + '/'
-      for (const n of new Set([num, num.replace(/^0+(?=\d)/, ''), num.toLowerCase()])) {
-        card = await get(path + encodeURIComponent(n))
-        if (card) break
-      }
-    }
-    if (
-      !card?.name ||
-      !card.category ||
-      cardKey(r.code, norm(card.localId)) !== r.key ||
-      (denom && card.set?.cardCount?.official && Number(denom) !== card.set.cardCount.official)
-    )
-      throw Error()
+    const card = await queries.findCard(r, old?.id)
+    if (!card?.name || !card.category) throw Error()
     const m = metadata(card, 'en')
     m.reprints = { ...old?.reprints }
     if (format && eligibility(m, format) === 'out' && !bannedPrint(r, format)) {
       try {
-        m.reprints[format] = await reprints(card, format, get)
+        m.reprints[format] = await reprints(card, format, queries)
       } catch (e) {
         if (!old) cards.set(r.key, m)
         throw e
@@ -220,26 +198,13 @@ export function createDeckReview({
             ? 'Algunas consultas fallaron. Pulsa Actualizar validación para reintentar.'
             : items.length
               ? 'Datos locales disponibles.'
-              : 'Agrega cartas para consultar TCGdex.',
+              : 'Agrega cartas para consultar ' + catalog.name + '.',
         )
       }
       busy = true
       let done = 0,
         failed = 0
-      const requests = new Map()
-      const get = (path) => {
-        if (!requests.has(path)) {
-          const controller = new globalThis.AbortController()
-          const timeout = globalThis.setTimeout(() => controller.abort(), 9000)
-          requests.set(
-            path,
-            catalog('en/' + path, controller.signal, true).finally(() =>
-              globalThis.clearTimeout(timeout),
-            ),
-          )
-        }
-        return requests.get(path)
-      }
+      const queries = catalog.createDeckQueries()
       const size = queue.length
       function showProgress() {
         render('Consultando fichas: ' + done + '/' + size)
@@ -249,7 +214,7 @@ export function createDeckReview({
         while (queue.length && container.isConnected && navigator.onLine) {
           const r = queue.shift()
           try {
-            await update(r, format, get)
+            await update(r, format, queries)
             retryAfter.delete(r.key)
           } catch {
             failed++

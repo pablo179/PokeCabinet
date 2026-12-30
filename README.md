@@ -215,6 +215,19 @@ En **Bosque**, abre **Administrar energías básicas**, cambia varias cantidades
 4. En [producción](src/backends/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
 
+### Consultas a APIs de cartas
+
+[El arranque](src/startApplication.ts) crea un catálogo por sesión de la aplicación. El registro, la ficha y el informe de mazo reciben ese mismo catálogo. Para cambiar una consulta:
+
+- [Cliente HTTP](src/services/api/http.ts) · Resuelve la ruta y los parámetros, envía la señal de cancelación y distingue un 404 de un fallo de servicio. Las respuestas individuales usan `no-store`.
+- [Controlador de TCGdex](src/services/api/tcgdex.ts) · Construye las consultas y transforma cada respuesta. Valida las imágenes y prepara los tamaños del registro y del visor.
+- [Catálogo](src/services/catalog.ts) · Selecciona la expansión por código y número impreso, busca primero en español de México y después en inglés y comparte las cartas en memoria. Actualizar el precio fuerza una lectura nueva. La revisión de mazos consulta en inglés y comparte solicitudes solo durante cada revisión.
+- [Reglas del mazo](src/services/deckReview.js) y [precios](src/features/pricing/prices.ts) · Interpretan legalidad y precios. Las reglas de juego y la conversión de moneda se mantienen separadas del transporte.
+
+Para integrar otro proveedor, implementa `CardProvider` en `src/services/api/` y pásalo a `createCatalog` en el arranque. Mapea campos, imágenes, precios y legalidad al formato que utiliza la aplicación. Si el proveedor exige una clave privada, usa un servidor propio para esa consulta. Revisa el aislamiento de la demo y la política de caché de la PWA al introducir otros dominios.
+
+Ejecuta `npm test -- catalog` para comprobar el contrato con [respuestas simuladas y un proveedor local](domain-tests/catalog.test.ts). Las pruebas no dependen de la disponibilidad de TCGdex.
+
 ### Dónde editar y qué probar
 
 - [ui](src/ui/) contiene las pantallas y diálogos de la aplicación. [components](src/components/) reúne los controles reutilizables.

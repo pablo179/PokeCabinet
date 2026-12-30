@@ -2,6 +2,7 @@ import { norm, total, groupSettings } from './features/inventory/model.ts'
 import { exportData } from './features/backups/exportData.ts'
 import { createPriceLine } from './features/pricing/priceLine.ts'
 import { createPrices } from './features/pricing/prices.ts'
+import { createTCGdex } from './services/api/tcgdex.ts'
 import { createCatalog } from './services/catalog.ts'
 import {
   registerCard,
@@ -46,7 +47,7 @@ export function startApplication() {
   const priceLine = createPriceLine(priceFor, rates)
 
   const { store, identity } = openBackend(pricing, notify)
-  const { cardDetails, catalog } = createCatalog()
+  const catalog = createCatalog(createTCGdex())
 
   const deckReview = createDeckReview({ catalog, renderDeck: views.deck })
   const ui = createApplication({
@@ -234,7 +235,6 @@ export function startApplication() {
   function showCard(r: CardWithLocations): ReturnType<Services['cardDialog']> {
     return {
       catalog,
-      cardDetails,
       hasPrice: () => !!priceFor(r.key),
       adjust: (step, move) =>
         cardAction(
@@ -280,14 +280,10 @@ export function startApplication() {
     })
   }
   const cardLookupCatalog: CardLookupCatalog = {
-    catalog,
-    cardDetails,
+    name: catalog.name,
+    findPrinting: catalog.findPrinting,
     remember(key, card) {
-      deckReview.capture(
-        key,
-        card,
-        typeof card.image === 'string' && card.image.includes('/en/') ? 'en' : 'es-mx',
-      )
+      deckReview.capture(key, card, card.language)
       savePrice(key, card.pricing)
       return priceLine(key, true)
     },

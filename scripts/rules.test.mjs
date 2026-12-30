@@ -256,7 +256,7 @@ test('Límites especiales ya identificados y avisos cuando falta la fase', () =>
   assert.equal(partial.checks[3].message, '0/1 · Revisión parcial')
 })
 
-function mountedEngine(catalog) {
+function mountedEngine(byId) {
   const reports = []
   const container = { isConnected: true }
   const api = engine([], {
@@ -266,7 +266,7 @@ function mountedEngine(catalog) {
       reports.push(props)
     },
     navigator: { onLine: true },
-    catalog,
+    catalog: { createDeckQueries: () => ({ findCard: (_row, id) => byId(id) }) },
   })
   return { api, reports }
 }
@@ -277,8 +277,8 @@ test('La vista, la actualización y el informe exportable usan la misma ficha en
   const group = { kind: 'casual', name: 'Local', energy: {} }
   const requests = []
   const card = { ...basic, set: { id: 'test' }, localId: '1' }
-  const { api, reports } = mountedEngine(async (path) => {
-    requests.push(path)
+  const { api, reports } = mountedEngine(async (id) => {
+    requests.push(id)
     return { ...card, stage: 'Stage1' }
   })
   api.capture(key, card, 'en')
@@ -292,7 +292,7 @@ test('La vista, la actualización y el informe exportable usan la misma ficha en
   assert.equal(reports.at(-1).progress, 'Consultando fichas: 0/1')
   await reports.at(-1).onRefresh()
   await refresh
-  assert.deepEqual(requests, ['en/cards/' + card.id])
+  assert.deepEqual(requests, [card.id])
   assert.equal(api.read(key).stage, 'Stage1')
   assert.equal(reports.at(-1).busy, false)
   assert.equal(reports.at(-1).progress, 'Se actualizaron 1 fichas.')
@@ -310,8 +310,8 @@ test('La revisión automática cuenta una sola vez la ficha en espera y conserva
     name: basic.name,
   }))
   const paths = []
-  const { api, reports } = mountedEngine(async (path) => {
-    paths.push(path)
+  const { api, reports } = mountedEngine(async (id) => {
+    paths.push(id)
     throw Error('Fallo local de prueba')
   })
   const card = { ...basic, set: { id: 'test' }, localId: '1' }
