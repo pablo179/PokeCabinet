@@ -1,30 +1,8 @@
 import { createInventoryRepository, receive, type Repository } from './inventoryRepository.ts'
-import {
-  shouldSync,
-  valuation,
-  type PriceLookup,
-  type Valuation,
-} from '../features/pricing/valuation.ts'
+import { shouldSync, valuation, type PriceLookup } from '../features/pricing/valuation.ts'
 import type { Inventory, Row } from '../features/inventory/model.ts'
 import type { Firestore, QuerySnapshot } from 'firebase/firestore'
-
-export type SessionState = {
-  inventory: Inventory | null
-  pending: boolean
-  fromCache: boolean
-  busy: boolean
-  value: Valuation | null
-  error: string
-}
-type Listener = (state: SessionState, changed: boolean) => void
-const empty: SessionState = {
-  inventory: null,
-  pending: false,
-  fromCache: true,
-  busy: false,
-  value: null,
-  error: '',
-}
+import { createSessionState, empty } from './sessionState.ts'
 
 export function createSession(
   db: Firestore,
@@ -32,17 +10,12 @@ export function createSession(
   online: () => boolean,
   notify: (message: string) => void,
 ) {
-  let status = empty
+  const { getSnapshot, subscribe, publish } = createSessionState()
   let repository: Repository | undefined
   let latest: QuerySnapshot | undefined
   let prefs: Inventory['prefs'] = {}
   let timer: ReturnType<typeof setTimeout> | undefined
   let refreshPending = false
-  const listeners = new Set<Listener>()
-  function publish(next: SessionState, changed = false) {
-    status = next
-    for (const listener of listeners) listener(status, changed)
-  }
   function close() {
     clearTimeout(timer)
     refreshPending = false
@@ -50,10 +23,10 @@ export function createSession(
     repository = undefined
     latest = undefined
     prefs = {}
-    publish(empty)
+    publish({ ...empty })
   }
   function connect(uid: string) {
-    close()
+    if (repository) close()
     const repo = createInventoryRepository(db, uid, prices)
     repository = repo
     function fail(code: string) {
@@ -65,9 +38,9 @@ export function createSession(
       (snap) => {
         if (repo !== repository) return
         latest = snap
-        if (status.busy) {
+        if (getSnapshot().busy) {
           publish({
-            ...status,
+            ...getSnapshot(),
             pending: snap.metadata.hasPendingWrites,
             fromCache: snap.metadata.fromCache,
           })
@@ -87,21 +60,15 @@ export function createSession(
   }
 
   function applySnapshot(snap: QuerySnapshot) {
-    const result = receive(snap, status.inventory, prefs)
+    const result = receive(snap, getSnapshot().inventory, prefs)
     const { changed, state: inventory, ...current } = result
     publish({ ...current, inventory, error: '', busy: false }, changed)
     syncValue()
   }
 
   function canSync() {
-    return (
-      repository &&
-      status.inventory &&
-      !status.busy &&
-      !status.pending &&
-      !status.fromCache &&
-      online()
-    )
+    const { inventory, busy, pending, fromCache } = getSnapshot()
+    return repository && inventory && !busy && !pending && !fromCache && online()
   }
 
   function syncValue(refresh = false) {
@@ -109,15 +76,15 @@ export function createSession(
     if (!canSync()) return
     clearTimeout(timer)
     const repo = repository!
-    const current = status.inventory!
-    const expected = status.value
+    const { inventory: current, value: expected } = getSnapshot()
+    if (!current) return
     const value = valuation(current.rows, current.rev, prices)
     if (!shouldSync(value, expected, refreshPending)) {
       refreshPending = false
       return
     }
     timer = setTimeout(async () => {
-      if (repository !== repo || status.inventory?.rev !== value.rev || !canSync()) return
+      if (repository !== repo || getSnapshot().inventory?.rev !== value.rev || !canSync()) return
       refreshPending = false
       try {
         await repo.syncValue(value, expected)
@@ -130,13 +97,13 @@ export function createSession(
 
   async function save(next: Inventory, addition?: Row, replaceAll = false) {
     const repo = repository
-    const previous = status.inventory
-    if (!repo || !previous || status.busy) return false
+    const { inventory: previous, busy } = getSnapshot()
+    if (!repo || !previous || busy) return false
     if (addition) {
-      const commit = repo.add(previous, addition, status.value)
+      const commit = repo.add(previous, addition, getSnapshot().value)
       prefs = next.prefs
       // El lote se refleja mediante la instantánea local incluso sin conexión.
-      publish({ ...status, inventory: { ...previous, prefs } })
+      publish({ ...getSnapshot(), inventory: { ...previous, prefs } })
       commit.catch((error) => {
         if (repo === repository)
           notify(
@@ -152,24 +119,24 @@ export function createSession(
     }
     if (!canSync()) throw Error('offline')
     latest = undefined
-    publish({ ...status, busy: true })
+    publish({ ...getSnapshot(), busy: true })
     try {
       const commit = await repo.save(previous, next, replaceAll)
       if (repo !== repository) return false
       prefs = next.prefs
-      publish({ ...status, busy: false, inventory: commit.state, value: commit.value })
+      publish({ ...getSnapshot(), busy: false, inventory: commit.state, value: commit.value })
       syncValue()
       return true
     } finally {
       if (repo === repository) {
-        if (status.busy) publish({ ...status, busy: false })
+        if (getSnapshot().busy) publish({ ...getSnapshot(), busy: false })
         // Una instantánea puede llegar durante la transacción o después de una colisión.
         const delayed = latest as QuerySnapshot | undefined
         if (
           delayed &&
-          (status.inventory === previous ||
+          (getSnapshot().inventory === previous ||
             Number(delayed.docs.find((doc) => doc.id === 'meta')?.data().rev) >
-              status.inventory!.rev)
+              getSnapshot().inventory!.rev)
         )
           applySnapshot(delayed)
       }
@@ -181,12 +148,7 @@ export function createSession(
     close,
     save,
     syncValue,
-    getSnapshot: () => status,
-    subscribe(listener: Listener) {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    getSnapshot,
+    subscribe,
   }
 }

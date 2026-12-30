@@ -1,4 +1,4 @@
-import pilot from '../firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../firebase/firebase.emulators.json' with { type: 'json' }
 import { expect, type Page } from '@playwright/test'
 
 export async function signIn(page: Page, url: string, email?: string) {
@@ -10,12 +10,17 @@ export async function signIn(page: Page, url: string, email?: string) {
     }),
   )
   await page.goto(url)
+  return chooseAccount(page, email)
+}
+export async function chooseAccount(page: Page, email?: string) {
   await expect(page.locator('#signin')).toBeVisible()
   const popup = page.waitForEvent('popup')
   await page.click('#signin')
   const auth = await popup
   await auth.setViewportSize({ width: 1000, height: 900 })
-  await auth.waitForURL((url) => url.origin === 'http://127.0.0.1:' + pilot.emulators.auth.port)
+  await auth.waitForURL(
+    (url) => url.origin === 'http://127.0.0.1:' + emulatorConfig.emulators.auth.port,
+  )
   if (email) {
     await auth.getByText(email, { exact: true }).first().click()
   } else {

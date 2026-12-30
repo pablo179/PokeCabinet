@@ -1,0 +1,66 @@
+header:has(> .brand) {
+  padding: 16px 0 10px;
+  font-size: 22px;
+  letter-spacing: -1px;
+  font-weight: 850;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wordmark);
+}
+.brand img {
+  width: 40px;
+  height: 36px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.theme {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--textPrimary);
+}
+.install {
+  color: var(--info);
+}
+:global([data-theme='light']) .sun,
+:global([data-theme='dark']) .moon,
+.install svg {
+  display: none;
+}
+
+@media (max-width: 405px) {
+  header:has(> .brand) {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .install span {
+    display: none;
+  }
+  .install svg {
+    display: block;
+    margin: auto;
+  }
+  .install {
+    width: 44px;
+    padding: 0;
+  }
+}
+@media (max-width: 360px) {
+  header:has(> .brand) {
+    font-size: 20px;
+  }
+  .install {
+    font-size: 13px;
+  }
+}

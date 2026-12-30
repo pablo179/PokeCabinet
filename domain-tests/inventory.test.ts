@@ -1,3 +1,6 @@
+import { suggestSets } from '../src/features/inventory/suggestSets.ts'
+import { printedNumber, createCardRow } from '../src/features/inventory/cardRegistration.ts'
+import { duplicateNotice } from '../src/features/inventory/duplicateNotice.ts'
 import { visibleCards, expansions } from '../src/features/inventory/filterCards.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,9 +15,19 @@ import {
   modifiedKey,
   type Inventory,
 } from '../src/features/inventory/model.ts'
-import { setQuantity, transfer, removeGroup } from '../src/features/inventory/operations.ts'
+import {
+  registerCard,
+  setQuantity,
+  transfer,
+  removeGroup,
+} from '../src/features/inventory/operations.ts'
 import { decodeInventory, planChanges, prepareCommit } from '../src/features/inventory/documents.ts'
-import { parseBackup } from '../src/features/backups/parseBackup.ts'
+import {
+  BackupValidationError,
+  parseBackupJSON,
+  parseBackup,
+  type BackupErrorCode,
+} from '../src/features/backups/parseBackup.ts'
 import { exportData } from '../src/features/backups/exportData.ts'
 import {
   shouldSync,
@@ -53,6 +66,78 @@ function fixture(): Inventory {
     prefs: {},
   }
 }
+
+test('Las sugerencias priorizan el código, aceptan dos idiomas y limitan la lista', () => {
+  assert.equal(suggestSets('meg')[0][0], 'MEG')
+  assert.equal(suggestSets('mega evolution')[0][0], 'MEG')
+  assert.equal(suggestSets('megaevolucion')[0][0], 'MEG')
+  assert.equal(suggestSets('').length, 10)
+  assert.deepEqual(suggestSets('xyz-no-existe'), [])
+})
+
+test('El número impreso conserva el cursor y permite borrar la barra', () => {
+  assert.deepEqual(printedNumber('076132', 6, false), { value: '076/132', cursor: 7 })
+  assert.deepEqual(printedNumber('0761', 3, false), { value: '076/1', cursor: 3 })
+  assert.deepEqual(printedNumber('076132', 3, true), { value: '076132', cursor: 3 })
+  assert.deepEqual(printedNumber('TG03', 4, false), { value: 'TG03', cursor: 4 })
+  const draft = createCardRow(' meg ', ' 076 / 132 ', ' Riolu ', groupA, 2)
+  assert.deepEqual(draft, {
+    code: 'MEG',
+    number: '076/132',
+    key: cardKey('MEG', '76'),
+    name: 'Riolu',
+    group: groupA,
+    qty: 2,
+  })
+})
+
+test('La vista previa suma las ubicaciones de una impresión sin modificar el borrador ni el inventario', () => {
+  const inventory = fixture()
+  const before = structuredClone(inventory)
+  const key = cardKey('MEG', '76')
+  assert.equal(duplicateNotice(inventory, cardKey('MEG', '077'), groupA, 1), null)
+  const preview = duplicateNotice(inventory, key, groupB, 2)
+  assert.deepEqual(preview, {
+    name: print.name,
+    locations: [
+      { id: groupA, name: 'Carpeta', qty: 3 },
+      { id: groupB, name: 'Baraja', qty: 4 },
+    ],
+    destination: 'Baraja',
+    previous: 7,
+    increment: 2,
+    next: 9,
+  })
+  assert.equal(duplicateNotice(inventory, key, groupA, 0)?.next, 7)
+  assert.deepEqual(inventory, before)
+  inventory.rows[0].name = ''
+  assert.equal(duplicateNotice(inventory, key, groupA, 1)?.name, inventory.rows[0].number)
+})
+
+test('Registrar copias conserva el primer nombre, el total y las preferencias sin mutar el inventario', () => {
+  const state = fixture()
+  state.rows[0].name = ''
+  const before = structuredClone(state)
+  const input = { ...state.rows[0], name: 'Otro nombre', qty: 2 }
+  const { next, addition, copies } = registerCard(state, input)
+  assert.deepEqual(state, before)
+  assert.equal(input.name, 'Otro nombre')
+  assert.deepEqual(addition, { ...input, name: 'Riolu' })
+  assert.deepEqual(
+    next.rows.map((row) => [row.name, row.qty]),
+    [
+      ['Riolu', 5],
+      ['Riolu', 4],
+    ],
+  )
+  assert.equal(copies, 9)
+  assert.deepEqual(next.prefs, { code: input.code, group: groupA })
+  assert.equal(next.rev, state.rev)
+
+  const fresh = registerCard({ ...state, rows: [] }, input)
+  assert.deepEqual(fresh.next.rows, [input])
+  assert.equal(fresh.copies, 2)
+})
 
 test('La identidad, la consolidación y los totales coinciden con la versión estable', () => {
   for (const [number, normalized] of [
@@ -146,18 +231,86 @@ test('Respaldo v2, formato histórico y energías por grupo', () => {
   assert.equal(energyCount(parseBackup(group).groups[0]), 12)
   assert.equal(total(parseBackup(example).rows), example.totalQuantity)
   assert.equal(total(parseBackup({ ...backup, format: 'Cartadex' }).rows), 7)
-  assert.throws(() => parseBackup({ ...backup, totalQuantity: 8 }))
-  assert.throws(() => parseBackup({ ...backup, cards: [...backup.cards, ...backup.cards] }))
-  assert.throws(() =>
-    parseBackup({ ...backup, basicEnergies: [...backup.basicEnergies, ...backup.basicEnergies] }),
+  assert.deepEqual(
+    parseBackupJSON(JSON.stringify(group)).rows.map((row) => row.qty),
+    [4],
   )
-  assert.throws(() => parseBackup({ ...backup, groupSettings: [null, null] }))
-  assert.throws(() =>
-    parseBackup({
-      ...backup,
-      cards: [{ ...backup.cards[0], locations: [{ group: 'Otra', quantity: 7 }] }],
-    }),
-  )
+})
+
+test('El respaldo distingue errores corregibles sin revelar los datos', () => {
+  const backup = exportData(fixture(), '', fakeReview)
+  const card = backup.cards[0],
+    location = card.locations[0],
+    setting = backup.groupSettings[0]
+  const secret = 'dato-privado@example.invalid'
+  const cases: [BackupErrorCode, unknown][] = [
+    ['UNSUPPORTED_FORMAT', null],
+    ['UNSUPPORTED_FORMAT', { ...backup, format: secret }],
+    ['UNSUPPORTED_FORMAT', { ...backup, scope: 'other' }],
+    ['UNSUPPORTED_VERSION', { ...backup, version: 3 }],
+    ['INVALID_GROUP', { ...backup, scope: 'group' }],
+    ['INVALID_GROUP', { ...backup, groups: [secret, null] }],
+    ['INVALID_GROUP', { ...backup, groupSettings: [null, null] }],
+    ['INVALID_GROUP', { ...backup, groupSettings: [setting] }],
+    [
+      'INVALID_GROUP',
+      { ...backup, groupSettings: [{ ...setting, kind: 'constructor' }, backup.groupSettings[1]] },
+    ],
+    [
+      'INVALID_GROUP',
+      { ...backup, groupSettings: [{ ...setting, format: secret }, backup.groupSettings[1]] },
+    ],
+    ['DUPLICATE_GROUP', { ...backup, groups: ['A', 'a'] }],
+    ['DUPLICATE_SETTINGS', { ...backup, groupSettings: [setting, setting] }],
+    ['INVALID_CARD', { ...backup, cards: [null] }],
+    ['INVALID_CARD', { ...backup, cards: [{ ...card, number: '1/2/3' }] }],
+    ['DUPLICATE_CARD', { ...backup, cards: [card, { ...card, number: '76' }] }],
+    ['INVALID_LOCATION', { ...backup, cards: [{ ...card, locations: [] }] }],
+    ['INVALID_LOCATION', { ...backup, cards: [{ ...card, locations: [null] }] }],
+    [
+      'INVALID_LOCATION',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, group: secret }] }] },
+    ],
+    [
+      'INVALID_LOCATION',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, number: '077' }] }] },
+    ],
+    ['DUPLICATE_LOCATION', { ...backup, cards: [{ ...card, locations: [location, location] }] }],
+    [
+      'INVALID_QUANTITY',
+      { ...backup, cards: [{ ...card, locations: [{ ...location, quantity: 0 }] }] },
+    ],
+    ['CARD_QUANTITY_MISMATCH', { ...backup, cards: [{ ...card, quantity: 8 }] }],
+    ['INVALID_ENERGY', { ...backup, basicEnergies: [null] }],
+    [
+      'INVALID_ENERGY',
+      { ...backup, basicEnergies: [{ ...backup.basicEnergies[0], type: secret }] },
+    ],
+    [
+      'INVALID_QUANTITY',
+      { ...backup, basicEnergies: [{ ...backup.basicEnergies[0], quantity: 1000000 }] },
+    ],
+    [
+      'DUPLICATE_ENERGY',
+      { ...backup, basicEnergies: [...backup.basicEnergies, ...backup.basicEnergies] },
+    ],
+    ['INVALID_QUANTITY', { ...backup, totalQuantity: '7' }],
+    ['INVALID_QUANTITY', { ...backup, cards: [{ ...card, quantity: 0.25 }] }],
+    ['TOTAL_MISMATCH', { ...backup, totalQuantity: 8 }],
+  ]
+  for (const [code, input] of cases) {
+    assert.throws(
+      () => parseBackup(input),
+      (error) =>
+        error instanceof BackupValidationError && error.code === code && error.message === code,
+      code,
+    )
+  }
+  assert.throws(() => parseBackupJSON('{"' + secret + '":'), {
+    name: 'BackupValidationError',
+    code: 'INVALID_JSON',
+    message: 'INVALID_JSON',
+  })
 })
 
 test('Una caché incompleta conserva el total, los traslados mantienen cobertura y las revisiones detectan conflictos', () => {

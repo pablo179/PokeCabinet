@@ -5,24 +5,19 @@ import { readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { execPath } from 'node:process'
 import { checkPreview } from './check-preview.mjs'
 
-const config = 'firebase.preview.json'
-const project = JSON.parse(readFileSync('.firebaserc', 'utf8')).projects.default
+const config = 'firebase/firebase.preview.json'
+const project = JSON.parse(readFileSync('firebase/.firebaserc', 'utf8')).projects.default
 const channel = 'fase5-react'
 const { hosting } = JSON.parse(readFileSync(config, 'utf8'))
 assert.match(project, /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/)
 assert.equal(hosting.public, 'dist-preview')
-assert(
-  !hosting.site &&
-    !hosting.target &&
-    !hosting.rewrites &&
-    !lstatSync(hosting.public).isSymbolicLink(),
-)
-const html = readFileSync('dist-preview/index.html', 'utf8')
+const dir = 'firebase/' + hosting.public
+assert(!hosting.site && !hosting.target && !hosting.rewrites && !lstatSync(dir).isSymbolicLink())
+const html = readFileSync(dir + '/index.html', 'utf8')
 assert(
   html.includes('name="preview-data" content="browser-only"'),
   'Solo se puede publicar la demo local',
 )
-const dir = hosting.public
 const names = readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())
   .map((file) => (file.parentPath + '/' + file.name).replaceAll('\\', '/').slice(dir.length + 1))

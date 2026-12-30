@@ -1,6 +1,5 @@
 import { signIn, openGroup, saveDialog } from './inventoryHelpers'
-import { readFile } from 'node:fs/promises'
-import pilot from '../firebase.pilot.json' with { type: 'json' }
+import emulatorConfig from '../firebase/firebase.emulators.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 
 const mainUrl = 'http://127.0.0.1:5193/'
@@ -43,16 +42,22 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.fill('#code', 'MEG')
     await expect(desktop.locator('#suggestions button').first()).toContainText('MEG')
     await desktop.click('#suggestions button >> nth=0')
+    // Precios locales para comprobar la consulta automática y la forzada.
+    let marketPrice = 1
     await desktop.route('https://api.tcgdex.net/**', (route) =>
       route.fulfill({
         json: route.request().url().includes('/sets?')
           ? [{ id: 'test', cardCount: { official: 132 } }]
           : {
+              id: 'test-076',
+              category: 'Pokemon',
+              stage: 'Basic',
+              legal: { standard: true },
               localId: '076',
               name: 'Riolu',
               set: { name: 'Prueba', cardCount: { official: 132 } },
               image: 'https://assets.tcgdex.net/test/076',
-              pricing: { tcgplayer: { unit: 'USD', normal: { marketPrice: 1 } } },
+              pricing: { tcgplayer: { unit: 'USD', normal: { marketPrice } } },
             },
       }),
     )
@@ -68,6 +73,10 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(desktop.locator('#name')).toHaveValue('Riolu')
     await expect(desktop.locator('#lookup img')).toBeVisible()
     await desktop.fill('#qty', '3')
+    const initialPrice = '≈ $19.21 MXN por copia'
+    await expect(desktop.locator('#lookup .unitPrice')).toContainText(
+      initialPrice + ' · TCGplayer 1 USD',
+    )
     await desktop.fill('#qty', '0')
     await desktop.click('#submit')
     await expect(desktop.locator('#qty:invalid')).toHaveCount(1)
@@ -78,10 +87,32 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await expect(desktop.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('3')
     await desktop.click('.openCard')
     await expect(desktop.locator('#viewer img')).toBeVisible()
+    await expect(desktop.locator('#viewerPrice')).toHaveText(initialPrice)
+    marketPrice = 2
     await desktop.click('#refreshPrice')
     await expect(desktop.locator('#priceResult')).toContainText('Precio actualizado')
+    const updatedPrice = '≈ $38.42 MXN por copia'
+    await expect(desktop.locator('#viewerPrice')).toHaveText(updatedPrice)
+    await expect(desktop.locator('#priceSource')).toContainText('TCGplayer 2 USD')
     await desktop.click('#viewer button >> nth=0')
+    await expect(desktop.locator('.unitPrice')).toHaveText(updatedPrice)
+    await desktop.click('#here')
+    await desktop.fill('#code', 'MEG')
+    await desktop.fill('#number', '076')
+    await desktop.fill('#name', 'Mi edición manual')
+    await expect(desktop.locator('#lookup .unitPrice')).toContainText(
+      updatedPrice + ' · TCGplayer 2 USD',
+    )
+    const warning = desktop.locator('#warning')
+    await expect(warning).toContainText('3 → 4')
+    await expect(desktop.locator('#name')).toHaveValue('Mi edición manual')
+    await expect(desktop.locator('#name')).toBeFocused()
     await mobile.locator('.cardActions [aria-label^="Sumar una copia"]').tap()
+    await expect(warning).toContainText('4 → 5')
+    await expect(desktop.locator('#name')).toHaveValue('Mi edición manual')
+    await expect(desktop.locator('#number')).toHaveValue('076')
+    await expect(desktop.locator('#name')).toBeFocused()
+    await desktop.click('#return')
     await expect(desktop.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('4')
     await desktop.click('.cardActions [title="Ajustar cantidad"]')
     await desktop.fill('dialog[open] [name=quantity]', '5')
@@ -98,10 +129,6 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
       await openGroup(page, 'Mazo de prueba')
       await expect(page.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('2')
     }
-    await expect(desktop.locator('#composition')).toContainText('Total')
-    await desktop.click('#deckChecks summary')
-    await desktop.click('#runReview')
-    await expect(desktop.locator('#reviewProgress')).toContainText(/Sin actualizar|Se actualizaron/)
     await desktop.click('#addEnergy')
     await desktop.fill('dialog[open] input[type=number] >> nth=0', '20')
     await desktop.fill('dialog[open] input[type=number] >> nth=2', '38')
@@ -126,12 +153,23 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await mobile.fill('#find', 'inexistente')
     await expect(mobile.locator('#list')).toHaveText('Sin coincidencias')
     await mobile.fill('#find', 'Caja azul')
+    await mobile.selectOption('#order', '-modified')
+    await expect(mobile.locator('#matches')).toHaveText('5 cartas de 5')
+    const card = mobile.locator('#list .openCard')
+    await card.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+    await expect(mobile.locator('#picked')).toContainText('1 selec.')
+    await card.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true })
+    await card.dispatchEvent('click')
+    await expect(mobile.locator('#viewer')).not.toBeVisible()
+    await expect(mobile.locator('#batch')).toBeVisible()
+    await mobile.click('#clearBatch')
     await mobile.click('.openCard')
     await expect(mobile.locator('#viewer')).toBeVisible()
     await expect(mobile.locator('#viewer p')).toContainText('No se pudo')
     await mobile.click('#refreshPrice')
     await expect(mobile.locator('#priceResult')).toContainText(/No se pudo|Sin conexión/)
     await mobile.locator('#viewer [data-group]').first().click()
+    await expect(mobile.locator('#list .openCard')).toBeFocused()
     await expect(mobile.locator('.groupTitle')).toBeVisible()
     await desktop.click('#back')
     await expect(desktop.locator('#collectionTitle')).toBeVisible()
@@ -147,6 +185,7 @@ test('Inicio, edición y sincronización entre móvil y escritorio', async ({ br
     await desktop.selectOption('#target', { label: 'Caja azul' })
     await desktop.click('#allCopies')
     await saveDialog(desktop)
+    await expect(desktop.locator('#batch')).toBeHidden()
     await expect(desktop.locator('[data-group]')).toHaveCount(1)
     await expect(desktop.locator('#list .qty')).toHaveText('5')
   } finally {
@@ -193,7 +232,7 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
     // Inyectar el precio ya consultado sin depender de la red de TCGdex.
     const price = (amount: number) =>
       first.evaluate(
-        'savePrice(state.rows[0].key,{tcgplayer:{unit:"USD",normal:{marketPrice:' +
+        'savePrice(store.getSnapshot().inventory.rows[0].key,{tcgplayer:{unit:"USD",normal:{marketPrice:' +
           amount +
           '}}},true).cents',
       ) as Promise<number>
@@ -246,13 +285,23 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
         )
         return response.status
       },
-      { uid: owner, port: pilot.emulators.firestore.port },
+      { uid: owner, port: emulatorConfig.emulators.firestore.port },
     )
     expect(denied).toBe(403)
     await second.context().setOffline(true)
     await add(second, '076')
     await expect(second.locator(quantity)).toHaveText('5')
     await expect(second.locator('#offline')).toHaveAttribute('data-state', 'waiting')
+    await second.click('#profile summary')
+    const warning = second.waitForEvent('dialog', { timeout: 5000 })
+    const logout = second.click('#logout')
+    const blocked = await warning
+    const reason = blocked.message()
+    await blocked.accept()
+    await logout
+    expect(reason).toBe('Espera a que se sincronicen los cambios antes de cerrar sesión.')
+    await expect(second.locator('#account')).toHaveText(email!)
+    await second.click('#profile summary')
     await expect(first.locator('#collectionTitle + b')).toHaveText('4')
     await second.context().setOffline(false)
     await expect(first.locator('#collectionTitle + b')).toHaveText('5', { timeout: 15000 })
@@ -263,86 +312,4 @@ test('Duplicados, traslado al eliminar, valoración compartida y segunda cuenta'
   } finally {
     await Promise.all([first.close(), second.close(), other.close()])
   }
-})
-
-test('Tema, cuenta y restauración con confirmación segura', async ({ page }) => {
-  await signIn(page, mainUrl)
-  const theme = await page.locator('html').getAttribute('data-theme')
-  await page.click('#themeToggle')
-  await page.reload()
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', theme!)
-  await expect(page.locator('#offline')).toHaveText(/Sincronizado/)
-  await page.context().setOffline(true)
-  await expect(page.locator('#offline')).toContainText('Sin conexión')
-  await page.context().setOffline(false)
-  await expect(page.locator('#offline')).toContainText('Sincronizado')
-  await page.click('#installApp')
-  await expect(page.locator('dialog[open]')).toContainText('Instalar')
-  await page.click('dialog[open] button')
-  await page.click('#new')
-  await page.fill('#title', 'Carpeta de respaldo')
-  await saveDialog(page)
-  await expect(page.locator('.tile')).toHaveCount(1)
-  await openGroup(page, 'Carpeta de respaldo')
-  await page.click('#here')
-  await page.fill('#code', 'MEG')
-  await page.fill('#number', '076')
-  await page.fill('#name', 'Riolu')
-  await page.fill('#qty', '3')
-  await page.click('#submit')
-  await expect(page.locator('#number')).toHaveValue('')
-  await page.click('#return')
-  await expect(page.locator('.cardActions [title="Ajustar cantidad"]')).toHaveText('3')
-  await expect(page.locator('#offline')).toContainText('Sincronizado')
-  await page.click('#addEnergy')
-  await page.fill('dialog[open] input[type=number] >> nth=0', '12')
-  await expect(page.locator('dialog[open] output')).toContainText('15')
-  await page.click('dialog[open] button[type=submit]')
-  await expect(page.locator('#groupCount')).toContainText('15')
-  await page.click('#back')
-  await page.click('.backup summary')
-  const file = page.waitForEvent('download')
-  await page.click('#download')
-  const backup = await file
-  const json = await readFile(await backup.path(), 'utf8')
-  const data = JSON.parse(json)
-  expect(data.groups).toEqual(['Carpeta de respaldo'])
-  expect(data.cards[0].quantity).toBe(3)
-  expect(data.basicEnergies[0].quantity).toBe(12)
-  const upload = (value: unknown) =>
-    page.setInputFiles('#jsonFile', {
-      name: 'copia.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(value)),
-    })
-  const warning = page.waitForEvent('dialog')
-  const invalid = upload({ ...data, totalQuantity: 9 })
-  const dialog = await warning
-  expect(dialog.message()).toContain('No se pudo leer')
-  await dialog.accept()
-  await invalid
-  await expect(page.locator('.tile')).toHaveText(/Carpeta de respaldo/)
-  await upload(data)
-  await page.click('#cancel')
-  await expect(page.locator('.tile')).toHaveCount(1)
-  await upload(data)
-  await saveDialog(page)
-  await expect(page.locator('.tile')).toHaveCount(1)
-  await expect(page.locator('#offline')).toContainText('Sincronizado')
-  await expect(page.locator('.tile')).toContainText('15 cartas')
-  await page.reload()
-  await expect(page.locator('.tile')).toContainText('15 cartas')
-  await page.click('.backup summary')
-  const exported = page.waitForEvent('download')
-  await page.click('#download')
-  const second = await exported
-  const again = JSON.parse(await readFile(await second.path(), 'utf8'))
-  expect(again.groups).toEqual(data.groups)
-  expect(again.totalQuantity).toBe(data.totalQuantity)
-  expect(again.cards).toEqual(data.cards)
-  expect(again.basicEnergies).toEqual(data.basicEnergies)
-  await page.click('#profile summary')
-  await page.click('#logout')
-  await expect(page.locator('#signin')).toBeVisible()
-  await expect(page.locator('.tile')).toHaveCount(0)
 })

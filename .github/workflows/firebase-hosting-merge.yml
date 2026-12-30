@@ -20,14 +20,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Comprobar y compilar dist/
-        run: npm run check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Comprobar y compilar dist/
+        run: npm run check
       - name: Identificar la compilación de Hosting
         run: node scripts/release.mjs --stamp
       - uses: actions/upload-artifact@v4
@@ -35,8 +34,10 @@ jobs:
           name: hosting-${{ github.sha }}
           path: dist/
           if-no-files-found: error
+      - run: node scripts/stage-hosting.mjs production
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
+          entryPoint: firebase
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433 }}'
           channelId: live

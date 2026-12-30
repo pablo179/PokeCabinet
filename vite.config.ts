@@ -1,115 +1,24 @@
-import { emulatorPage } from './src/pilot/emulatorPage'
-import { applicationBuild, runtimeAssets } from './src/pilot/productionBuild'
-import { connectDeck } from './src/pilot/connectDeck'
-import { buildSync } from 'esbuild'
+import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
-import { defineConfig, type Plugin } from 'vite'
-import { palettePlugin } from './src/styles/palettePlugin'
+import { defineConfig, type Plugin, type HtmlTagDescriptor } from 'vite'
 import react from '@vitejs/plugin-react'
-import { emulators } from './firebase.pilot.json'
+import { palettePlugin } from './src/build/palettePlugin'
+import {
+  applicationBuild,
+  backends,
+  runtimeAssets,
+  type Target,
+} from './src/build/applicationBuild'
+import { checkEmulators } from './src/build/checkEmulators'
 
-const assets = new Map<string, string>()
-for (const file of runtimeAssets) assets.set('/' + file, 'public/' + file)
-assets.set('/deck-review.js', 'public/deck-review.js')
-
-function localAsset(file: string) {
-  return file === 'public/deck-review.js'
-    ? Buffer.from(connectDeck(readFileSync(file, 'utf8')))
-    : readFileSync(file)
-}
-function localHome() {
-  const source = readFileSync('src/application.html', 'utf8')
-  const html = emulatorPage(source).replace(
-    '<title>PokéCabinet · Mis cartas</title>',
-    '<title>PokéCabinet · Pruebas locales</title>',
-  )
-  if (html.includes('serviceWorker.register(')) throw Error('Desactiva el worker en desarrollo')
-  return html
-}
-
-function localSdk() {
-  const result = buildSync({
-    outfile: 'local-sdk.js',
-    charset: 'utf8',
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    stdin: {
-      contents:
-        readFileSync('sdk.js', 'utf8') +
-        '\nexport * from "./src/pilot/api.ts"' +
-        '\nexport {connectAuthEmulator} from "firebase/auth"\nexport {connectFirestoreEmulator} from "firebase/firestore"',
-      resolveDir: process.cwd(),
-    },
-    bundle: true,
-    format: 'iife',
-    globalName: 'FB',
-    write: false,
-    minify: true,
-  })
-  const css = result.outputFiles.find((file) => file.path.endsWith('.css'))!.text
-  const script = result.outputFiles.find((file) => file.path.endsWith('.js'))!.text
-  return Buffer.from(
-    script +
-      ';document.head.appendChild(document.createElement("style")).textContent=' +
-      JSON.stringify(css) +
-      ';',
-  )
-}
-
-async function checkEmulators() {
-  const endpoints: [string, typeof emulators.auth, string][] = [
-    ['Auth', emulators.auth, '/emulator/v1/projects/demo-pokecabinet/config'],
-    [
-      'Firestore',
-      emulators.firestore,
-      '/v1/projects/demo-pokecabinet/databases/(default)/documents/inventory?pageSize=1',
-    ],
-  ]
-  const failed = await Promise.all(
-    endpoints.map(async ([name, host, path]) => {
-      try {
-        if (host.host !== '127.0.0.1') throw Error()
-        const response = await fetch('http://127.0.0.1:' + host.port + path, {
-          signal: AbortSignal.timeout(2500),
-          redirect: 'error',
-          headers: { Authorization: 'Bearer owner' },
-        })
-        const data = await response.json()
-        if (response.ok && data && typeof data === 'object' && !data.error) return ''
-      } catch {
-        /* Mostrar todos los emuladores inaccesibles juntos. */
-      }
-      return name
-    }),
-  )
-  if (failed.some(Boolean))
-    throw new Error(
-      'Emuladores locales requeridos sin conexión: ' +
-        failed.filter(Boolean).join(', ') +
-        '. Ejecuta npm run emulators en otra terminal.',
-    )
-}
-
-function pilot(): Plugin {
+const resources = new Map<string, string>(
+  runtimeAssets.map((name) => ['/' + name, 'public/' + name]),
+)
+function localServer(): Plugin {
   return {
-    name: 'pokecabinet-pilot',
+    name: 'pokecabinet-local-server',
     async configureServer(server) {
-      const examples = server.config.mode === 'examples'
-      if (!examples) await checkEmulators()
-      let sdk = examples ? null : localSdk()
-      if (!examples) {
-        server.watcher.on('change', (file) => {
-          const path = file.replaceAll('\\', '/')
-          if (
-            path.endsWith('/src/application.html') ||
-            path.endsWith('/sdk.js') ||
-            /\/src\/(features|services|pilot|components)\/.*\.(tsx?|css)$/.test(path)
-          ) {
-            sdk = localSdk()
-            server.ws.send({ type: 'full-reload' })
-          }
-        })
-      }
+      await checkEmulators()
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0] ?? ''
         if (path.startsWith('/public/') || path === '/sw.js') {
@@ -117,17 +26,7 @@ function pilot(): Plugin {
           res.end()
           return
         }
-        if (!examples && (path === '/' || path === '/index.html')) {
-          res.setHeader('Content-Type', 'text/html; charset=utf-8')
-          res.end(localHome().replace('<link rel="manifest" href="./manifest.webmanifest">', ''))
-          return
-        }
-        if (path === '/local-sdk.js' && sdk) {
-          res.setHeader('Content-Type', 'text/javascript')
-          res.end(sdk)
-          return
-        }
-        const file = assets.get(path)
+        const file = resources.get(path)
         if (!file) return next()
         const mime = path.endsWith('.js')
           ? 'text/javascript'
@@ -135,7 +34,7 @@ function pilot(): Plugin {
             ? 'image/svg+xml'
             : 'image/' + path.split('.').pop()
         res.setHeader('Content-Type', mime)
-        res.end(localAsset(file))
+        res.end(readFileSync(file))
       })
     },
     async configurePreviewServer() {
@@ -144,31 +43,96 @@ function pilot(): Plugin {
   }
 }
 
-export default defineConfig(({ command, mode, isPreview }) => {
-  const testBuild = mode === 'pilot'
-  const hostedPreview = mode === 'hosting-preview'
-  const local = command === 'serve' && !isPreview
+function page(target: Target, development: boolean): Plugin {
+  const title =
+    target === 'preview'
+      ? 'Vista previa · PokéCabinet · Mis cartas'
+      : target === 'emulators'
+        ? 'PokéCabinet · Pruebas locales'
+        : 'PokéCabinet · Mis cartas'
   return {
+    name: 'pokecabinet-page-metadata',
+    transformIndexHtml() {
+      const tags: HtmlTagDescriptor[] = []
+      if (target === 'preview')
+        tags.push(
+          {
+            tag: 'meta',
+            attrs: {
+              'http-equiv': 'Content-Security-Policy',
+              content:
+                "default-src 'self'; script-src 'self'; connect-src 'self' https://api.tcgdex.net https://assets.tcgdex.net; img-src 'self' data: blob: https://assets.tcgdex.net; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+            },
+            injectTo: 'head-prepend',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'robots', content: 'noindex,nofollow' },
+            injectTo: 'head-prepend',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'preview-data', content: 'browser-only' },
+            injectTo: 'head-prepend',
+          },
+        )
+      tags.push({ tag: 'title', children: title, injectTo: 'head-prepend' })
+      if (!development)
+        tags.push({ tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' } })
+      return tags
+    },
+  }
+}
+
+export default defineConfig(({ command, mode, isPreview }) => {
+  const development = command === 'serve' && !isPreview
+  if (!development && !['production', 'pilot', 'hosting-preview'].includes(mode))
+    throw Error('Modo de compilación desconocido: ' + mode)
+  // Un servidor de desarrollo siempre usa emuladores, incluso con --mode production.
+  const target: Target =
+    development || mode === 'pilot'
+      ? 'emulators'
+      : mode === 'hosting-preview'
+        ? 'preview'
+        : 'production'
+  const backend = backends[target]
+  return {
+    root: 'src',
+    publicDir: false,
+    resolve: { alias: { '#backend': resolve(backend) } },
     plugins: [
       react(),
       palettePlugin(),
-      (local || testBuild) && pilot(),
-      applicationBuild(testBuild ? localHome : hostedPreview ? 'hosting-preview' : undefined),
+      target === 'emulators' && localServer(),
+      page(target, development),
+      applicationBuild(target),
     ],
-    publicDir: false,
     server: {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
-      fs: { deny: ['**/public/**', '**/.git/**', '.env', '.env.*', '*.{crt,pem}'] },
+      fs: {
+        deny: [
+          '**/public/**',
+          '**/.git/**',
+          '.env',
+          '.env.*',
+          '*.{crt,pem}',
+          '**/src/backends/production.ts',
+          '**/src/backends/demo.ts',
+          '**/src/sw.js',
+        ],
+      },
     },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
     build: {
-      outDir: testBuild
-        ? 'node_modules/.vite/pilot-build'
-        : hostedPreview
-          ? 'dist-preview'
-          : 'dist',
+      outDir: resolve(
+        target === 'emulators'
+          ? 'node_modules/.vite/emulators-build'
+          : target === 'preview'
+            ? 'dist-preview'
+            : 'dist',
+      ),
       emptyOutDir: true,
       rollupOptions: {
         output: {

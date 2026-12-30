@@ -16,7 +16,7 @@ async function release(revision) {
       {
         name: 'pwa-fixture',
         transform(code, id) {
-          if (id === '/src/pilot/application.css')
+          if (id.endsWith('/src/styles/application.css'))
             return code + '\n:root{--test-release:' + revision + '}'
         },
       },

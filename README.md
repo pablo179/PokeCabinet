@@ -142,60 +142,15 @@ Cada entrada de `cards` representa una carta. Su `quantity` equivale a la suma d
 
 El [símbolo vectorial](public/poke-assets/mark.svg) acompaña al nombre en la cabecera. Los iconos de instalación incluyen variantes para Android e iOS. Las [fuentes de diseño](docs/poke-assets) se conservan fuera del directorio que se publica en Firebase Hosting.
 
-La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [index.html](src/application.html) y verifica el contraste de textos, controles y estados de foco.
-
-## Piloto de React y TypeScript
-
-Usa Node 24.22.0 y Java 21 o superior (recomendado 25). Desde la raíz del repositorio ejecuta `npm ci` al instalar el proyecto o cambiar de plataforma. Si usas nvm, ejecuta antes `nvm install`. El primer arranque requiere conexión para descargar Firestore.
-
-~~~sh
-npm run dev
-~~~
-
-En Windows Terminal se abre un panel para Firebase y otro para Vite. Desde VS Code en Windows se abre una ventana de Windows Terminal si está disponible. Pulsa Ctrl+C en el panel de Vite para cerrar la sesión de desarrollo. Las cuentas y el inventario de prueba viven en los emuladores. Al detenerlos se descartan los datos temporales.
-
-Abre [el piloto](http://127.0.0.1:5173/) cuando aparezca el enlace de Vite. Auth y Firestore deben estar listos antes de iniciar la interfaz. El proyecto local es `demo-pokecabinet`. Consulta los puertos de ambos servicios en [firebase.pilot.json](firebase.pilot.json).
-
-- Para usar una sola consola ejecuta `npm run dev:single`. Es la opción automática en Linux, macOS y equipos sin Windows Terminal.
-- Si ya tienes los emuladores en marcha, ejecuta `npm run dev:app`. Para iniciarlos por separado usa `npm run emulators`.
-- En PowerShell puedes usar `npm.cmd` si la política de ejecución bloquea npm.ps1. Si Java está fuera del PATH configura `JAVA_HOME`. En Windows también se buscan los JDK instalados en `Program Files/Java`.
-
-- Edita la galería en `src/Examples.tsx` y sus estilos en `src/App.module.css`. El inicio del piloto se genera desde `src/application.html` con la configuración de prueba de `vite.config.ts`. Instala las extensiones sugeridas por VS Code para formatear al guardar.
-- Ejecuta `npm run format` para aplicar Prettier y `npm run check` para verificar formato, ESLint, tipos estrictos y compilación.
-- Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). Esta vista usa el proyecto de Firebase de la versión estable. Tras la primera carga completa, el service worker conserva los recursos de la aplicación para abrirla sin conexión.
-- Para repetir la prueba automática, detén los emuladores manuales con Ctrl+C y ejecuta `npm run test:pilot` después de `npm run check`. La tarea inicia y detiene sus propios emuladores. GitHub Actions ejecuta estas verificaciones en Ubuntu y macOS al enviar la rama `piloto/fases-1-2` o abrir una solicitud de cambios.
-- El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run test:pilot`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y dos precios guardados en el navegador. Usa un perfil temporal y una cuenta de demostración.
-- Ejecuta `npm run build` para generar `dist/` con la aplicación de React y la configuración de Firebase del proyecto estable. Los iconos de instalación se leen de `public/manifest.webmanifest`. La lista `runtimeAssets` de `src/pilot/productionBuild.ts` controla los demás recursos. Firebase Hosting publica `dist/`.
-- Vite genera `dist/sw.js` desde [la plantilla](src/sw.js) y los archivos finales. La versión y las firmas de integridad se calculan automáticamente. La actualización espera al cierre de las ventanas de la versión anterior. Si falta un archivo o su contenido no coincide, sigue activa la versión anterior. Las cachés de TCGdex conservan hasta 400 imágenes y 800 respuestas del catálogo.
-- Ejecuta `npm run test:pwa` para simular una actualización fallida y otra completa en Chromium. La prueba usa dos compilaciones en memoria, un servidor local y respuestas simuladas. En Windows puedes usar Chrome instalado con `$env:PILOT_BROWSER = 'chrome'` en PowerShell.
-- Las pruebas con emuladores compilan en `node_modules/.vite/pilot-build/`. Para abrir esa versión después de ejecutar las pruebas, inicia los emuladores y usa `npm run preview -- --mode pilot`.
-
-### Canal temporal de Hosting · Fase 5
-
-Esta demo es pública para quien conozca el enlace. Usa **Abrir inventario de prueba** para entrar. Las cartas se guardan en el almacenamiento local de ese navegador y origen. **Cuenta → Salir y reiniciar demo** descarta la colección de prueba. Usa datos ficticios incluso al importar un JSON. La demo excluye las credenciales del proyecto y los módulos de Auth y Firestore. El catálogo de TCGdex puede consultar códigos y números de carta.
-
-- `npm run test:preview` compila en `dist-preview/`, inicia el emulador de Hosting y comprueba los archivos, iconos, navegación y aislamiento de perfiles. Requiere Chromium de Playwright. Para usar Chrome instalado desde PowerShell, ejecuta primero `$env:PILOT_BROWSER = 'chrome'`.
-- `npm run preview:local` abre el último paquete ficticio en el puerto 4318. Ejecuta antes `npm run build:preview` si cambiaste las vistas o los datos.
-- `npm run preview:channel` prueba el paquete y publica únicamente el canal `fase5-react` durante 48 horas en el proyecto de `.firebaserc`. Requiere iniciar sesión en la CLI de Firebase. Usa [firebase.preview.json](firebase.preview.json) y omite la autorización del dominio en Firebase Auth. El canal estable conserva su configuración.
-- `npm run preview:verify -- URL_DEL_CANAL` comprueba el enlace remoto contra el mismo paquete local y repite las pruebas de navegador. Este comando sirve para volver a comprobar el canal sin publicar otra versión.
-
-
-La [prueba de inventario](integration/inventory.spec.ts) abre desarrollo y vista previa con dos sesiones independientes de la misma cuenta ficticia. Comprueba el acceso, la navegación y la recarga. Registra tres copias, ajusta a cinco, traslada dos y verifica el reparto 3/2. Tras cancelar y guardar energías, comprueba el 60/60 y el total de cinco copias físicas. Reserva los puertos 5193 y 4193 para esta prueba. Playwright debe tener Chromium instalado o usar el canal indicado en `PILOT_BROWSER`.
-
-Consulta el [plan de migración](docs/plan-migracion-react.md), el [análisis de mejoras para facilitar el desarrollo](docs/analisis-simplificacion.md) y la [guía de prompts paso a paso](docs/prompts-paso-a-paso.md).
-
-### Ejemplos de componentes de la fase 2
-
-Con las dependencias instaladas, ejecuta `npm run ui` y abre [los ejemplos](http://127.0.0.1:5174/). El puerto 5174 usa datos ficticios en memoria. Puedes recargar para reiniciar los ejemplos. El botón de tema guarda la preferencia de ese origen. La galería se abre únicamente en el modo de ejemplos. Usa los puertos 5173 y 4173 para comprobar el inicio de la aplicación.
-
-- Cambia los colores en [palette.json](public/poke-assets/palette.json). Vite genera los dos temas y actualiza el CSS al guardar.
-- Edita el [control de copias](src/components/QuantityControl.tsx) y sus [estilos](src/components/QuantityControl.module.css).
-- Consulta el [ejercicio y la comparación con la versión estable](docs/fase-2.md).
-- Para las pruebas instala Chromium una vez con `npx playwright install chromium` y ejecuta `npm run test:ui`. Para probar energías usa `npm test -- energies`. Si tienes Google Chrome instalado puedes usar `PILOT_BROWSER=chrome npm run test:ui` en Bash o `$env:PILOT_BROWSER='chrome'` antes de ejecutar `npm.cmd run test:ui` en PowerShell. El servidor de pruebas usa el puerto 5175.
+La [paleta](public/poke-assets/palette.json) define los colores de marca y de ambos temas. Si los modificas, actualiza también las variables CSS de [application.css](src/styles/application.css) y verifica el contraste de textos, controles y estados de foco.
 
 ## Desarrollo local
 
-Usa Node.js de `.nvmrc` y npm. Para Firestore necesitas JDK 21 o posterior (CI usa Temurin 25). Configura `JAVA_HOME` o agrega Java a PATH. Firebase CLI se instala desde el lockfile con `npm ci`. La primera ejecución descarga el emulador de Firestore. Para las pruebas de navegador instala Chromium con `npx playwright install chromium` o usa `npx playwright install --with-deps chromium` en Linux.
+Usa Node.js de `.nvmrc` y npm. Para Firestore necesitas JDK 21 o posterior (CI usa Temurin 25). Configura `JAVA_HOME` o agrega Java a PATH. Firebase CLI se instala desde el lockfile con `npm ci`. La primera ejecución descarga el emulador de Firestore.
+
+### Flujo diario
+
+Desde un clon nuevo, instala las dependencias y arranca la aplicación con datos locales:
 
 ```sh
 git clone https://github.com/pablo179/PokeCabinet.git
@@ -204,41 +159,112 @@ npm ci
 npm run dev
 ```
 
-| Tarea | Comando |
-| --- | --- |
-| App con Auth y Firestore locales, recarga al guardar | `npm run dev` |
-| Galería con datos ficticios y selector de tema | `npm run ui` |
-| Formatear fuentes | `npm run format` |
-| Pruebas unitarias completas o por módulo | `npm test`, `npm test -- energies`, `npm test -- inventory` |
-| Validar antes de enviar | `npm run check` |
-| Recorridos con datos de prueba, emuladores y Playwright | `npm run test:e2e` |
-| Compilar y servir la PWA de producción con Firebase real | `npm run build` y después `npm run preview` |
-| Comprobar Hosting mediante lectura | `npm run release:verify` |
+Abre [la aplicación](http://127.0.0.1:5173/). `npm run dev` inicia Auth, Firestore y Vite. Crea una cuenta ficticia en la ventana local y usa los grupos y cartas de esa cuenta para editar la interfaz. Vite recarga los cambios al guardar. Los puertos están en [firebase.emulators.json](firebase/firebase.emulators.json).
 
-En Windows abre Iniciar-PokeCabinet.cmd, Verificar-PokeCabinet.cmd o Publicar-PokeCabinet.cmd desde el clon. Ejecutan respectivamente `npm run dev`, `npm run check` y `npm run release`. Para repetir un fallo ejecuta el comando del último encabezado de npm. Por ejemplo, `npm run check:contrast`, `npm run check:assets`, `npm run check:rules`, `npm run test:ui` o `npm run test:pilot`. Cierra el entorno de desarrollo antes de usar los mismos puertos de prueba. Las pruebas usan cuentas y cartas ficticias con respuestas locales de TCGdex.
+Instala Chromium una vez con `npx playwright install chromium` o `npx playwright install --with-deps chromium` en Linux. Si ya tienes Chrome, puedes elegirlo con `$env:PILOT_BROWSER = 'chrome'` en PowerShell o `export PILOT_BROWSER=chrome` en Bash.
 
-Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambios visuales en ambos temas y contrasta cualquier cambio de rotación o prohibiciones con las fuentes oficiales. La validación automática comprueba el formato. La primera sustitución de la versión estable requiere autorización humana. En main, Actions conserva y publica el mismo dist/ verificado y revisa el commit, HTML, service worker y recursos de inicio en Hosting.
+**Antes de entregar, ejecuta `npm run check`** desde la raíz. Incluye formato, lint, pruebas unitarias, recursos, contraste, reglas, tipos, compilación, Playwright y actualización de la PWA. GitHub Actions usa el mismo comando.
+
+- Si `npm run dev` está abierto, la comprobación reutiliza Auth y Firestore con cuentas ficticias independientes. Reserva los puertos 5193 y 4193 para los servidores de prueba.
+- Si ambos emuladores están apagados, la comprobación los inicia y los detiene al terminar. Si solo responde uno, cierra la sesión incompleta antes de repetir. Los datos de desarrollo son temporales. Las pruebas usan cuentas de emulador distintas de las que estás editando y fichas locales para simular el catálogo.
+- En Windows Terminal se pueden abrir dos paneles automáticamente. Usa Ctrl+C en la consola de desarrollo para cerrar la sesión. En PowerShell, si se bloquea npm.ps1, usa `npm.cmd run dev` y `npm.cmd run check`.
+
+### Repetir una comprobación
+
+Usa el nombre del caso y la línea que muestra Playwright. Con `npm run dev` abierto y después de una primera comprobación, ejecuta `npx playwright test integration/controls.spec.ts` para [cantidades, temas y energías](integration/controls.spec.ts). Añade `--debug` para avanzar paso a paso. Para revisar una función de dominio, por ejemplo, usa `npm test -- inventory`. La [configuración de Playwright](playwright.config.ts) reúne los recorridos de navegador en `integration/`.
+
+### PWA y compilación de producción
+
+- Ejecuta `npm run build` para generar `dist/` con la aplicación de React y la configuración de Firebase del proyecto estable. Los iconos de instalación se leen de `public/manifest.webmanifest`. La lista `runtimeAssets` de `src/build/productionBuild.ts` controla los demás recursos. El flujo copia ese paquete en `firebase/dist/` para Hosting.
+- Ejecuta `npm run preview` después de compilar para probar [la versión compilada](http://127.0.0.1:4173/). Esta vista usa el proyecto de Firebase de la versión estable. Tras la primera carga completa, el service worker conserva los recursos de la aplicación para abrirla sin conexión.
+- Vite genera `dist/sw.js` desde [la plantilla](src/sw.js) y los archivos finales. La versión y las firmas de integridad se calculan automáticamente. La actualización espera al cierre de las ventanas de la versión anterior. Si falta un archivo o su contenido no coincide, sigue activa la versión anterior. Las cachés de TCGdex conservan hasta 400 imágenes y 800 respuestas del catálogo.
+- El ensayo de actualización de [la PWA estable a React](integration/upgrade.spec.ts) se incluye en `npm run check`. Chrome o Chromium abre dos pestañas en un mismo origen local, guarda una copia pendiente, descarga la actualización con Firestore en pausa y abre React sin red después de cerrar ambas pestañas. Al reconectar, la prueba compara las cantidades y la revisión del emulador para detectar pérdidas o duplicados. También verifica la cuenta, el tema y dos precios guardados en el navegador. Usa un perfil temporal y una cuenta de demostración.
+- Ejecuta `npm run test:pwa` para simular una actualización fallida y otra completa en Chromium. La prueba usa dos compilaciones en memoria, un servidor local y respuestas simuladas. En Windows puedes usar Chrome instalado con `$env:PILOT_BROWSER = 'chrome'` en PowerShell.
+
+### Canal temporal de Hosting
+
+Esta demo es pública para quien conozca el enlace. Usa **Abrir inventario de prueba** para entrar. Las cartas se guardan en el almacenamiento local de ese navegador y origen. **Cuenta → Salir y reiniciar demo** descarta la colección de prueba. Usa datos ficticios incluso al importar un JSON. La demo excluye las credenciales del proyecto y los módulos de Auth y Firestore. El catálogo de TCGdex puede consultar códigos y números de carta.
+
+- `npm run test:preview` compila en `dist-preview/`, copia el paquete en `firebase/dist-preview/`, inicia el emulador de Hosting y comprueba los archivos, iconos, navegación y aislamiento de perfiles. Requiere Chromium de Playwright. Para usar Chrome instalado desde PowerShell, ejecuta primero `$env:PILOT_BROWSER = 'chrome'`.
+- `npm run preview:local` abre el último paquete ficticio en el puerto 4318. Ejecuta antes `npm run build:preview` si cambiaste las vistas o los datos.
+- `npm run preview:channel` prueba el paquete y publica únicamente el canal `fase5-react` durante 48 horas en el proyecto de `firebase/.firebaserc`. Requiere iniciar sesión en la CLI de Firebase. Usa [firebase.preview.json](firebase/firebase.preview.json) y omite la autorización del dominio en Firebase Auth. El canal estable conserva su configuración.
+- `npm run preview:verify -- URL_DEL_CANAL` comprueba el enlace remoto contra el mismo paquete local y repite las pruebas de navegador. Este comando sirve para volver a comprobar el canal sin publicar otra versión.
+
+
+La [prueba de inventario](integration/inventory.spec.ts) abre desarrollo y vista previa con dos sesiones independientes de la misma cuenta ficticia. Comprueba el acceso, la navegación y la recarga. Registra tres copias, ajusta a cinco, traslada dos y verifica el reparto 3/2. Tras cancelar y guardar energías, comprueba el 60/60 y el total de cinco copias físicas. Reserva los puertos 5193 y 4193 para esta prueba. Playwright debe tener Chromium instalado o usar el canal indicado en `PILOT_BROWSER`.
+
+### Probar los controles en la aplicación
+
+Con `npm run dev`, crea un mazo informal llamado **Bosque** y registra una carta con 48 copias. Añade 8 energías de Planta y 4 de Agua. El indicador debe mostrar 60/60. Los recorridos de [controles](integration/controls.spec.ts) preparan esos datos automáticamente con respuestas locales del catálogo.
+
+#### Cambiar el control de copias
+
+1. En [QuantityControl.module.css](src/components/QuantityControl.module.css), cambia `--stepColor` de `var(--info)` a `var(--success)` y `--buttonSize` de 44 a 48 px. Guarda el archivo.
+2. En [QuantityControl.tsx](src/components/QuantityControl.tsx), cambia el atributo `title` del botón central de «Ajustar cantidad» a «Editar copias». Guarda el archivo. El atributo controla el texto emergente al pasar el ratón.
+3. En la fila de la carta, pasa el cursor por el número y comprueba el texto emergente. Mide los botones laterales en las herramientas de desarrollo y revisa los dos temas. Deshaz solo las ediciones del ejercicio antes de ejecutar `npm run check`.
+
+En el ejercicio original, Chrome mostró botones de 48 px con el color de éxito del tema claro. Para probar la paleta global se editó solo [palette.json](public/poke-assets/palette.json). El token claro `primary` pasó temporalmente de `#35575D` a `#375E64`. Chrome recibió la variable nueva al guardar y conservó el documento abierto.
+
+En **Bosque**, abre **Administrar energías básicas**, cambia varias cantidades y pulsa Escape. El foco debe volver al botón y el total debe seguir en 60/60. Abre de nuevo, cambia Planta a 0, suma una de Agua y guarda. Comprueba que aparezcan 53/60 y Agua 5. Hasta 700 px se usa una columna y por encima, dos.
 
 ### Configurar un proyecto propio
 
 1. Crea un proyecto de Firebase y registra una aplicación web.
 2. En Authentication, habilita [Google](https://firebase.google.com/docs/auth/web/google-signin) y autoriza `localhost` y el dominio de tu aplicación.
-3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
-4. En [src/application.html](src/application.html), reemplaza el objeto de `FB.initializeApp(...)` por la configuración web de tu proyecto. Revisa también [.firebaserc](.firebaserc) y el flujo de despliegue antes de publicar un fork.
+3. Crea la base de Cloud Firestore `(default)`. Revisa y publica [firestore.rules](firebase/firestore.rules) en la consola. Si hay otras aplicaciones en el proyecto, integra las reglas existentes antes de publicar.
+4. En [producción](src/backends/production.ts), reemplaza la configuración web por la configuración web de tu proyecto. Revisa también [.firebaserc](firebase/.firebaserc) y el flujo de despliegue antes de publicar un fork.
 5. Reinicia la página y verifica el acceso con una cuenta de prueba.
+
+### Dónde editar y qué probar
+
+- [ui](src/ui/) contiene las pantallas y diálogos de la aplicación. [components](src/components/) reúne los controles reutilizables.
+- [features](src/features/) agrupa las reglas por función. [services](src/services/) contiene las consultas y la sincronización.
+- [backends](src/backends/) reúne los adaptadores de producción, emuladores y demo. El modo interno `pilot` de Vite selecciona los emuladores.
+- [build](src/build/) contiene los complementos de Vite y la preparación del paquete. [styles](src/styles/) contiene los estilos globales.
+
+Para cambiar una pantalla, empieza por su componente React. [Application.tsx](src/ui/Application.tsx) coordina la navegación y recibe las acciones de [startApplication.ts](src/startApplication.ts). [mountViews.tsx](src/ui/mountViews.tsx) monta la cabecera, los diálogos y el informe del mazo. Los cambios de inventario pasan por la sesión, que comprueba la revisión antes de confirmar ajustes con el repositorio.
+
+| Cambio | Dónde empezar |
+| --- | --- |
+| Acceso, cuenta, cabecera, sincronización e instalación | [AccountNavigation.tsx](src/ui/AccountNavigation.tsx) para la interfaz y [inventorySession.ts](src/services/inventorySession.ts) para abrir y cerrar la sesión, gestionar operaciones pendientes y cancelar la escucha y el temporizador. |
+| Inicio, grupos, mazos e inventario | [Screens.tsx](src/ui/Screens.tsx) para el resumen y las acciones. [Dialogs.tsx](src/ui/Dialogs.tsx) para editar o eliminar grupos, trasladar cartas y confirmar una restauración. |
+| Cantidades, ubicaciones, búsqueda y selección táctil | [Cards.tsx](src/ui/Cards.tsx) muestra las filas. [filterCards.ts](src/features/inventory/filterCards.ts) filtra y ordena; [operations.ts](src/features/inventory/operations.ts) ajusta cantidades y mueve copias. |
+| Registro, destino y ficha ampliada | [CardRegistration.tsx](src/ui/CardRegistration.tsx) y [CardDialog.tsx](src/ui/CardDialog.tsx) muestran los controles. [catalog.ts](src/services/catalog.ts) consulta y reutiliza fichas. |
+| Validación de mazos | [DeckReport.tsx](src/features/decks/DeckReport.tsx) presenta el informe. [analyze.ts](src/features/decks/analyze.ts) calcula los resultados y [deckReview.js](src/services/deckReview.js) actualiza las fichas. |
+| Precio unitario y valor compartido | [priceLine.ts](src/features/pricing/priceLine.ts) formatea el precio. [valuation.ts](src/features/pricing/valuation.ts) evita que una caché parcial reduzca la cobertura del total compartido. |
+| Respaldos JSON v2 | [exportData.ts](src/features/backups/exportData.ts) genera el archivo y [parseBackup.ts](src/features/backups/parseBackup.ts) lo valida antes de la confirmación. |
+| Persistencia y edición simultánea | [model.ts](src/features/inventory/model.ts) define grupos y existencias. [documents.ts](src/features/inventory/documents.ts) procesa las revisiones y excluye filas de grupos eliminados. [inventoryRepository.ts](src/services/inventoryRepository.ts) aplica incrementos y transacciones por cuenta. |
+
+Para comprobar un cambio desde la raíz con las dependencias instaladas:
+
+1. Ejecuta `npm test -- inventory` para cantidades, traslados, conflictos, respaldos y valoración sin Firebase. Para cambios de mazos usa `npm run check:rules`.
+2. Ejecuta `npm run check` desde otra terminal o con la aplicación cerrada. Para investigar un fallo, consulta [cómo repetir una comprobación](#repetir-una-comprobación).
+
+En [inventario](integration/inventory.spec.ts) comprueba la sincronización entre móvil y escritorio y el aislamiento de una segunda cuenta. En [restauración](integration/restore.spec.ts) comprueba que cancelar o rechazar una restauración conserve el inventario. En [aceptación](integration/acceptance.spec.ts) comprueba la suma de copias al mover cartas, el guardado de energías y el aviso ante una revisión obsoleta.
+
+### Diagnóstico de fallos
+
+Antes de editar, revisa `git status -sb` y `git diff`. Reproduce el problema con el ejemplo ficticio más pequeño que falle. Anota la acción, el resultado esperado, el observado y el comando para repetirlo.
+
+- **Restauración.** Sigue `parseBackupJSON` desde [el validador](src/features/backups/parseBackup.ts) hasta [prepareRestore](src/features/backups/prepareRestore.ts). Comprueba el código y el mensaje con datos ficticios. Si cancelas o el archivo es inválido, compara la revisión y las cantidades exportadas antes y después. El aviso debe proteger los datos personales y distinguir un formato inválido de un fallo inesperado.
+- **Informe de mazo.** Reproduce la carta con fichas locales en [las pruebas de reglas](scripts/rules.test.mjs). Compara la composición, los avisos y el formato con [el informe visible](integration/deckReport.spec.ts). Si falla la consulta, debe conservarse la ficha anterior y poder reintentarse. Verifica los cambios de rotación y prohibiciones con una fuente oficial y revisión humana.
+- **Informe ausente tras compilar.** Revisa el orden de los scripts, los estilos y la inicialización en [la entrada de producción](src/build/applicationBuild.ts). Comprueba que [la vista](src/features/decks/DeckReport.tsx) reciba el informe, el progreso y la acción de actualización. Repite `npm run check:rules` y `npm run build`.
+- **Pantalla o sincronización.** Sigue el evento desde la vista hasta la sesión. Comprueba que un cambio de cuenta descarte respuestas anteriores y que una búsqueda tardía respete el nombre editado. Antes de extraer una operación, prueba la conducta original y repite el mismo caso con la función aislada.
+
+Para pedir ayuda basta con compartir la función afectada, los pasos y la prueba que falla. Antes de entregar, revisa `git diff --check` y el diff preparado con `git diff --cached`. Indica en la solicitud de cambios qué pasó y qué quedó pendiente.
 
 ### Estructura del repositorio
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| [src/application.html](src/application.html) | Interfaz, catálogo local, autenticación, sincronización, consultas y JSON. |
-| [public/deck-review.js](public/deck-review.js) | Validación, composición y caché de fichas de mazos. |
+| [Documento](src/index.html) y [entrada](src/main.ts) | Vite carga el tema y arranca React. [Las acciones](src/startApplication.ts) conectan las vistas con los servicios. |
+| [src/services/deckReview.js](src/services/deckReview.js) | Validación, composición y caché de fichas de mazos. |
 | [src/sw.js](src/sw.js) | Recursos para uso sin conexión y cachés de catálogo e imágenes. |
 | [public/poke-assets](public/poke-assets) | Recursos de la aplicación y paleta. Los originales de diseño están en [docs/poke-assets](docs/poke-assets). |
 | [public/manifest.webmanifest](public/manifest.webmanifest) | Identidad, iconos e instalación de la PWA. |
-| [sdk.js](sdk.js) | Exportaciones de Firebase que utiliza Vite. |
-| [firestore.rules](firestore.rules) | Autorización por usuario y validación de escrituras. |
-| [firebase.json](firebase.json) | Directorio público y configuración de Firebase Hosting. |
+| [Firebase](src/backends/firebase.ts) | Inicio compartido de producción y emuladores. La [demo](src/backends/demo.ts) utiliza almacenamiento local. |
+| [firestore.rules](firebase/firestore.rules) | Autorización por usuario y validación de escrituras. |
+| [firebase.json](firebase/firebase.json) | Directorio público y configuración de Firebase Hosting. |
 | [Flujo de GitHub Actions](.github/workflows/firebase-hosting-merge.yml) | Publicación de Hosting al actualizar `main`. |
 
 ### Modelo de datos y permisos
@@ -251,27 +277,50 @@ La aplicación escucha la colección `users/{uid}/inventory` de la cuenta activa
 
 Las reglas exigen acceso mediante Google y coincidencia del UID con la ruta. Cada cuenta puede gestionar su propio inventario. La configuración web de Firebase es visible en el navegador. Nunca incluyas claves privadas de cuentas de servicio, tokens ni respaldos personales en el repositorio.
 
-Vite empaqueta las exportaciones de `sdk.js` durante la compilación. La prueba de actualización requiere el historial de Git con el commit `037bc33`.
+Vite resuelve `#backend` según el entorno. La prueba de actualización recupera el SDK clásico desde Git. La prueba de actualización requiere el historial de Git con el commit `037bc33`.
+
+### Compatibilidad al modificar datos o la PWA
+
+- Mantén una suscripción por cuenta y una sola ruta de escritura. Conserva los UUID, el orden, los valores predeterminados de grupos antiguos y las claves reservadas `_modified` y `_valuation`. Usa `cardKey` y `rowId` para identificar una impresión y su ubicación. Al cambiar de cuenta, cancela la escucha anterior y descarta sus respuestas tardías.
+- Acepta JSON v2 de `PokéCabinet` y `Cartadex`. En `group`, `totalQuantity` incluye las energías básicas. En `inventory` suma las copias físicas. Prueba [el respaldo de ejemplo](docs/ejemplo.json) y un grupo con energías. Al restaurar se recalculan los informes.
+- Conserva el origen, `id`, `scope` y `start_url` del [manifiesto](public/manifest.webmanifest), el registro en `/sw.js` y las cachés por ámbito. Respeta las claves `pokecabinet.theme`, `cartadex.price.` y `cartadex.rules.v1.`. Comprueba la persistencia entre pestañas con los emuladores.
 
 ## Comprobaciones antes de publicar
 
-- [ ] Registra tres copias de `MEG 076` y añade una con el número `76`. Debe quedar una entrada con cuatro copias.
-- [ ] Mueve dos copias a otro grupo. Comprueba que el inventario general siga mostrando cuatro.
-- [ ] Inicia sesión en dos navegadores con la misma cuenta y comprueba la sincronización. Verifica que una segunda cuenta tenga su propio inventario.
-- [ ] Abre la aplicación sin red después de haberla usado con conexión. Registra una copia, recupera la conexión y comprueba el resultado en el segundo navegador.
-- [ ] Actualiza un precio. Después, sin conexión, comprueba que el valor guardado siga disponible.
-- [ ] En una cuenta de prueba, exporta y restaura un JSON. Compara grupos, ubicaciones y totales.
+Ejecuta `npm run check` con datos de prueba. Para la demo aislada añade `npm run test:preview`. Repite los casos que afecte tu cambio con cuentas ficticias en los emuladores.
+
+| Área | Escenario reproducible | Resultado requerido |
+| --- | --- | --- |
+| Identidad de carta | Registrar tres copias de `MEG 076` y añadir una con el número `76` | Una entrada con cuatro copias |
+| Ubicaciones | Mover dos copias a otro grupo | Dos copias en cada grupo y cuatro en total |
+| Energías | Partir de 48 cartas y añadir 12 energías básicas de dos tipos | El grupo muestra 60/60. Inventario y valoración siguen considerando 48. El JSON del grupo incluye 60. |
+| Cancelación | Editar las ocho energías y cancelar | Cantidades iniciales intactas en ambos dispositivos |
+| Cuentas | Abrir la misma cuenta en dos navegadores y luego cambiar de usuario en uno | Los cambios se sincronizan y cada cuenta ve solo su inventario |
+| Respaldo | Exportar y restaurar una copia de prueba en JSON v2 | Coinciden los grupos, las ubicaciones y los totales |
+| Concurrencia | Ajustar el mismo registro desde dos sesiones con revisiones distintas | Se detecta el conflicto y se conserva el cambio confirmado |
+| Sin conexión | Abrir sin red tras una visita en línea, registrar una copia y reconectar | Una sola incorporación visible en la segunda sesión |
+| Valoración | Actualizar un precio en A, volver a abrir sin red y comparar con B sin caché | Precio disponible en A y mismo total compartido sin consulta masiva ni degradación por caché parcial |
+| Mazos | Probar colección, informal, oficial Estándar y oficial Expandido | Se aplican las comprobaciones correspondientes. Los avisos permiten seguir editando. |
+| Registro | Cambiar de 1023 a 1024 px con un borrador y ajustar una copia en la lista | Aparece la vista dividida con desplazamiento independiente y el borrador se conserva |
+| Accesibilidad | Navegar por teclado y tacto en ambos temas, desde 320 px | Foco visible, controles táctiles de 44 px, contraste de texto de 4,5:1 y límites funcionales de 3:1 |
+| Actualización | Abrir la PWA anterior, actualizar y volver a abrir sin red | Arrancan los recursos nuevos y se conservan preferencias y datos previamente disponibles |
+
+En [aceptación](integration/acceptance.spec.ts), una sesión confirma siete copias mientras la otra mantiene una revisión anterior. Al reanudar, comprueba el aviso y recarga para confirmar que prevalece el cambio guardado. [Accesibilidad](integration/accessibility.spec.ts) recorre las pantallas y diálogos en ambos temas a 320 × 640 con tacto simulado, teclado y axe. [Contraste](scripts/contrast.test.mjs) comprueba bordes y foco. Revisa también la última fila de la cuadrícula con una, dos y tres columnas.
 
 ## Despliegue
 
-En Windows, abre `Publicar-PokeCabinet.cmd` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `npm run release:verify`.
+Las solicitudes de cambios pasan por Linux y macOS. Revisa manualmente los cambios visuales en ambos temas y contrasta cualquier cambio de rotación o prohibiciones con las fuentes oficiales.
 
-Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica esa carpeta en el canal `live` de Firebase Hosting.
+Ejecuta `npm run release` con los cambios confirmados en `main` y el directorio limpio. Publica el commit actual en `origin/main` y espera hasta diez minutos. GitHub Actions genera `release.json` con el commit y las firmas SHA-256 del HTML y del service worker. Para repetir solo la comprobación del commit actual, ejecuta `npm run release:verify`.
+
+Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/PokeCabinet/actions/workflows/firebase-hosting-merge.yml). El flujo instala las dependencias con `npm ci` y ejecuta `npm run check`, que incluye la compilación de producción. Si pasa las comprobaciones, guarda `dist/` como artefacto identificado por el SHA del commit y publica una copia idéntica desde `firebase/dist/` en el canal `live` de Firebase Hosting.
 
 1. Ejecuta `npm run check` para validar el paquete localmente. Vite genera la versión de caché automáticamente.
 2. Verifica que el proyecto de destino y el secreto de GitHub Actions `FIREBASE_SERVICE_ACCOUNT_COUCAT_C1433` correspondan al sitio previsto.
 3. Si cambiaste las reglas, publícalas por separado en Firestore. El flujo actual solo despliega Hosting.
 4. Comprueba el resultado en [GitHub Actions](https://github.com/pablo179/PokeCabinet/actions) y abre el [sitio publicado](https://coucat-c1433.web.app/).
+
+Si una versión impide iniciar la aplicación, autenticar o sincronizar el inventario, detén la publicación y recupera el último artefacto estable. Verifica la actualización del service worker y la sincronización de las copias pendientes antes de reanudar los cambios. Conserva las cuentas, el inventario y las cachés de los usuarios.
 
 ## Solución de problemas
 
@@ -285,6 +334,38 @@ Un envío a `main` ejecuta [Publicar PokéCabinet](https://github.com/pablo179/P
 ## Contribuciones
 
 Para [reportar un problema](https://github.com/pablo179/PokeCabinet/issues), indica navegador, dispositivo, pasos para reproducirlo y resultado esperado. Usa datos ficticios y oculta el correo electrónico en las capturas. Para proponer cambios, abre una rama y describe en el pull request cómo verificaste el comportamiento en móvil y escritorio.
+
+### Commits y pull requests
+
+1. Crea una rama desde la base actualizada. Si ya trabajas en una rama de cambios, continúa en ella.
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   git switch -c fix/cantidad-inventario
+   ```
+
+2. Prepara una sola intención por commit. Usa `git add -p` para elegir fragmentos o `git add <archivo>` para archivos nuevos. Revisa `git diff --cached` y ejecuta `npm run commit`.
+
+   El asistente sugiere el tipo o el área cuando los archivos lo permiten. Acepta la sugerencia con Enter o escribe otra. Usa `-` para omitir el área. Indica qué cambia, el motivo y, solo si se rompe la compatibilidad, cómo migrar. Revisa el mensaje y confirma con `s`. El título tiene un límite local de 72 caracteres y sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/).
+
+   ```text
+   fix(inventory): conservar la cantidad al mover la última copia
+
+   El destino ya podía contener la misma impresión.
+   ```
+
+3. Ejecuta `npm run check`. Si cambias el arranque o la demo, ejecuta también `npm run test:preview`. Registra los resultados y las comprobaciones pendientes al preparar el PR.
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run pr -- --preview` | Muestra la plantilla con los commits y las estadísticas frente a la referencia local `origin/main`. Funciona sin conexión y excluye cambios sin commit. |
+| `npm run pr` | Actualiza la referencia de `main`, pregunta por el cambio, prepara la descripción y muestra el enlace para comparar en GitHub. Confirma con `s` para subir la rama. Abre el enlace y pega el contenido del archivo indicado. |
+| `npm run pr -- --draft` | Tras confirmar, sube la rama y crea un PR en borrador con el título y la descripción. Requiere [GitHub CLI](https://cli.github.com/) y `gh auth login`. |
+
+El asistente usa ramas distintas de `main` y pide un árbol limpio para preparar el envío. La descripción se guarda en la ruta que devuelve `git rev-parse --git-path pull-request.md` y se reemplaza al repetir el comando. Los campos vacíos quedan como pendientes. Revisa los títulos de los commits, añade evidencia sin datos personales y vincula la incidencia si corresponde. Si la rama ya tiene un PR, sube los commits con `git push` y actualiza la descripción en ese PR.
+
+La [plantilla](.github/pull_request_template.md) también aparece en GitHub al crear PR desde la web una vez integrada en la rama predeterminada. Integrar en `main` activa el despliegue de Hosting.
 
 ## Créditos y licencia
 
