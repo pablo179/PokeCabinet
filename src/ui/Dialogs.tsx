@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { visibleCards } from '../features/inventory/filterCards'
+import { QuantityControl } from '../components/QuantityControl'
 import { energyCount, type Row, type Group } from '../features/inventory/model'
 
 const hints = {
@@ -123,9 +125,9 @@ export function Restore({
 }
 
 type Destination = { groups: Group[]; exclude?: string }
-function Target({ groups, exclude }: Destination) {
+function Target({ groups, exclude, onChange }: Destination & { onChange?: (id: string) => void }) {
   return (
-    <select id="target">
+    <select id="target" onChange={(event) => onChange?.(event.currentTarget.value)}>
       {groups
         .filter((g) => g.id !== exclude)
         .map((g) => (
@@ -185,46 +187,169 @@ export function Remove({
     </form>
   )
 }
+function ExchangePicker({
+  rows,
+  selected,
+  choose,
+}: {
+  rows: Row[]
+  selected?: Row
+  choose: (card?: Row) => void
+}) {
+  const [query, setQuery] = useState('')
+  if (!rows.length)
+    return <small role="status">Este grupo no tiene otras cartas para intercambiar.</small>
+  if (selected)
+    return (
+      <div className="row exchangeSelected">
+        <span>
+          {selected.name && <strong>{selected.name}</strong>}
+          <small>
+            {selected.code} {selected.number} · {selected.qty}{' '}
+            {selected.qty === 1 ? 'disponible' : 'disponibles'}
+          </small>
+        </span>
+        <button type="button" onClick={() => choose()}>
+          Cambiar carta
+        </button>
+      </div>
+    )
+  const matches = visibleCards(rows, { query })
+  return (
+    <div className="exchangePicker">
+      <label>
+        Carta que recibirás
+        <input
+          type="search"
+          placeholder="Nombre, expansión o número"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+        />
+      </label>
+      {matches.length ? (
+        <div className="exchangeChoices">
+          {matches.map(({ r }) => (
+            <button type="button" key={r.key} onClick={() => choose(r)}>
+              <span>
+                {r.name && <strong>{r.name} </strong>}
+                {r.code} {r.number}
+              </span>
+              <b>×{r.qty}</b>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <small role="status">No se encontraron cartas con esa búsqueda.</small>
+      )}
+    </div>
+  )
+}
+
 export function Adjust({
   card,
   groups,
+  rows,
   move,
   cancel,
   submit,
-}: Buttons & Destination & { card: Row; move: boolean }) {
+}: Destination & {
+  card: Row
+  rows: Row[]
+  move: boolean
+  cancel: () => void
+  submit: (quantity: number, destination: string, receive?: Row) => void
+}) {
+  const [amount, setAmount] = useState(move ? '1' : String(card.qty))
+  const [destination, setDestination] = useState(
+    () => groups.find((g) => g.id !== card.group)?.id ?? '',
+  )
+  const [exchange, setExchange] = useState(false)
+  const [receive, choose] = useState<Row>()
+  const limit = receive ? Math.min(card.qty, receive.qty) : card.qty
+  const quantity = Number(amount)
+  const ready =
+    !exchange || (!!receive && Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= limit)
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        submit()
+        if (ready) submit(quantity, destination, receive)
       }}
     >
-      <h2>{move ? 'Mover copias' : 'Ajustar cantidad'}</h2>
+      <h2>{exchange ? 'Intercambiar cartas' : move ? 'Mover copias' : 'Ajustar cantidad'}</h2>
       <p>
         {[card.name, card.code, card.number].join(' ')} · {card.qty}
       </p>
-      {move && (
+      {move ? (
+        <>
+          <label>
+            Destino
+            <Target
+              groups={groups}
+              exclude={card.group}
+              onChange={(id) => {
+                setDestination(id)
+                choose(undefined)
+              }}
+            />
+          </label>
+          <label className="exchangeMode">
+            <input
+              className="pick"
+              type="checkbox"
+              checked={exchange}
+              onChange={(event) => {
+                setExchange(event.currentTarget.checked)
+                choose(undefined)
+              }}
+            />
+            Intercambiar por otra carta
+          </label>
+          {exchange && (
+            <ExchangePicker
+              key={destination}
+              rows={rows.filter((r) => r.group === destination && r.key !== card.key)}
+              selected={receive}
+              choose={choose}
+            />
+          )}
+          <div className="moveQuantity">
+            <label htmlFor="amount">{exchange ? 'Copias de cada carta' : 'Copias a mover'}</label>
+            <QuantityControl
+              name={card.name || card.code + ' ' + card.number}
+              inputId="amount"
+              min={1}
+              max={limit}
+              value={amount}
+              onInput={setAmount}
+            />
+            {receive && <small aria-live="polite">Máximo por lado: {limit}</small>}
+          </div>
+        </>
+      ) : (
         <label>
-          Destino
-          <Target groups={groups} exclude={card.group} />
+          Cantidad final en este grupo (0 para retirar)
+          <input
+            required
+            type="number"
+            inputMode="numeric"
+            id="amount"
+            min={0}
+            max={999999999}
+            value={amount}
+            onChange={(event) => setAmount(event.currentTarget.value)}
+          />
         </label>
       )}
-      <label>
-        {move ? 'Copias a mover' : 'Cantidad final en este grupo (0 para retirar)'}
-        <input
-          required
-          type="number"
-          inputMode="numeric"
-          id="amount"
-          min={move ? 1 : 0}
-          max={move ? card.qty : 999999999}
-          defaultValue={move ? 1 : card.qty}
-        />
-      </label>
-      <Footer label={move ? 'Mover' : 'Guardar'} cancel={cancel} />
+      <Footer
+        disabled={!ready}
+        label={exchange ? 'Intercambiar' : move ? 'Mover' : 'Guardar'}
+        cancel={cancel}
+      />
     </form>
   )
 }
+
 export function Batch({
   groups,
   exclude,

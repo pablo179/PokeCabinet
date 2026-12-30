@@ -53,6 +53,7 @@ export function EnergyManager({ energy, cards, editing, onSave, onCancel }: Prop
               <QuantityControl
                 name={name}
                 inputId={id + i}
+                max={maxEnergy}
                 value={draft[i]}
                 onInput={(value) =>
                   setDraft((old) => old.map((n, index) => (index === i ? value : n)))

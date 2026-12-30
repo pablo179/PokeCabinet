@@ -244,6 +244,54 @@ nav .add {
   background: var(--primary);
   color: var(--onPrimary);
 }
+.exchangeMode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.exchangeMode .pick {
+  flex: none;
+  margin: 0;
+}
+.exchangePicker,
+.exchangeChoices {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.exchangeChoices {
+  max-height: min(30dvh, 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.exchangeChoices button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.exchangeSelected {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surfaceElevated);
+}
+.exchangeSelected span {
+  display: grid;
+  gap: 4px;
+}
+.exchangeChoices span,
+.exchangeSelected span {
+  overflow-wrap: anywhere;
+}
+.moveQuantity {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
 label {
   display: grid;
   gap: 6px;

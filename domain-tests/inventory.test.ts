@@ -18,6 +18,7 @@ import {
 import {
   registerCard,
   setQuantity,
+  exchangeCards,
   transfer,
   removeGroup,
 } from '../src/features/inventory/operations.ts'
@@ -361,4 +362,36 @@ test('La búsqueda por ubicación respeta el orden y conserva la fila de origen'
   )
   assert.equal(visibleCards(records, { code: 'MEG2' })[0].i, 1)
   assert.deepEqual(visibleCards(records, { code: 'NO-EXISTE' }), [])
+})
+
+test('El intercambio consolida copias, conserva el tamaño del mazo y rechaza traslados parciales', () => {
+  const state = fixture()
+  const other = { ...print, number: '077', name: 'Lucario' }
+  state.rows = consolidate([
+    ...stock,
+    { ...other, group: groupB, qty: 2 },
+    { ...other, group: groupA, qty: 1 },
+  ])
+  const outgoing = state.rows.find((r) => r.group === groupB && r.name === 'Lucario')!
+  const incoming = state.rows.find((r) => r.group === groupA && r.name === 'Riolu')!
+  const before = structuredClone(state)
+  const next = exchangeCards(state, outgoing, incoming, 2)
+  const count = (id: string) => total(next.rows.filter((r) => r.group === id))
+  assert.equal(count(groupA), 4)
+  assert.equal(count(groupB), 6)
+  assert.deepEqual(
+    next.rows.map((r) => [r.group, r.name, r.qty]),
+    [
+      [groupA, 'Riolu', 1],
+      [groupB, 'Riolu', 6],
+      [groupA, 'Lucario', 3],
+    ],
+  )
+  assert.equal(next.groups, state.groups)
+  assert.equal(next.rev, state.rev)
+  for (const qty of [0, 1.5, 3]) assert.throws(() => exchangeCards(state, outgoing, incoming, qty))
+  assert.throws(() => exchangeCards(state, incoming, outgoing, 3))
+  assert.throws(() => exchangeCards(state, incoming, state.rows[1], 1))
+  assert.throws(() => exchangeCards(state, outgoing, outgoing, 1))
+  assert.deepEqual(state, before)
 })

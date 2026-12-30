@@ -6,6 +6,7 @@ import { createCatalog } from './services/catalog.ts'
 import {
   registerCard,
   removeGroup,
+  exchangeCards,
   transfer,
   setQuantity,
 } from './features/inventory/operations.ts'
@@ -247,20 +248,24 @@ export function startApplication() {
     views.adjust({
       card: r,
       groups: inventory().groups,
+      rows: inventory().rows,
       move,
       cancel: () => modal.close(),
-      submit: () => {
-        const n = (document.getElementById('amount') as HTMLInputElement).valueAsNumber
+      submit: (n, destination, receive) => {
         if (!move && !n && !confirm('¿Retirar todas estas copias del inventario de este grupo?'))
           return
-        const next = move
-          ? transfer(
-              inventory(),
-              [{ ...r, qty: n }],
-              (document.getElementById('target') as HTMLInputElement).value,
-            )
-          : setQuantity(inventory(), r, n)
-        save(next, move ? 'Copias trasladadas' : 'Cantidad actualizada', () => ui.refreshCard(r))
+        const refresh = () => ui.refreshCard(r)
+        if (receive) {
+          save(exchangeCards(inventory(), r, receive, n), 'Cartas intercambiadas', refresh)
+        } else if (move) {
+          save(
+            transfer(inventory(), [{ ...r, qty: n }], destination),
+            'Copias trasladadas',
+            refresh,
+          )
+        } else {
+          save(setQuantity(inventory(), r, n), 'Cantidad actualizada', refresh)
+        }
       },
     })
   }
